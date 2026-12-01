@@ -62,10 +62,24 @@ console.log('  ' + '-'.repeat(64));
 }
 
 /* ── the caveat reaches the screen ───────────────────────────────────── */
+/* These two were written against the exact source text and went stale when the
+   code moved on - both times in the right direction. They now check the claim
+   rather than the spelling.
+
+   The condition gained a second term: the notice is shown to the Data team
+   only, because unreconciled buyers are a feed problem and there is nothing a
+   reader outside that team can do about one. The flag is still what decides
+   whether there is anything to show, which is what this asserts.
+
+   The reason used to be interpolated as String(us.buyersNote || ''); it is now
+   umEsc()'d. That is strictly better - it is backend text going into innerHTML
+   - so the check is that the note reaches the screen escaped, not raw. */
 ok('the unreconciled banner is rendered from the flag, not hardcoded on',
-  /if\(us && !us\.buyersVerified\)/.test(SRC));
-ok('and it prints the backend\'s own reason',
-  /String\(us\.buyersNote \|\| ''\)/.test(SRC));
+  /if\(us && !us\.buyersVerified(\s*&&[^)]*)?\)/.test(SRC));
+ok('and that notice is gated on the Data team, not shown to every reader',
+  /!us\.buyersVerified\s*&&\s*onDataTeam/.test(SRC));
+ok('and it prints the backend\'s own reason, escaped',
+  /umEsc\(us\.buyersNote\)/.test(SRC));
 ok('both cards that divide by buyers carry the word',
   (SRC.match(/usSub\('/g) || []).length === 2,
   (SRC.match(/usSub\('/g) || []).length);
