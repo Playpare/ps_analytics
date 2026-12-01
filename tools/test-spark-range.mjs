@@ -140,10 +140,28 @@ ok('a nonsense range is guarded rather than looped forever',
    and they are audited separately. */
 ok('spanGaps is off inside drawSpark, so a gap is not bridged',
   /spanGaps:\s*false/.test(lift('drawSpark')) && !/spanGaps:\s*true/.test(lift('drawSpark')));
-ok('drawSpark actually calls sparkOnRange',
-  /sparkOnRange\(vals, dates, dateFrom, dateTo\)/.test(SRC));
 ok('the newest point is held off the card\'s right edge',
   /layout:\s*\{\s*padding:\s*\{[^}]*right:\s*[1-9]/.test(SRC));
+ok('and the oldest gets the same clearance, so neither end reads as cut off',
+  /layout:\s*\{\s*padding:\s*\{[^}]*left:\s*6[^}]*right:\s*6/.test(SRC));
+
+/* The synthetic zero point used to be prepended so the curve rose out of the
+   bottom-left corner. On a category scale it took a WHOLE SLOT - about 18px of
+   a 14-day card, spent on a value nobody measured - which is what made the
+   left margin wide and the right margin nothing. */
+ok('no synthetic zero point is prepended to the series',
+  /const off = 0;/.test(SRC) && !/\[proMin\]\.concat\(vals\)/.test(SRC));
+
+/* The bug that survived the first fix. drawSpark used to read dateFrom and
+   dateTo straight, and a payload restored from the local cache is drawn before
+   either is set — so the card fell back to a count of rows and stretched them
+   across the full width, which is exactly the fault that was reported as still
+   present after the fix shipped. It must derive a window instead of giving up. */
+ok('an unset range falls back to a derived window rather than being skipped',
+  /dateTo \|\| dataThrough\(\)/.test(SRC)
+  && /dateFrom \|\|[\s\S]{0,80}isoShift\(sparkTo/.test(SRC));
+ok('and sparkOnRange is called with the derived window, not the raw globals',
+  /sparkOnRange\(vals, dates, sparkFrom, sparkTo\)/.test(SRC));
 
 console.log('  ' + '-'.repeat(62));
 console.log(`  ${pass}/${pass + fail} passed\n`);
