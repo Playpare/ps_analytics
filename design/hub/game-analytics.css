@@ -121,6 +121,50 @@ body.sb-collapsed .theme-btn{justify-content:center;padding:10px 0}
 /* The active marker sits flush to the rail once the label is gone. */
 body.sb-collapsed .nav-item.active::before{top:6px;bottom:6px}
 
+/* ── Sidebar: peek on hover ────────────────────────────────────────────
+   Collapsed, the sidebar is 66px of icons. Pointing at it now opens it and
+   moving away closes it again, so the labels are reachable without a trip to
+   the toggle and without giving up the width for good.
+
+   It opens OVER the page rather than pushing it. Widening it in flow would
+   reflow every card underneath on a mouse movement - charts included, which
+   would redraw - so on hover it leaves the flex flow and .main is given the
+   66px back as a margin. The two happen in the same style recalculation, so
+   the content does not move at all.
+
+   Guarded on (hover:hover): on a touch screen :hover latches after a tap and
+   the sidebar would open and stay open with no way to dismiss it. There, the
+   toggle remains the only way, which is the right one. */
+@media (hover: hover) and (pointer: fine){
+  body.sb-collapsed .sidebar:hover{
+    position:fixed;left:0;top:0;width:224px;
+    box-shadow:0 8px 40px rgba(0,0,0,.6);
+    z-index:60;
+  }
+  body.sb-collapsed:has(.sidebar:hover) .main{ margin-left:66px }
+
+  /* Give back everything the collapsed state hides. Higher specificity than
+     the rules above, so they are overridden rather than duplicated. */
+  body.sb-collapsed .sidebar:hover .sb-text,
+  body.sb-collapsed .sidebar:hover .sb-section,
+  body.sb-collapsed .sidebar:hover .nav-lbl,
+  body.sb-collapsed .sidebar:hover .theme-btn span{ display:revert }
+  body.sb-collapsed .sidebar:hover .sb-top{ padding:22px 20px 20px;display:block }
+  body.sb-collapsed .sidebar:hover .sb-logo{ justify-content:flex-start }
+  body.sb-collapsed .sidebar:hover .sb-nav{ padding:10px 12px }
+  body.sb-collapsed .sidebar:hover .nav-item{ justify-content:flex-start;padding:9px 11px }
+  body.sb-collapsed .sidebar:hover .nav-item svg{ margin:revert }
+  body.sb-collapsed .sidebar:hover .sb-footer{ padding:14px }
+  body.sb-collapsed .sidebar:hover .theme-btn{ justify-content:flex-start;padding:9px 12px }
+  body.sb-collapsed .sidebar:hover .nav-item.active::before{ top:8px;bottom:8px }
+}
+
+/* A pointer crossing the screen must not open it, so the width animates in
+   from a rest rather than tracking the cursor. */
+@media (prefers-reduced-motion: reduce){
+  .sidebar{ transition:none }
+}
+
 /* Collapsed items get their name back as a native tooltip. */
 .nav-item{position:relative}
 

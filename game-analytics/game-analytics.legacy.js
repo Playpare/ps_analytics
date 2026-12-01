@@ -1184,8 +1184,21 @@ function drawSpark(id, data, color, fmt, dates){
   let vals = (data || []).map(v => (v == null || v === '') ? null : +v);
   if(vals.filter(v => v != null).length < 2) return;
 
-  /* the card's heading names a range; the graph must cover that range. */
-  ({ vals, dates } = sparkOnRange(vals, dates, dateFrom, dateTo));
+  /* The card's heading names a range, so the graph must cover that range.
+
+     dateFrom/dateTo are normally set before any data arrives, because
+     fetchFromSheet() refuses to send a half-specified range and fills them
+     in first. But a payload restored from the local cache is drawn without
+     going through that path, and then both are still empty - which is the
+     one case where getWindow() falls back to a COUNT of rows and the graph
+     cannot tell which days it is missing. That is the state the card was
+     caught in: the fix was live and correct, and this path walked past it.
+
+     So derive the same window the fallback implies rather than giving up:
+     activeRange days ending at the last finished day. */
+  const sparkTo   = dateTo || dataThrough();
+  const sparkFrom = dateFrom || (sparkTo ? isoShift(sparkTo, -((activeRange || 14) - 1)) : '');
+  ({ vals, dates } = sparkOnRange(vals, dates, sparkFrom, sparkTo));
 
   const formatter = fmt || fmtKn;
 
@@ -1226,13 +1239,23 @@ function drawSpark(id, data, color, fmt, dates){
   const span = (peak - lo) || Math.abs(peak) * 0.1 || 1;
   const proMin = lo - span * 0.12;
   const proMax = peak + span * 0.2;
-  const off = pro ? 1 : 0;                       // the leading 0 anchor point
-  const plotted = pro ? [proMin].concat(vals) : vals;
+  /* There used to be a synthetic point at the start, so the curve rose from
+     zero in the bottom-left corner. On a category scale that point takes a
+     WHOLE SLOT: with a 14-day range it spent 1/15th of the card - about
+     18px - on a value that was never measured. That is the lopsided look,
+     a wide empty margin at the left and the newest point jammed into the
+     right edge. The series now starts at its own first value, and both
+     ends get the same clearance from layout.padding below.
+
+     To put the rise-from-zero back, set off to 1 and prepend proMin again;
+     nothing else depends on it. */
+  const off = 0;
+  const plotted = vals;
 
   sparkCharts[id] = new Chart(c, {
     type: 'line',
     data: {
-      labels: (pro ? [''] : []).concat(vals.map((_, i) => (dates && dates[i]) ? dates[i] : i)),
+      labels: vals.map((_, i) => (dates && dates[i]) ? dates[i] : i),
       datasets: [{
         data: plotted,
         borderColor: color,
@@ -1312,7 +1335,10 @@ function drawSpark(id, data, color, fmt, dates){
       // reads as part of the card rather than a box floating inside it. Only
       // the right gets a few pixels, so the newest point and its hover dot are
       // not drawn half-merged into the card's own edge.
-      layout: { padding: { top: 0, left: 0, bottom: 0, right: 6 } },
+      // Equal on both sides: the oldest and the newest point each clear the
+      // card's edge by the same amount, so neither reads as cut off. The fill
+      // still reaches the bottom, so the band stays part of the card.
+      layout: { padding: { top: 0, left: 6, bottom: 0, right: 6 } },
       scales: {
         x: { display: false, offset: false,
              bounds: 'data', grid: { display: false }, border: { display: false } },
