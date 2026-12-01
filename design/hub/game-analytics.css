@@ -765,6 +765,15 @@ table.mx{width:max-content;min-width:100%;border-collapse:separate;border-spacin
 
 .tab-pane.report-pane.on{display:flex;padding:0;gap:0;flex:1;min-height:0}
 .tab-pane.report-pane{position:relative}
+/* A full-height pane must not be translated. .report-pane is sized to fill
+   the shell exactly, so the 4px that fadeIn starts from is 4px of document
+   overflow: the page gains a scrollbar for the length of the animation and
+   loses it again, on every switch between reports. The fade still reads -
+   only the travel is dropped, and only for the panes that fill the height.
+   The game sections keep the travel; they scroll anyway. */
+@keyframes fadeInFlat{from{opacity:0}to{opacity:1}}
+.tab-pane.report-pane{animation-name:fadeInFlat}
+
 /* Reports run edge to edge: no gutter between the sidebar/topbar and the
    report, no rounded frame. The report paints its own black ground, so the
    frame matches it rather than showing a lighter surface at the seams. */

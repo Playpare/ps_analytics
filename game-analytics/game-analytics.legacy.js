@@ -1143,14 +1143,49 @@ function getSparkTip(){
   return tip;
 }
 
+/* ---- draw a series on the RANGE, not on the rows that exist ------------
+   getWindow() filters the daily rows into the selected window, so a day the
+   backend never reported is simply ABSENT from the array rather than null.
+   Chart.js then spreads whatever points it was handed across the full width
+   of the card - so a feed that stopped five days ago still draws a curve
+   that reaches the right edge, and the card's "last 14 days" heading
+   silently vouches for it. That is the Installs card: Console Installs lands
+   days late, and the graph was reporting that lag as data.
+
+   This rebuilds the series onto every calendar day in the range. A reported
+   day keeps its value, an unreported one becomes null, and with spanGaps off
+   the line stops where the data stops. The empty tail is not a gap in the
+   drawing - it IS the message.
+
+   It returns the series unchanged when it cannot do better: no dates, no
+   range, a reversed range, or a rebuild that would leave fewer than two
+   points to draw. Those are the cases where padding would replace a modest
+   drawing with an empty one. */
+function sparkOnRange(vals, dates, from, to){
+  if(!dates || !dates.length || !from || !to || from > to) return { vals, dates };
+  const byDate = new Map();
+  dates.forEach((dt, i) => { if(dt) byDate.set(String(dt).slice(0,10), vals[i]); });
+  const days = [], out = [];
+  /* 400 is a guard against a nonsense range, not a supported maximum. */
+  for(let dt = String(from).slice(0,10); dt <= to && days.length < 400; dt = isoShift(dt, 1)){
+    days.push(dt);
+    out.push(byDate.has(dt) ? byDate.get(dt) : null);
+  }
+  if(days.length < 2 || out.filter(v => v != null).length < 2) return { vals, dates };
+  return { vals: out, dates: days };
+}
+
 function drawSpark(id, data, color, fmt, dates){
   const c = g(id); if(!c) return;
   const label = c.closest('.kpi')?.querySelector('.kpi-label')?.textContent.trim();
   if(label) color = kpiAccent(label);
   if(sparkCharts[id]){ try{sparkCharts[id].destroy();}catch(e){} delete sparkCharts[id]; }
 
-  const vals = (data || []).map(v => (v == null || v === '') ? null : +v);
+  let vals = (data || []).map(v => (v == null || v === '') ? null : +v);
   if(vals.filter(v => v != null).length < 2) return;
+
+  /* the card's heading names a range; the graph must cover that range. */
+  ({ vals, dates } = sparkOnRange(vals, dates, dateFrom, dateTo));
 
   const formatter = fmt || fmtKn;
 
@@ -1210,7 +1245,9 @@ function drawSpark(id, data, color, fmt, dates){
         pointHoverBorderWidth: 1.5,
         fill: true,
         tension: 0.4,
-        spanGaps: true,
+        /* false on purpose: bridging a gap redraws an unreported day as a
+           straight line through it, which is the exact illusion above. */
+        spanGaps: false,
       }]
     },
     options: {
@@ -1271,9 +1308,11 @@ function drawSpark(id, data, color, fmt, dates){
           }
         }
       },
-      // Layout has no padding, so the curve reaches the card edges and the
-      // fill sits flush against the bottom instead of floating in a box.
-      layout: { padding: 0 },
+      // The fill still sits flush against the bottom and the left, so the band
+      // reads as part of the card rather than a box floating inside it. Only
+      // the right gets a few pixels, so the newest point and its hover dot are
+      // not drawn half-merged into the card's own edge.
+      layout: { padding: { top: 0, left: 0, bottom: 0, right: 6 } },
       scales: {
         x: { display: false, offset: false,
              bounds: 'data', grid: { display: false }, border: { display: false } },
