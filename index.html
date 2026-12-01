@@ -4,9 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Playspare Pulse</title>
+<!-- THE PLAYSPARE CUBE, which is what the browser tab was missing.
+     This document carried no favicon of any kind, so every tab showed the
+     browser's own globe placeholder - not a wrong icon, an absent one. A
+     rel=icon is only honoured when it is in the markup at parse time, so it
+     is stated here and never assigned by script.
 
-
-
+     Restored after the Pulse design pass: that tree predated the icon, so
+     taking it wholesale deleted both these links and the file they point at.
+     The exec and creative reports keep their own copies of the cube because
+     each is a separate document with its own base URL. -->
+<link rel="icon" type="image/png" href="assets/images/playspare-cube.png">
+<link rel="apple-touch-icon" href="assets/images/playspare-cube.png">
 </head>
 <!-- Default scope, so the range strip is present on the first paint. The
      CSS hides it for report scopes, and applyScope() overwrites this
