@@ -126,6 +126,6 @@ html.pro-theme body .sb-pulse-logo:not(#_):not(#_) {
   display: block; width: 184px !important; max-width: 100%; height: auto !important;
   object-fit: contain !important; object-position: left center !important; flex: 0 1 auto;
 }
-html.pro-theme body.sb-collapsed .sb-pulse-logo:not(#_):not(#_) {
+html.pro-theme body.sb-collapsed .sidebar:not(:hover) .sb-pulse-logo:not(#_):not(#_) {
   width: 40px !important; height: 40px !important; object-fit: cover !important; object-position: left center !important;
 }

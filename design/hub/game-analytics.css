@@ -107,60 +107,71 @@ body::before{
    wrapped, and icons centre themselves, so nothing reflows mid-transition. */
 .sidebar{transition:width .18s ease}
 body.sb-collapsed{--sidebar:66px}
-body.sb-collapsed .sb-text,
-body.sb-collapsed .sb-section,
-body.sb-collapsed .nav-lbl,
-body.sb-collapsed .theme-btn span{display:none}
-body.sb-collapsed .sb-top{padding:18px 0;display:flex;justify-content:center}
-body.sb-collapsed .sb-logo{justify-content:center}
-body.sb-collapsed .sb-nav{padding:10px 8px}
-body.sb-collapsed .nav-item{justify-content:center;padding:11px 0}
-body.sb-collapsed .nav-item svg{margin:0}
-body.sb-collapsed .sb-footer{padding:10px 8px}
-body.sb-collapsed .theme-btn{justify-content:center;padding:10px 0}
+body.sb-collapsed .sidebar:not(:hover) .sb-text,
+body.sb-collapsed .sidebar:not(:hover) .sb-section,
+body.sb-collapsed .sidebar:not(:hover) .nav-lbl,
+body.sb-collapsed .sidebar:not(:hover) .theme-btn span{display:none}
+body.sb-collapsed .sidebar:not(:hover) .sb-top{padding:18px 0;display:flex;justify-content:center}
+body.sb-collapsed .sidebar:not(:hover) .sb-logo{justify-content:center}
+body.sb-collapsed .sidebar:not(:hover) .sb-nav{padding:10px 8px}
+body.sb-collapsed .sidebar:not(:hover) .nav-item{justify-content:center;padding:11px 0}
+body.sb-collapsed .sidebar:not(:hover) .nav-item svg{margin:0}
+body.sb-collapsed .sidebar:not(:hover) .sb-footer{padding:10px 8px}
+body.sb-collapsed .sidebar:not(:hover) .theme-btn{justify-content:center;padding:10px 0}
 /* The active marker sits flush to the rail once the label is gone. */
-body.sb-collapsed .nav-item.active::before{top:6px;bottom:6px}
+body.sb-collapsed .sidebar:not(:hover) .nav-item.active::before{top:6px;bottom:6px}
 
 /* ── Sidebar: peek on hover ────────────────────────────────────────────
-   Collapsed, the sidebar is 66px of icons. Pointing at it now opens it and
-   moving away closes it again, so the labels are reachable without a trip to
-   the toggle and without giving up the width for good.
+   Collapsed, the sidebar is 66px of icons. Pointing at it opens it and moving
+   away closes it, so the labels are reachable without a trip to the toggle.
 
-   It opens OVER the page rather than pushing it. Widening it in flow would
-   reflow every card underneath on a mouse movement - charts included, which
-   would redraw - so on hover it leaves the flex flow and .main is given the
-   66px back as a margin. The two happen in the same style recalculation, so
-   the content does not move at all.
+   HOW THE OPEN STATE IS BUILT: BY SWITCHING THE COLLAPSED RULES OFF.
 
-   Guarded on (hover:hover): on a touch screen :hover latches after a tap and
-   the sidebar would open and stay open with no way to dismiss it. There, the
-   toggle remains the only way, which is the right one. */
+   The first attempt re-created the expanded look with its own rules, and it
+   could not be made to match. The collapsed rail is not one block - it is
+   about thirty declarations in three places in this file plus one in
+   pro-theme.css, many of them !important: the logo is swapped to a 40px
+   crop, the group labels become zero-height spacers, the footer turns into a
+   column, .sb-who is hidden, and several paddings are clamped against the
+   viewport height. Re-deriving that by hand produced a third appearance that
+   was neither of the two real ones.
+
+   So every one of those rules is now scoped to .sidebar:not(:hover). While
+   the pointer is over it, none of them apply, and the sidebar renders exactly
+   like the manually expanded one - because it IS the manually expanded one.
+   Nothing is duplicated, and a rule added to the collapsed rail later gets
+   this behaviour for free.
+
+   THE ONLY THING THAT MOVES IS THE WIDTH.
+
+   Switching position on :hover cannot be animated - the element leaves the
+   flow in a single frame - so the collapsed sidebar is fixed ALL the time and
+   .main carries the 66px margin all the time. Hover then changes one
+   interpolable property.
+
+   Opening is delayed, closing is not: a pointer crossing the screen covers
+   66px in well under 150ms and must not drag the sidebar open on its way
+   past, but a sidebar that lingers after the pointer has left reads as stuck.
+
+   Guarded on (hover: hover) and (pointer: fine): on a touch screen :hover
+   latches after a tap and the sidebar would open with no way to dismiss it.
+   There the toggle stays the only way in, which is the right one. */
 @media (hover: hover) and (pointer: fine){
+  body.sb-collapsed .sidebar{
+    position:fixed;left:0;top:0;width:66px;
+    overflow-x:hidden;
+    transition:width .18s ease .15s, box-shadow .18s ease;
+  }
+  body.sb-collapsed .main{ margin-left:66px }
+
   body.sb-collapsed .sidebar:hover{
-    position:fixed;left:0;top:0;width:224px;
+    width:224px;
     box-shadow:0 8px 40px rgba(0,0,0,.6);
     z-index:60;
   }
-  body.sb-collapsed:has(.sidebar:hover) .main{ margin-left:66px }
-
-  /* Give back everything the collapsed state hides. Higher specificity than
-     the rules above, so they are overridden rather than duplicated. */
-  body.sb-collapsed .sidebar:hover .sb-text,
-  body.sb-collapsed .sidebar:hover .sb-section,
-  body.sb-collapsed .sidebar:hover .nav-lbl,
-  body.sb-collapsed .sidebar:hover .theme-btn span{ display:revert }
-  body.sb-collapsed .sidebar:hover .sb-top{ padding:22px 20px 20px;display:block }
-  body.sb-collapsed .sidebar:hover .sb-logo{ justify-content:flex-start }
-  body.sb-collapsed .sidebar:hover .sb-nav{ padding:10px 12px }
-  body.sb-collapsed .sidebar:hover .nav-item{ justify-content:flex-start;padding:9px 11px }
-  body.sb-collapsed .sidebar:hover .nav-item svg{ margin:revert }
-  body.sb-collapsed .sidebar:hover .sb-footer{ padding:14px }
-  body.sb-collapsed .sidebar:hover .theme-btn{ justify-content:flex-start;padding:9px 12px }
-  body.sb-collapsed .sidebar:hover .nav-item.active::before{ top:8px;bottom:8px }
+  body.sb-collapsed .sidebar:not(:hover){ transition-delay:0s }
 }
 
-/* A pointer crossing the screen must not open it, so the width animates in
-   from a rest rather than tracking the cursor. */
 @media (prefers-reduced-motion: reduce){
   .sidebar{ transition:none }
 }
@@ -970,8 +981,8 @@ body:not([data-scope="game"]) .topbar .sync-info { display: none !important; }
   background:#151820;border:1px solid rgba(255,255,255,.12);color:var(--text2);transition:color .15s,border-color .15s}
 .sb-collapse:hover{color:var(--text);border-color:#4d9fff}
 body.sb-collapsed .sb-collapse svg{transform:rotate(180deg)}
-body.sb-collapsed .sb-wordmark{width:31px;height:31px;object-fit:cover;object-position:left}
-body.sb-collapsed .sb-game{display:none}
+body.sb-collapsed .sidebar:not(:hover) .sb-wordmark{width:31px;height:31px;object-fit:cover;object-position:left}
+body.sb-collapsed .sidebar:not(:hover) .sb-game{display:none}
 /* the old topbar toggle is replaced by the one in the sidebar */
 .topbar #sbToggle{display:none !important}
 
@@ -1005,15 +1016,15 @@ body.sb-collapsed .sb-game{display:none}
 .sb-footer .sb-signout:hover{background:rgba(240,82,82,.14) !important;border-color:#f05252 !important}
 
 /* ---- collapsed rail ---- */
-body.sb-collapsed .sb-top{padding:18px 0 8px !important;align-items:center}
-body.sb-collapsed .sb-collapse{align-self:center}
-body.sb-collapsed .sb-nav{padding:6px 10px !important}
+body.sb-collapsed .sidebar:not(:hover) .sb-top{padding:18px 0 8px !important;align-items:center}
+body.sb-collapsed .sidebar:not(:hover) .sb-collapse{align-self:center}
+body.sb-collapsed .sidebar:not(:hover) .sb-nav{padding:6px 10px !important}
 /* group labels hide, but their gap stays so groups still read as groups */
-body.sb-collapsed .sb-section{display:block !important;font-size:0 !important;padding:0 !important;height:22px}
-body.sb-collapsed .nav-item{justify-content:center;padding:11px 0 !important}
-body.sb-collapsed .sb-footer{flex-direction:column;padding:12px 8px !important}
-body.sb-collapsed .sb-who{display:none}
-body.sb-collapsed .sb-user{flex:none}
+body.sb-collapsed .sidebar:not(:hover) .sb-section{display:block !important;font-size:0 !important;padding:0 !important;height:22px}
+body.sb-collapsed .sidebar:not(:hover) .nav-item{justify-content:center;padding:11px 0 !important}
+body.sb-collapsed .sidebar:not(:hover) .sb-footer{flex-direction:column;padding:12px 8px !important}
+body.sb-collapsed .sidebar:not(:hover) .sb-who{display:none}
+body.sb-collapsed .sidebar:not(:hover) .sb-user{flex:none}
 
 /* ---- fit the whole sidebar on screen, no scrolling ----
    Every vertical gap scales with the window height (vh), between a compact
@@ -1047,16 +1058,16 @@ body.sb-collapsed .sb-user{flex:none}
 .sb-av{width:clamp(28px,3.4vh,36px) !important;height:clamp(28px,3.4vh,36px) !important}
 .sb-footer .theme-btn{width:clamp(30px,3.6vh,38px) !important;height:clamp(30px,3.6vh,38px) !important}
 
-body.sb-collapsed .sb-top{padding:clamp(8px,1.4vh,18px) 0 clamp(4px,.6vh,8px) !important}
-body.sb-collapsed .sb-section{height:clamp(3px,.95vh,22px) !important}
-body.sb-collapsed .nav-item{padding:clamp(3px,.62vh,11px) 0 !important;margin-bottom:clamp(6px,.78vh,13px) !important}
-body.sb-collapsed .sb-footer{padding:clamp(6px,.9vh,12px) 8px !important;gap:clamp(4px,.6vh,8px) !important}
+body.sb-collapsed .sidebar:not(:hover) .sb-top{padding:clamp(8px,1.4vh,18px) 0 clamp(4px,.6vh,8px) !important}
+body.sb-collapsed .sidebar:not(:hover) .sb-section{height:clamp(3px,.95vh,22px) !important}
+body.sb-collapsed .sidebar:not(:hover) .nav-item{padding:clamp(3px,.62vh,11px) 0 !important;margin-bottom:clamp(6px,.78vh,13px) !important}
+body.sb-collapsed .sidebar:not(:hover) .sb-footer{padding:clamp(6px,.9vh,12px) 8px !important;gap:clamp(4px,.6vh,8px) !important}
 
 /* very short windows (laptop with browser bars): one more notch tighter, so
    all pages still fit after Executive and Creative joined the sidebar */
 @media (max-height:760px){
   .nav-item{padding-top:3px !important;padding-bottom:3px !important;margin-bottom:2px !important}
-  body.sb-collapsed .nav-item{padding-top:3px !important;padding-bottom:3px !important;margin-bottom:2px !important}
-  body.sb-collapsed .sb-section{height:3px !important}
+  body.sb-collapsed .sidebar:not(:hover) .nav-item{padding-top:3px !important;padding-bottom:3px !important;margin-bottom:2px !important}
+  body.sb-collapsed .sidebar:not(:hover) .sb-section{height:3px !important}
   .sb-section{padding-top:3px !important}
 }
