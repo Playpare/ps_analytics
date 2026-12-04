@@ -160,6 +160,26 @@ function toISODateString(v){
     const y=v.getFullYear(), mo=v.getMonth()+1, d=v.getDate();
     return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
   }
+  /* A SPREADSHEET SERIAL NUMBER.
+     diagnoseFTP() found us_ftp_android storing its dates as plain numbers -
+     46359 rather than a date cell - because the column had never been
+     formatted as a date. Those rows fell straight through this function
+     unchanged, and the damage was silent in the worst way: `new Date(46359)`
+     is not an error, it is 46 seconds after the 1970 epoch. The row kept its
+     place, passed the isNaN guard in rowsToRecords, and then sat ~57 years
+     before any window the page can select, so the chart was empty and
+     nothing anywhere said why.
+
+     Sheets counts days from 1899-12-30. The range guard keeps this away from
+     numbers that are not dates: 20000 is 1954 and 80000 is 2119, so a count
+     or a revenue figure landing in a date column is still returned untouched
+     for the isNaN check to reject, rather than being silently dressed up as
+     a plausible day. */
+  if(typeof v === 'number' && isFinite(v) && v > 20000 && v < 80000){
+    const dt = new Date(Date.UTC(1899,11,30) + Math.floor(v)*86400000);
+    const y=dt.getUTCFullYear(), mo=dt.getUTCMonth()+1, d=dt.getUTCDate();
+    return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }
   return v;
 }
 
@@ -644,11 +664,21 @@ function renderOverview(){
     const totIap=ios.totIap+and.totIap, totAd=ios.totAd+and.totAd, totRev=totIap+totAd;
     const iapShare=totRev? (totIap/totRev)*100 : 0;
     const adShare=totRev? (totAd/totRev)*100 : 0;
+    /* Compare pairs every other measure by platform, but revenue was only ever
+       shown combined - so the one question this view exists to answer, which
+       platform the money came from, had no card. The IAP tab splits it, but
+       that is IAP alone; this is IAP + Ad, the same total the card above it
+       reports. */
+    const iosRev=ios.totIap+ios.totAd, andRev=and.totIap+and.totAd;
+    const iosShare=totRev? (iosRev/totRev)*100 : 0;
+    const andShare=totRev? (andRev/totRev)*100 : 0;
     const v=arr=>arr.filter(x=>x!=null&&isFinite(x));
     const mean=arr=>{const f=v(arr);return f.reduce((s,x)=>s+x,0)/(f.length||1);};
     document.getElementById('ov-kpis').innerHTML=`
       <div class="kpi-card"${SP(ios.arpdau,dates)}><div class="kpi-label">Avg ARPDAU &mdash; iOS</div><div class="kpi-value">$${mean(ios.arpdau).toFixed(4)}</div><div class="kpi-sub">(IAP + Ad) / DAU</div></div>
       <div class="kpi-card"${SP(and.arpdau,dates)}><div class="kpi-label">Avg ARPDAU &mdash; Android</div><div class="kpi-value">$${mean(and.arpdau).toFixed(4)}</div><div class="kpi-sub">(IAP + Ad) / DAU</div></div>
+      <div class="kpi-card"${SP(dates.map(d=>(ios.iapByDate[d]||0)+(ios.adRevByDate[d]||0)),dates)}><div class="kpi-label">Total Revenue &mdash; iOS</div><div class="kpi-value">${fmtMoney(iosRev)}</div><div class="kpi-sub">IAP + Ad &middot; ${iosShare.toFixed(1)}% of total</div></div>
+      <div class="kpi-card"${SP(dates.map(d=>(and.iapByDate[d]||0)+(and.adRevByDate[d]||0)),dates)}><div class="kpi-label">Total Revenue &mdash; Android</div><div class="kpi-value">${fmtMoney(andRev)}</div><div class="kpi-sub">IAP + Ad &middot; ${andShare.toFixed(1)}% of total</div></div>
       <div class="kpi-card"${SP(dates.map(d=>(ios.iapByDate[d]||0)+(ios.adRevByDate[d]||0)+(and.iapByDate[d]||0)+(and.adRevByDate[d]||0)),dates)}><div class="kpi-label">Total Revenue</div><div class="kpi-value">${fmtMoney(totRev)}</div><div class="kpi-sub">iOS + Android, period</div></div>
       <div class="kpi-card"${SP(dates.map(d=>(ios.iapByDate[d]||0)+(and.iapByDate[d]||0)),dates)}><div class="kpi-label">Total IAP Revenue</div><div class="kpi-value">${fmtMoney(totIap)}</div><div class="kpi-sub">iOS + Android &middot; ${iapShare.toFixed(1)}% of total</div></div>
       <div class="kpi-card"${SP(dates.map(d=>(ios.adRevByDate[d]||0)+(and.adRevByDate[d]||0)),dates)}><div class="kpi-label">Total Ad Revenue</div><div class="kpi-value">${fmtMoney(totAd)}</div><div class="kpi-sub">iOS + Android &middot; ${adShare.toFixed(1)}% of total</div></div>`;
@@ -1460,6 +1490,26 @@ const SHEET_HEADER_MAP = {
   network_rev: {
     'Date':'date', 'Application':'app', 'Network':'network',
     'Est. Revenue':'revenue'
+  },
+  /* THE INSTALLS COLUMN IS CALLED "New Users" IN THE SHEET.
+     Found by diagnoseFTP() on 2026-12-04:
+
+       sheet   date | plat | New Users | first_payers | conv
+       read    r.date r.plat  r.installs  r.first_payers
+
+     renderFTP sums `r.installs`, which was undefined on every row, so
+     `b.inst += undefined` made NaN, and `inst ? fp/inst : null` then made
+     the conversion null for every single day. The chart drew an empty line
+     and said nothing - the tab was never stale, it was being read with the
+     wrong key the whole time. Same family as network_rev above, and as LTV
+     and Stickiness before it.
+
+     BOTH SPELLINGS ARE MAPPED. ftp.gs writes this column by POSITION, not
+     by header, so whoever renamed it broke nothing on the writing side and
+     nothing will rename it back on its own. Mapping both means the card
+     survives it being renamed again in either direction. */
+  ftp: {
+    'New Users':'installs', 'installs':'installs'
   }
 };
 

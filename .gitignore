@@ -12,3 +12,6 @@ legacy/
 Thumbs.db
 *.log
 .vite/
+
+# screenshots written by tools/test-till-date-page.mjs
+tmp/
