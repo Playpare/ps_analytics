@@ -428,7 +428,7 @@ function dateInPeriod(s,per){
 let ovPlat='ios', ovPer='90d';
 let ltvCountry='all', ltvMetric='d0', ltvPlat='ios';
 let stickPlat='ios', stickMetric='stickiness';
-let whalePlat='ios', retPlat='ios', retMetric='all', ratioPlat='ios', ftpPlat='ios';
+let retPlat='ios', retMetric='all', ratioPlat='ios', ftpPlat='ios';
 let iapPlat='ios', iapPer='90d';
 let cohPlat='android', cohType='Rewarded';
 let netRevPlat='android', netRevNetwork='all', netRevPer='90d';
@@ -743,30 +743,56 @@ function renderStickiness(){
   mkChart('c-ov-stick','line',labels,ds,fmt,yOpts,buildLogAnnotations(dates,stickPlat));
 }
 
-// ── Overview extras: whale share, retention, D7/D30 ratio, FTP conversion ──
+// ── Overview extras: retention, D7/D30 ratio, FTP conversion ──
+// The Whale Revenue Share card was removed on request; the `whale` tab is
+// still loaded, so bringing the card back needs only its markup and a render.
 function pillActive(grp,btn){document.querySelectorAll(grp+' .pill').forEach(p=>p.classList.remove('active'));btn.classList.add('active');}
-function whaleFilter(v,btn){whalePlat=v;pillActive('#whale-plat-pills',btn);renderWhale();}
 function retFilter(axis,v,btn){if(axis==='plat')retPlat=v;else retMetric=v;pillActive(axis==='plat'?'#ret-plat-pills':'#ret-metric-pills',btn);renderRetention();}
 function ftpFilter(v,btn){ftpPlat=v;pillActive('#ftp-plat-pills',btn);renderFTP();}
 
-function renderOverviewExtras(){ renderWhale(); renderRetention(); renderFTP(); }
+function renderOverviewExtras(){ renderRetention(); renderFTP(); }
+
+/* ── Saying why a chart is empty, instead of drawing nothing ───────────
+   A card whose series comes out empty used to render as blank axes, which
+   reads as "the metric is zero" when it almost always means the data never
+   arrived. chartNote replaces the canvas with the reason; chartNoteClear
+   puts the canvas back when there is something to draw. */
+function chartNote(id,msg){
+  const el=document.getElementById(id);
+  if(!el) return;
+  if(el._chart){ el._chart.destroy(); el._chart=null; }
+  el.style.display='none';
+  const box=el.parentNode;
+  let note=box.querySelector('.chart-note');
+  if(!note){
+    note=document.createElement('div');
+    note.className='chart-note';
+    note.style.cssText='display:flex;align-items:center;justify-content:center;height:100%;'
+      +'padding:18px 22px;box-sizing:border-box;text-align:center;line-height:1.6;'
+      +'font-size:14px;color:var(--t2)';
+    box.appendChild(note);
+  }
+  note.innerHTML=msg;
+  note.style.display='flex';
+}
+function chartNoteClear(id){
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.style.display='';
+  const note=el.parentNode.querySelector('.chart-note');
+  if(note) note.style.display='none';
+}
+function maxDateOf(rows){
+  let mx='';
+  (rows||[]).forEach(r=>{ const d=r.date||''; if(d>mx) mx=d; });
+  return mx;
+}
 
 // helper: aggregate weekly rows across platforms with a revenue/payer-weighted or simple approach
 const WEEKLY_START='2026-01-12'; // first week with meaningful (non-noise) data
 function weeklyPlatFilter(rows,plat){
   const wi=plat!=='android', wa=plat!=='ios';
   return rows.filter(r=>r.week>=WEEKLY_START && ((r.plat==='ios'&&wi)||(r.plat==='android'&&wa)));
-}
-
-function renderWhale(){
-  const rows=weeklyPlatFilter(RAW.whale,whalePlat);
-  const byWeek={};
-  rows.forEach(r=>{const b=byWeek[r.week]||(byWeek[r.week]={wrev:0,trev:0});b.wrev+=r.whale_rev;b.trev+=r.total_rev;});
-  const weeks=Object.keys(byWeek).sort();
-  const labels=weeks.map(fmtDate);
-  // revenue-weighted whale share when combining platforms: sum(whale_rev)/sum(total_rev)
-  const share=weeks.map(w=>byWeek[w].trev? (byWeek[w].wrev/byWeek[w].trev)*100 : null);
-  mkChart('c-ov-whale','line',labels,[dsLine('Whale Revenue Share %',share,COLORS.purple)],v=>v.toFixed(1)+'%',null,buildLogAnnotations(weeks,whalePlat));
 }
 
 function renderRetention(){
@@ -792,29 +818,89 @@ function renderRetention(){
   mkChart('c-ov-ret','line',labels,ds,v=>v.toFixed(1)+'%',null,buildLogAnnotations(weeks,retPlat));
 }
 
+/* ── First-Time Payer Conversion ───────────────────────────────────────
+   This card was drawing nothing, and a blank chart here is worse than an
+   error: "0.000%" and "no rows arrived" look identical.
+
+   There are three ways it can come out empty, and they need three
+   different fixes, so the card now names which one happened.
+
+   The quiet one is staleness. ovPer defaults to '90d', and '90d' is
+   measured back from DATA_MAX_DATE - which computeDataMaxDate takes as
+   the newest date in ANY tab, not in this one. So if the `ftp` tab stops
+   being written while every other tab stays fresh, the window slides off
+   the end of this tab's data and the whole series falls outside it. Every
+   other chart keeps working, and this one goes blank with no complaint.
+   That is the 'stale' branch below, and it reports both dates so the
+   answer is visible on the card: last row 12 Aug, window starts 4 Sep.
+
+   The tab is filled by ftp.js in the till-date Apps Script project
+   (syncAllFTP, daily at 06:00, trailing LOOKBACK_DAYS=10). A stale tab
+   almost always means that trigger stopped, not that the page is wrong. */
 function renderFTP(){
+  const ID='c-ov-ftp';
+
   if(ftpPlat==='us_ios'||ftpPlat==='us_android'){
-    const src=ftpPlat==='us_ios'?RAW.us_ftp_ios:RAW.us_ftp_android;
+    const src=(ftpPlat==='us_ios'?RAW.us_ftp_ios:RAW.us_ftp_android)||[];
     const label=ftpPlat==='us_ios'?'US iOS First-Time Payer Conversion %':'US Android First-Time Payer Conversion %';
+    const tab=ftpPlat==='us_ios'?'us_ftp_ios':'us_ftp_android';
     const rows=src.filter(r=>dateInPeriod(r.date,ovPer));
+    if(!rows.length){ chartNote(ID, ftpEmptyReason(src,tab)); return; }
+    chartNoteClear(ID);
     const dates=rows.map(r=>r.date);
     const labels=dates.map(fmtDate);
-    const conv=rows.map(r=>r.rate*100);
-    mkChart('c-ov-ftp','line',labels,[dsLine(label,conv,COLORS.coral)],v=>v.toFixed(3)+'%',null,buildLogAnnotations(dates,ftpPlat));
+    /* `rate` is already on the percentage scale: ftp.js writes
+       apiConvRate * 100 into the sheet. Multiplying again here put the
+       line 100x too high - 0.21% was drawn as 21%. */
+    const conv=rows.map(r=>r.rate);
+    mkChart(ID,'line',labels,[dsLine(label,conv,COLORS.coral)],v=>v.toFixed(3)+'%',null,buildLogAnnotations(dates,ftpPlat));
     return;
   }
+
   const wi=ftpPlat!=='android', wa=ftpPlat!=='ios';
+  const src=(RAW.ftp||[]).filter(r=>!(r.plat==='ios'&&!wi)&&!(r.plat==='android'&&!wa));
   const byDate={};
-  RAW.ftp.forEach(r=>{
-    if(r.plat==='ios'&&!wi)return; if(r.plat==='android'&&!wa)return;
+  src.forEach(r=>{
     if(!dateInPeriod(r.date,ovPer))return;
     const b=byDate[r.date]||(byDate[r.date]={fp:0,inst:0});
     b.fp+=r.first_payers; b.inst+=r.installs;
   });
   const dates=Object.keys(byDate).sort();
-  const labels=dates.map(fmtDate);
+  if(!dates.length){ chartNote(ID, ftpEmptyReason(src,'ftp')); return; }
   const conv=dates.map(dt=>byDate[dt].inst? (byDate[dt].fp/byDate[dt].inst)*100 : null);
-  mkChart('c-ov-ftp','line',labels,[dsLine('First-Time Payer Conversion %',conv,COLORS.coral)],v=>v.toFixed(3)+'%',null,buildLogAnnotations(dates,ftpPlat));
+  if(conv.every(v=>v==null)){
+    chartNote(ID,'The <code>ftp</code> tab has rows in this period, but every one of them '
+      +'reports <strong>zero installs</strong>, so a conversion rate cannot be divided out. '
+      +'Check the installs column in the tab.');
+    return;
+  }
+  chartNoteClear(ID);
+  const labels=dates.map(fmtDate);
+  mkChart(ID,'line',labels,[dsLine('First-Time Payer Conversion %',conv,COLORS.coral)],v=>v.toFixed(3)+'%',null,buildLogAnnotations(dates,ftpPlat));
+}
+
+/* Which of the two empty cases this is, said in full. `rows` is the tab's
+   data for the selected platform BEFORE the period filter. */
+function ftpEmptyReason(rows,tab){
+  const tabName='<code>'+tab+'</code>';
+  if(!rows||!rows.length){
+    return 'No rows reached this chart from the '+tabName+' tab. Either the tab is empty or '
+      +'it did not load &mdash; open the console and check '
+      +'<code>__mss3dDiagnostics.'+tab+'</code>, which reports the tab’s row count and headers.';
+  }
+  const last=maxDateOf(rows);
+  const cut=new Date(DATA_MAX_DATE);
+  if(ovPer==='30d') cut.setDate(cut.getDate()-30);
+  else if(ovPer==='90d') cut.setDate(cut.getDate()-90);
+  const cutISO=cut.toISOString().slice(0,10);
+  const windowText=(ovPer==='30d'||ovPer==='90d')
+    ? 'the selected '+ovPer+' window starts <strong>'+fmtDate(cutISO)+'</strong>'
+    : 'the selected period';
+  return 'The '+tabName+' tab is <strong>stale</strong>. Its newest row is '
+    +'<strong>'+fmtDate(last)+'</strong>, and '+windowText+', so nothing falls inside it. '
+    +'Other cards still look fine because the window is measured from the newest date in '
+    +'<em>any</em> tab, not this one. Widen the period to see the older data, and check the '
+    +'<code>syncAllFTP</code> trigger in the till-date Apps Script project.';
 }
 
 function ltvFilter(axis,v,btn){
@@ -1961,5 +2047,5 @@ Object.assign(window, {
   netRevFilter, netRevRangeApply, netRevRangeClear,
   ovFilter, ovRangeApply, ovRangeClear,
   purRateFilter, refreshData, retFilter,
-  showSection, stickFilter, whaleFilter,
+  showSection, stickFilter,
 });
