@@ -108,8 +108,9 @@ const tabs = {
     headers: ['date', 'proceeds', 'paying_users', 'purchases'],
     dataRows: dates.map((d, i) => [d, +(2150 * wobble(i)).toFixed(2), 46, 58])
   },
+  /* Android books GROSS sales, under a different heading from iOS. */
   android_iap: {
-    headers: ['date', 'proceeds', 'paying_users', 'purchases'],
+    headers: ['date', 'sales', 'buyers', 'active_users'],
     dataRows: dates.map((d, i) => [d, +(3380 * wobble(i + 1)).toFixed(2), 71, 93])
   }
 };
