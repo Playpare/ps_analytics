@@ -1510,8 +1510,44 @@ const SHEET_HEADER_MAP = {
      survives it being renamed again in either direction. */
   ftp: {
     'New Users':'installs', 'installs':'installs'
+  },
+  /* ANDROID BOOKS GROSS SALES, iOS BOOKS NET PROCEEDS.
+     Android's Total IAP Revenue read $0K while its Total Ad Revenue carried
+     the whole of Total Revenue. iap_automation.js writes both tabs BY
+     POSITION, and its own column list says what column B is in each:
+
+       ios_iap      A date | B proceeds | C paying_users | D purchases | ...
+       android_iap  A date | B sales    | C buyers       | D active_users | ...
+
+     Every reader here asks for r.proceeds. On Android that was undefined on
+     every row, `+ (r.proceeds||0)` added nothing, and the KPI printed $0 -
+     which looks like a real number, and is why this sat unnoticed.
+
+     The two columns are not the same measure either, so mapping sales
+     straight onto proceeds would have been wrong in the other direction:
+     Apple's figure is already net of the store's cut, Google's is not. The
+     cut is applied in deriveRecords below, once, where it is visible.
+
+     Both spellings are mapped: the writer goes by position, so the heading
+     can be renamed without anything on the writing side noticing. */
+  android_iap: {
+    'sales':'sales', 'Sales':'sales', 'proceeds':'proceeds'
+  },
+  android_iap_us: {
+    'sales':'sales', 'Sales':'sales', 'proceeds':'proceeds'
   }
 };
+
+/* What the Play Store keeps, as the figure the dashboard is asked to show.
+   android_iap carries GROSS sales; every revenue number on this page is
+   meant to be money actually received, the way ios_iap's proceeds already
+   are. One constant, named, so the assumption is findable - and so that
+   changing it changes every Android revenue figure at once rather than
+   some of them.
+
+   Google's published rate is 30%, and 15% on the first $1M a year. 0.35 is
+   what was asked for here, which is the more conservative of the two. */
+const ANDROID_STORE_CUT = 0.35;
 
 /* Which of the three LTV kinds the chart shows.
 
@@ -1544,7 +1580,7 @@ function ltvPlatOf(app){
   return /_ios_/i.test(s) ? 'ios' : /_android_/i.test(s) ? 'android' : '';
 }
 const NUMERIC_FIELDS = new Set(['dau','dav','arpdau','req_dau','est_revenue','ecpm','ad_viewer_rate','imp_dau','proceeds','paying_users',
-  'purchases','active_users','arppu','purchase_rate','buyers','installs','d0','d1','d2','d3','d4','d5','d6','d7',
+  'purchases','active_users','arppu','purchase_rate','buyers','installs','sales','d0','d1','d2','d3','d4','d5','d6','d7',
   'd10','d14','d18','d21','d24','d27','d28','d30','revenue','mau','whale_share','total_rev','whale_rev',
   'whale_count','total_payers','ret_d7','ret_d30','payers','first_payers','conv','rate','active','payers']);
 
@@ -1660,6 +1696,24 @@ async function fetchTabRows(sheetId, tabName){
 const DATE_FIELDS = new Set(['date','install_day','week']);
 // MAX_INCLUDED_DATE is already declared right after the RAW dataset above.
 
+/* Fields a tab does not carry, computed from the ones it does.
+   Kept apart from the header map because a map can only RENAME a column -
+   it cannot convert one. Runs once at load, so every reader sees the same
+   number and no render function has to remember the rule. */
+function deriveRecords(sheetName, records){
+  if(sheetName==='android_iap' || sheetName==='android_iap_us'){
+    records.forEach(r=>{
+      /* Only derive it when the tab has not supplied it. If a proceeds
+         column is ever added, the sheet wins - deriving over the top of a
+         real figure would silently replace it with an estimate. */
+      if(r.proceeds===undefined || r.proceeds===''){
+        r.proceeds = (r.sales||0) * (1 - ANDROID_STORE_CUT);
+      }
+    });
+  }
+  return records;
+}
+
 function rowsToRecords(payload, headerMap){
   // The workbook puts headers on ROW 1, so gviz hands them to us directly
   // as `headers`, and every row in `dataRows` is real data.
@@ -1709,7 +1763,7 @@ async function rebuildRawFromGoogleSheet(windowDays){
     const payload = res.tabs[sheetName];
     if(!payload || payload.missing){ errors.push(sheetName); diagnostics[sheetName]={error:'tab not found'}; return; }
     const headerMap = SHEET_HEADER_MAP[sheetName]||{};
-    const records = rowsToRecords(payload, headerMap);
+    const records = deriveRecords(sheetName, rowsToRecords(payload, headerMap));
     RAW[SHEET_TO_RAW_KEY[sheetName]] = records;
     sheetsLoaded++;
     diagnostics[sheetName] = {
