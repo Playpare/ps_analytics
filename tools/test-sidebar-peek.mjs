@@ -7,29 +7,8 @@
  *
  * WHY THIS EXISTS
  *
- * The collapsed sidebar opens when the pointer rests on it. The first attempt
- * built that open state out of its own rules, and it could not be made to
- * match the sidebar you get by clicking the toggle: the labels came back but
- * the group headings did not, the logo stayed cropped to its 40px rail
- * version, and the footer kept its collapsed column.
- *
- * The cause is that the collapsed rail is not one block. It is about thirty
- * declarations in three places in game-analytics.css plus one in
- * pro-theme.css, many of them !important, and several clamped against the
- * viewport height. Anything that re-derives that by hand produces a third
- * appearance that is neither of the two real ones.
- *
- * So the open state is now built by switching the collapsed rules OFF: every
- * one of them is scoped to .sidebar:not(:hover). This test is what keeps that
- * true. It renders one fixture three ways and asserts that HOVERED COLLAPSED
- * and EXPANDED agree on every property the rail changes — so a rule added to
- * the collapsed rail later without the :not(:hover) guard fails here rather
- * than on somebody's screen.
- *
- * It also checks the two things that made the animation feel wrong: that the
- * sidebar does not change `position` on hover (a position change cannot be
- * interpolated, so it jumps), and that opening is delayed while closing is
- * not.
+ * The fixture compares the hovered sidebar with the manually expanded one.
+ * It also checks the dashboard edge, label visibility, and icon alignment.
  */
 
 import { chromium } from 'playwright';
@@ -83,10 +62,12 @@ const PROBES = [
   ['.sb-nav', 'padding'],
   ['.sb-section', 'display'],
   ['.sb-section', 'fontSize'],
+  ['.sb-section', 'opacity'],
   ['.sb-section', 'height'],
   ['.nav-item', 'justifyContent'],
   ['.nav-item', 'padding'],
   ['.nav-lbl', 'display'],
+  ['.nav-lbl', 'opacity'],
   ['.sb-footer', 'flexDirection'],
   ['.sb-footer', 'padding'],
   ['.sb-who', 'display'],
@@ -95,7 +76,7 @@ const PROBES = [
   ['.theme-btn span', 'display'],
 ];
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
 const p = await browser.newPage({ viewport: { width: 1366, height: 900 } });
 await p.setContent(page, { waitUntil: 'domcontentloaded' });
 
@@ -105,21 +86,50 @@ async function read(collapsed, hover) {
   }, collapsed);
   if (hover) await p.hover('.sidebar');
   else await p.mouse.move(1200, 800);
-  /* past the 150ms opening delay and the 180ms width transition */
-  await p.waitForTimeout(450);
+  /* Past the opening delay and width transition. */
+  await p.waitForTimeout(300);
   return p.evaluate((probes) => {
     const out = {};
     probes.forEach(([sel, prop]) => {
       const el = document.querySelector(sel);
       out[sel + '/' + prop] = el ? getComputedStyle(el)[prop] : 'MISSING';
     });
-    return out;
+    const sidebar = document.querySelector('.sidebar');
+    const main = document.querySelector('.main');
+    const nav = document.querySelector('.sb-nav');
+    const rail = sidebar.getBoundingClientRect();
+    const tile = document.querySelector('.nav-item.active').getBoundingClientRect();
+    const icon = document.querySelector('.nav-item svg').getBoundingClientRect();
+    return {
+      styles: out,
+      sidebarRight: rail.right,
+      mainLeft: main.getBoundingClientRect().left,
+      mainWidth: main.getBoundingClientRect().width,
+      iconY: icon.top,
+      railCenter: rail.left + rail.width / 2,
+      tileCenter: tile.left + tile.width / 2,
+      iconCenter: icon.left + icon.width / 2,
+      navScrolls: nav.scrollHeight > nav.clientHeight,
+    };
   }, PROBES);
 }
 
-const expanded = await read(false, false);
-const railed = await read(true, false);
-const peeked = await read(true, true);
+const expandedLayout = await read(false, false);
+const railedLayout = await read(true, false);
+await p.evaluate(() => {
+  const main = document.querySelector('.main');
+  window.sidebarTestWidths = [main.getBoundingClientRect().width];
+  new ResizeObserver(() => {
+    const width = main.getBoundingClientRect().width;
+    if (width !== window.sidebarTestWidths.at(-1)) window.sidebarTestWidths.push(width);
+  }).observe(main);
+});
+const peekedLayout = await read(true, true);
+const closedLayout = await read(true, false);
+const observedWidths = await p.evaluate(() => window.sidebarTestWidths);
+const { styles: expanded } = expandedLayout;
+const { styles: railed } = railedLayout;
+const { styles: peeked } = peekedLayout;
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => {
@@ -143,35 +153,51 @@ ok('hovered and expanded agree on every property the rail changes',
 
 /* Named separately: these are the four that were visibly wrong in the first
    attempt, so a regression in any of them should say which one by name. */
-[['.sb-section', 'fontSize', 'the group headings are readable, not zero-height spacers'],
- ['.sb-pulse-logo', 'width', 'the logo is the full wordmark, not the 40px rail crop'],
+[['.sb-section', 'opacity', 'the group headings are readable on hover'],
+ ['.sb-pulse-logo', 'width', 'the full wordmark is visible on hover'],
  ['.sb-footer', 'flexDirection', 'the footer is a row again, not the collapsed column'],
  ['.sb-who', 'display', 'the signed-in name is shown beside the avatar']].forEach(([sel, prop, what]) => {
   const k = sel + '/' + prop;
   ok(what, expanded[k] === peeked[k], `expanded=${expanded[k]} hovered=${peeked[k]}`);
 });
 
-/* The animation faults. */
-const pos = await p.evaluate(() => {
-  const el = document.querySelector('.sidebar');
-  const at = getComputedStyle(el).position;
-  el.dispatchEvent(new Event('mouseleave'));
-  return at;
+ok('the dashboard starts at the sidebar edge in every state',
+  [expandedLayout, railedLayout, peekedLayout, closedLayout].every(({ sidebarRight, mainLeft }) => sidebarRight === mainLeft));
+ok('hovering resizes the dashboard to the same width as manually expanding',
+  peekedLayout.mainWidth === expandedLayout.mainWidth && peekedLayout.mainWidth < railedLayout.mainWidth);
+ok('leaving the sidebar restores the dashboard width', closedLayout.mainWidth === railedLayout.mainWidth);
+const expectedWidths = [railedLayout.mainWidth, peekedLayout.mainWidth, closedLayout.mainWidth];
+ok('the dashboard width changes once per hover interaction',
+  JSON.stringify(observedWidths) === JSON.stringify(expectedWidths),
+  `expected ${expectedWidths.join(', ')}; observed ${observedWidths.join(', ')}`);
+ok('navigation icons stay on the same row as the sidebar opens', railedLayout.iconY === peekedLayout.iconY);
+const activeTileIsCentered = ({ railCenter, tileCenter, iconCenter }) =>
+  Math.abs(tileCenter - railCenter) <= 0.5 && Math.abs(iconCenter - tileCenter) <= 0.5;
+ok('the collapsed active tile and icon are centered', activeTileIsCentered(railedLayout));
+await p.evaluate(() => {
+  const nav = document.querySelector('.sb-nav');
+  for (let i = 0; i < 40; i++) nav.append(nav.lastElementChild.cloneNode(true));
 });
-ok('the sidebar is fixed while collapsed, so hover need not change position',
-  pos === 'fixed', pos);
+const scrollableRail = await read(true, false);
+ok('the active tile stays centered when the navigation scrolls',
+  scrollableRail.navScrolls && activeTileIsCentered(scrollableRail));
+ok('link and group labels fade in on hover',
+  ['.nav-lbl/opacity', '.sb-section/opacity'].every((key) => railed[key] === '0' && peeked[key] === '1'));
 
-const SRC = readFileSync(join(ROOT, 'design/hub/game-analytics.css'), 'utf8');
-ok('position is not set inside the :hover rule, which cannot be animated',
-  !/\.sidebar:hover\{[^}]*position:/.test(SRC.replace(/\s+/g, '')));
-ok('opening is delayed, so crossing the sidebar does not drag it open',
-  /transition:width [^;]*\.15s/.test(SRC));
-ok('and closing is not delayed',
-  /sidebar:not\(:hover\)\{ ?transition-delay: ?0s ?\}/.test(SRC));
+await p.emulateMedia({ reducedMotion: 'reduce' });
+await p.hover('.sidebar');
+ok('reduced motion skips the width and label transitions', await p.evaluate(() =>
+  ['.sidebar', '.nav-lbl'].every((selector) => {
+    const style = getComputedStyle(document.querySelector(selector));
+    return style.transitionDuration === '0s' && style.transitionDelay === '0s';
+  })));
 
-/* Touch: :hover latches after a tap, so the peek must be behind a hover query. */
-ok('the peek is behind a (hover: hover) query, so a tap cannot latch it open',
-  /@media \(hover: hover\) and \(pointer: fine\)\{[\s\S]*?sidebar:hover/.test(SRC));
+const touch = await browser.newPage({ viewport: { width: 1366, height: 900 }, hasTouch: true });
+await touch.setContent(page, { waitUntil: 'domcontentloaded' });
+await touch.evaluate(() => document.body.classList.add('sb-collapsed'));
+await touch.tap('.sidebar');
+await touch.waitForTimeout(450);
+ok('tapping the rail on a touch device keeps it collapsed', (await touch.locator('.sidebar').boundingBox()).width === railedLayout.sidebarRight);
 
 console.log('  ' + '-'.repeat(62));
 console.log(`  ${pass}/${pass + fail} passed\n`);

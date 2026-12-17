@@ -5634,8 +5634,11 @@ const SB_KEY = 'mssdash.sidebar';
 
 function applySidebarState(collapsed){
   document.body.classList.toggle('sb-collapsed', !!collapsed);
-  const btn = document.getElementById('sbToggle');
-  if(btn) btn.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  const label = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  document.querySelectorAll('.sb-collapse, #sbToggle').forEach(function(btn){
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  });
 
   // Give every nav item its label back as a tooltip while it is icon-only.
   document.querySelectorAll('#sbNav .nav-item').forEach(function(el){
@@ -5662,10 +5665,21 @@ function fillSidebarUser(){
 
 function toggleSidebar(){
   const collapsed = !document.body.classList.contains('sb-collapsed');
+  const sidebar = document.querySelector('.sidebar');
+  /* Collapsing while the pointer is still over the rail would be undone at
+     once by the hover peek, so the peek is paused until the pointer leaves. */
+  if(collapsed && sidebar?.matches(':hover:not(.sb-hover-paused)')){
+    sidebar.classList.add('sb-hover-paused');
+    sidebar.addEventListener('pointerleave', function(){
+      sidebar.classList.remove('sb-hover-paused');
+    }, { once:true });
+  }
   applySidebarState(collapsed);
   try { localStorage.setItem(SB_KEY, collapsed ? '1' : '0'); } catch(e){}
 
-  // .18s is the width transition; resize once it has settled.
+  /* .18s is the width transition; resize once it has settled. Kept: a chart
+     measures its container, so without this every one keeps the old width and
+     sits misaligned until the next render. */
   setTimeout(function(){
     Object.keys(charts || {}).forEach(function(k){
       try { charts[k] && charts[k].resize(); } catch(e){}

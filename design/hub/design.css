@@ -30,7 +30,6 @@ html body .content .kpi-val:not(#_) {
 /* the "small" variant (UA Spend and a few others) is the same size as every
    other KPI number, so a row never mixes two sizes */
 html body .content .kpi-val.small:not(#_) { font-size: clamp(24px, 2.2vw, 32px) !important }
-html body .content .kpi-delta:not(#_) { font-size: 13px !important; font-weight: 600 !important; padding: 3px 9px !important }
 html body .content .kpi-sub:not(#_), html body .content .kpi-bottom > span:not(.kpi-delta) {
   font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important;
 }
@@ -53,31 +52,19 @@ html body .content .hm-cell:not(#_) { font-size: 13px !important }
 html body .content .hm-cell.hm-hd:not(#_) { font-size: 12.5px !important; font-weight: 600 !important }
 
 /* ---- bar lists / stat tiles ---- */
-html body .content .bar-row:not(#_) { grid-template-columns: 150px 1fr 70px !important }
-html body .content .bar-lbl:not(#_) { font-size: 14px !important; font-weight: 500 !important }
-html body .content .bar-num:not(#_) { font-size: 14px !important; font-weight: 600 !important }
 html body .content .stat-lbl:not(#_) { font-size: 13px !important; font-weight: 500 !important; letter-spacing: .08em !important }
-html body .content .stat-note:not(#_) { font-size: 13px !important }
 
 /* ---- FTUE funnel ---- */
 /* narrow numeric columns: no extra letter-spacing, or ENGAGEMENT runs into ENG. % */
-html body .content .funnel-head:not(#_) { font-size: 12.5px !important; font-weight: 600 !important; letter-spacing: 0 !important }
-html body .content .funnel-n:not(#_) { font-size: 13px !important }
-html body .content .funnel-name:not(#_) { font-size: 15px !important; font-weight: 500 !important }
 html body .content :is(.funnel-users, .funnel-pct):not(#_) { font-size: 14.5px !important; font-weight: 600 !important }
 html body .content :is(.funnel-churn, .funnel-playtime):not(#_) { font-size: 14px !important }
-html body .content .funnel-start-lbl:not(#_) { font-size: 13px !important }
 
 /* ---- player rating / NPS ---- */
 html body .content .nps-row :is(.lbl, .num):not(#_) { font-size: 14px !important }
 html body .content .nps-ring-val .sub:not(#_) { font-size: 12px !important }
-html body .content .stars-sub:not(#_) { font-size: 13px !important }
 
 /* ---- progress events ---- */
-html body .content .event-name:not(#_) { font-size: 15px !important; font-weight: 500 !important }
 html body .content :is(.event-users, .event-avg):not(#_) { font-size: 14px !important }
-html body .content .slider-lbl:not(#_) { font-size: 13px !important }
-html body .content .slider-val:not(#_) { font-size: 14px !important; font-weight: 600 !important }
 
 /* ---- tables (grid rows) ---- */
 html body .content .tbl-head:not(#_) { font-size: 13px !important; font-weight: 600 !important; letter-spacing: .06em !important; padding-bottom: 11px !important }
@@ -88,7 +75,6 @@ html body .content .tbl-row .tname small:not(#_) { font-size: 13px !important }
 html body .content :is(.share-val, .tbl-big .share-val):not(#_) { font-size: 14px !important; font-weight: 600 !important }
 html body .content .row-count:not(#_) { font-size: 12.5px !important }
 html body .content :is(.econ-row):not(#_) { font-size: 14px !important }
-html body .content .econ-tx:not(#_) { font-size: 13px !important }
 /* the spreadsheet matrix stays dense, a step bigger */
 html body .content table.mx:not(#_) { font-size: 12.5px !important }
 
@@ -203,6 +189,8 @@ html[data-theme="dark"] body .rangebar { backdrop-filter: none }
    ========================================================================== */
 /* 1. topbar: bigger title; the "Data to … · checked … · cached" line is gone */
 html body .topbar { height: 66px !important }
+/* on a phone its buttons wrap onto a second line, which must push the page down, not cover it */
+@media (max-width: 860px) { html body .topbar { height: auto !important; min-height: 66px } }
 html body .topbar .topbar-title:not(#_) { font-size: 24px !important; font-weight: 700 !important }
 html body .topbar .range-lbl:not(#_) { font-size: 13px !important; letter-spacing: .12em !important }
 html body .topbar .sync-info { display: none !important }
@@ -212,6 +200,16 @@ html body .topbar .dd .dd-btn:not(#_) { height: 40px; font-size: 15.5px !importa
 html body .topbar .dd:not(.dd-plain) .dd-btn:not(#_) { min-width: 170px; justify-content: space-between }
 html body .topbar .dd.dd-plain .dd-btn:not(#_) { min-width: 230px }
 html body .topbar .dd .dd-menu { min-width: 240px }
+/* Overview's Game and Country filters; the bar takes a second line when they do not fit */
+.ov-filters { display: none }
+body[data-tab="overview"] .ov-filters { display: flex; gap: 10px }
+html body .topbar .ov-filters .dd.dd-plain .dd-btn:not(#_):not(#_) { min-width: 0 }
+html body .topbar .ov-filters .dd-menu:not(#_) { min-width: 220px; left: auto; right: 0 }
+html body .dd-menu .dd-it:disabled { opacity: .5; cursor: default; pointer-events: none }
+@media (max-width: 1500px) { html body[data-tab="overview"] .topbar { height: auto !important; min-height: 66px; flex-wrap: wrap; justify-content: flex-end; padding-top: 10px; padding-bottom: 10px; row-gap: 10px }
+  html body[data-tab="overview"] .topbar .dd .dd-btn:not(#_):not(#_) { min-width: 0 }
+  body[data-tab="overview"] .topbar :is(.range-lbl, .uname) { display: none }
+  html body[data-tab="overview"] .topbar > .dd .dd-menu:not(#_) { left: auto; right: 0 } }
 
 /* 2. freshness banner (the amber "N of 12 sources have no data" strip) */
 html body .fresh-warn:not(#_) { font-size: 15px !important; padding: 13px 18px !important; border-radius: 12px !important }
@@ -301,7 +299,6 @@ html body #tab-growth .card-hd .card-sub { display: none !important }
 }
 #tab-growth .card > .growth-context { margin-bottom: 0 }
 #tab-growth .growth-table { width: 100%; min-width: 0; max-width: 100%; overflow: auto }
-#tab-growth .growth-table > .tbl-head { position: sticky; top: 0; z-index: 1; background: var(--surface) }
 #tab-growth .growth-table .tbl-head.five,
 #tab-growth .growth-table .tbl-row.five { min-width: 640px }
 #tab-growth .growth-section { min-width: 0; margin-top: 20px }
@@ -467,7 +464,7 @@ html body #tab-events .card-hd .card-title:not(#_):not(#_):not(#_) {
   font-size: 24px !important; font-weight: 700 !important; color: var(--text) !important; letter-spacing: -.01em !important;
 }
 html body #tab-events .range-lbl:not(#_) { font-size: 15px !important; font-weight: 600 !important; color: var(--text) !important }
-html body #tab-events .prog-status:not(#_), html body #tab-events .chart-tag:not(#_), html body #tab-events .row-count:not(#_) { font-size: 14px !important }
+html body #tab-events .prog-status:not(#_), html body #tab-events .row-count:not(#_) { font-size: 14px !important }
 
 /* ============================================================================
    STABILITY (#tab-stability): same as Overview
@@ -509,7 +506,6 @@ html body :is(#tab-rating, #tab-users, #tab-thresholds) .card-hd .card-title:not
 
 /* Thresholds + User management: wider, readable forms */
 html body #tab-thresholds .card:not(#_), html body #tab-thresholds .notice:not(#_) { max-width: 980px !important }
-html body #tab-users > div:not(#_) { max-width: 1100px !important }
 html body :is(#tab-users, #tab-thresholds) .form-row:not(#_) { gap: 18px !important; margin-bottom: 18px !important }
 html body :is(#tab-users, #tab-thresholds) .form-lbl:not(#_):not(#_) {
   font-family: "Segoe UI", "Segoe UI Variable", system-ui, Arial, sans-serif !important;
@@ -539,7 +535,6 @@ html body #tab-users .card-hd button:not(#_) { font-size: 14px !important }
 /* a KPI card this person's team may not see */
 html body .content .kpi.kpi-denied:not(#_):not(#_) { display: none !important }
 
-html body #tab-users:not(#_) { max-width: 1180px }
 html body #tab-users .um-tabs { display: flex; gap: 8px; margin-bottom: 18px }
 html body #tab-users .um-tab:not(#_) {
   height: 42px; padding: 0 24px; border-radius: 999px; cursor: pointer;
@@ -564,8 +559,9 @@ html body #tab-users .um-btn:disabled { opacity: .4; cursor: default }
 
 /* users list */
 html body #tab-users .um-grid:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) {
-  display: grid !important; grid-template-columns: minmax(0, 1.6fr) 170px 110px 110px 80px !important; gap: 14px !important; align-items: center;
+  display: grid !important; grid-template-columns: minmax(0, 1.6fr) minmax(170px, 1fr) minmax(110px, 1fr) minmax(110px, .7fr) 80px !important; gap: 14px !important; align-items: center;
 }
+html body #tab-users .users-head > span:not(#_) { text-align: left }
 html body #tab-users .users-row:not(#_) { padding: 14px 12px !important; border-bottom: 1px solid var(--border) }
 html body #tab-users .um-name { font-size: 16px; font-weight: 600; color: var(--text) }
 html body #tab-users .um-email { font-size: 13.5px; color: var(--text2) }
@@ -672,19 +668,37 @@ html body .content :is(.pill-bad, .pill-warn)::before { color: var(--coral) !imp
    stay plain white text below, so the two never read the same.
    ========================================================================== */
 html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-rating, #tab-users, #tab-thresholds) .tbl-head:not(#_):not(#_):not(#_):not(#_) {
-  background: rgba(0, 229, 255, .07) !important; color: var(--cyan) !important;
+  background: linear-gradient(rgba(0, 229, 255, .07), rgba(0, 229, 255, .07)) var(--table-header-base, transparent) !important; color: var(--cyan) !important;
   border-bottom: 2px solid rgba(0, 229, 255, .35) !important; border-radius: 8px 8px 0 0;
   text-transform: uppercase; font-weight: 700 !important; letter-spacing: .05em !important;
   padding-top: 12px !important; padding-bottom: 12px !important;
 }
 html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-rating, #tab-users, #tab-thresholds) .tbl-head > span { color: var(--cyan) !important }
-html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-rating, #tab-users, #tab-thresholds) .cohort-head:not(#_) {
-  background: rgba(0, 229, 255, .07); border-bottom: 2px solid rgba(0, 229, 255, .35); border-radius: 8px 8px 0 0;
-}
-html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-rating, #tab-users, #tab-thresholds) .cohort-head span:not(#_):not(#_) {
-  color: var(--cyan) !important; font-weight: 700 !important;
-}
 html body #tab-growth .mx thead .mx-r-dates th:not(#_):not(#_) {
   color: var(--cyan) !important; font-weight: 700 !important; border-bottom: 2px solid rgba(0, 229, 255, .35) !important;
 }
 
+/* ─────────────────────────────────────────────────────────────────────
+   Kept from the version this merged with: rules the newer file does not
+   carry at all. Appended rather than woven in, because nothing above
+   mentions these selectors, so their order cannot matter.
+   ───────────────────────────────────────────────────────────────────── */
+html body .content .kpi-delta:not(#_) { font-size: 13px !important; font-weight: 600 !important; padding: 3px 9px !important }
+/* ---- bar lists / stat tiles ---- */
+html body .content .bar-row:not(#_) { grid-template-columns: 150px 1fr 70px !important }
+html body .content .bar-lbl:not(#_) { font-size: 14px !important; font-weight: 500 !important }
+html body .content .bar-num:not(#_) { font-size: 14px !important; font-weight: 600 !important }
+html body .content .stat-lbl:not(#_) { font-size: 13px !important; font-weight: 500 !important; letter-spacing: .08em !important }
+html body .content .stat-note:not(#_) { font-size: 13px !important }
+html body .content .funnel-n:not(#_) { font-size: 13px !important }
+html body .content .funnel-name:not(#_) { font-size: 15px !important; font-weight: 500 !important }
+html body .content .funnel-start-lbl:not(#_) { font-size: 13px !important }
+html body .content .stars-sub:not(#_) { font-size: 13px !important }
+/* ---- progress events ---- */
+html body .content .event-name:not(#_) { font-size: 15px !important; font-weight: 500 !important }
+html body .content .slider-lbl:not(#_) { font-size: 13px !important }
+html body .content .slider-val:not(#_) { font-size: 14px !important; font-weight: 600 !important }
+html body .content .econ-tx:not(#_) { font-size: 13px !important }
+#tab-growth .growth-table > .tbl-head { position: sticky; top: 0; z-index: 1; background: var(--surface) }
+html body #tab-users > div:not(#_) { max-width: 1100px !important }
+html body #tab-users:not(#_) { max-width: 1180px }

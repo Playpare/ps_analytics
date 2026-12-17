@@ -73,7 +73,7 @@ html.exec-pro[data-theme="dark"] .cardHead {
 html.exec-pro .kRev { --kc: #34D399 } html.exec-pro .kSpd { --kc: #E879F9 }
 html.exec-pro .kPro { --kc: #4ADE80 } html.exec-pro .kRoi { --kc: #FBBF24 }
 html.exec-pro[data-theme="dark"] .g4 { gap: 18px !important }
-html.exec-pro[data-theme="dark"] :is(.kpi, .ltvKpi):not(#_) {
+html.exec-pro[data-theme="dark"] .ltvKpi:not(#_) {
   position: relative; overflow: hidden; display: flex; flex-direction: column;
   min-height: 210px; padding: 20px 20px 70px 22px !important;
   border: 1px solid rgba(255, 255, 255, .07) !important; border-radius: 18px !important;
@@ -83,50 +83,32 @@ html.exec-pro[data-theme="dark"] :is(.kpi, .ltvKpi):not(#_) {
   box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 10px 30px rgba(0, 0, 0, .35) !important;
   transition: transform .18s ease, border-color .18s ease;
 }
-html.exec-pro[data-theme="dark"] :is(.kpi, .ltvKpi):hover {
+html.exec-pro[data-theme="dark"] .ltvKpi:hover {
   transform: translateY(-2px); border-color: color-mix(in srgb, var(--kc, #00e5ff) 35%, transparent) !important;
 }
-html.exec-pro :is(.kpi, .ltvKpi)::before { display: none !important }
-html.exec-pro[data-theme="dark"] .kpiMain { display: block !important; min-height: 0 !important }
-
+html.exec-pro .ltvKpi::before { display: none !important }
 /* label: sentence case with an icon chip */
-html.exec-pro[data-theme="dark"] .kpiLbl {
+html.exec-pro[data-theme="dark"] .ltvKpi .kpiLbl {
   position: relative; display: flex !important; align-items: center; gap: 12px;
   text-transform: none !important; letter-spacing: 0 !important;
   font-size: 16px !important; font-weight: 600 !important; color: #dfe4ee !important;
   margin-bottom: 16px !important; min-height: 32px;
 }
-html.exec-pro[data-theme="dark"] .kpiLbl::before {
+html.exec-pro[data-theme="dark"] .ltvKpi .kpiLbl::before {
   content: ''; flex: none; width: 32px; height: 32px; border-radius: 9px;
   background: color-mix(in srgb, var(--kc, #00e5ff) 14%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kc, #00e5ff) 22%, transparent);
 }
-html.exec-pro[data-theme="dark"] .kpiLbl::after {
+html.exec-pro[data-theme="dark"] .ltvKpi .kpiLbl::after {
   content: ''; position: absolute; left: 8px; top: 50%; width: 16px; height: 16px; margin-top: -8px;
   background: var(--kc, #00e5ff); -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
 }
 /* value */
-html.exec-pro[data-theme="dark"] .kpiVal {
+html.exec-pro[data-theme="dark"] .ltvKpi .kpiVal {
   font-size: clamp(26px, 2.05vw, 38px) !important; font-weight: 700 !important; letter-spacing: -.03em !important;
   line-height: 1.05 !important; margin-bottom: 12px !important; color: var(--kc, #00e5ff) !important;
   text-shadow: none;
 }
-/* change line: coloured, no pill; previous value in quiet grey */
-html.exec-pro[data-theme="dark"] .kpiChg {
-  background: transparent !important; padding: 0 !important; border: 0 !important;
-  font-size: 14.5px !important; font-weight: 700 !important;
-}
-html.exec-pro[data-theme="dark"] .kpiPrev { font-size: 15px !important; font-weight: 500 !important; color: #bdc8d9 !important }
-/* Keep the daily average and target beside the KPI heading. */
-html.exec-pro[data-theme="dark"] .kpiFoot { border: 0 !important; margin: 0 !important; padding: 0 !important }
-html.exec-pro[data-theme="dark"] .kpiFootLbl { font-size: 13px !important; color: #bdc8d9 !important; letter-spacing: .06em !important }
-html.exec-pro[data-theme="dark"] .kpiFootVal { font-size: 15px !important; font-weight: 600 !important; color: #e8ecff !important }
-/* Leave a separate row under the sparkline for the previous period. */
-html.exec-pro[data-theme="dark"] .kpiSparkBox {
-  position: absolute !important; left: 0 !important; right: 0 !important; bottom: 64px !important;
-  width: auto !important; height: 68px !important; border-radius: 0 !important; z-index: 1;
-}
-html.exec-pro[data-theme="dark"] .kpiSparkBox canvas { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important }
 
 /* ---- small stat tiles inside cards ------------------------------------------ */
 html.exec-pro[data-theme="dark"] :is(.metItem, .gDetailItem, .qPill) {
@@ -137,7 +119,7 @@ html.exec-pro[data-theme="dark"] :is(.metVal, .gDetailVal) { font-size: 24px !im
 
 /* ---- tables: the hub's cyan header band, values white ------------------------ */
 html.exec-pro[data-theme="dark"] table thead th {
-  background: rgba(0, 229, 255, .07) !important; color: #00e5ff !important;
+  background: linear-gradient(rgba(0, 229, 255, .07), rgba(0, 229, 255, .07)) var(--table-header-base, transparent) !important; color: #00e5ff !important;
   border-bottom: 2px solid rgba(0, 229, 255, .35) !important;
   font-size: 13.5px !important; font-weight: 700 !important; text-transform: uppercase; letter-spacing: .05em !important;
 }
@@ -149,10 +131,6 @@ html.exec-pro body *:not(svg):not(svg *) {
   font-family: "Segoe UI", "Segoe UI Variable", system-ui, Arial, sans-serif !important;
 }
 html.exec-pro .secTitle { font-size: 22px !important; font-weight: 700 !important; color: #f2f5fa !important; margin: 28px 0 16px !important }
-
-/* ---- KPI cards: taller, like the Overview's ---------------------------------- */
-html.exec-pro[data-theme="dark"] .kpi:not(#_):not(#_) { min-width: 0; min-height: 264px !important }
-html.exec-pro[data-theme="dark"] .kpiLbl { padding-right: min(118px, 46%); overflow-wrap: anywhere }
 
 /* ---- Quarter GP target gauge: bigger (canvas enlarged in index.html) --------- */
 html.exec-pro #gaugeQ { width: 390px; max-width: 100%; height: auto }
@@ -172,13 +150,6 @@ html.exec-pro .roi-ranking-card #roiRankTable td:nth-child(2) > div:last-child {
 html.exec-pro .roi-ranking-card #roiRankTable td:nth-child(2) > div:last-child > div { border-radius: 5px !important }
 html.exec-pro .roi-ranking-card #roiRankTable .pill:not(#_) { font-size: 18px !important; padding: 6px 14px !important }
 html.exec-pro .roi-ranking-card #roiRankTable td:last-child div:not(#_) { font-size: 13px !important; margin-top: 4px !important }
-
-/* ---- period change below the graph ---------------------------------------- */
-html.exec-pro[data-theme="dark"] .kpiBottom:not(#_):not(#_) {
-  position: absolute !important; left: 22px !important; right: 20px !important; bottom: 18px !important;
-  margin: 0 !important; z-index: 3 !important;
-}
-html.exec-pro[data-theme="dark"] .kpiMain:not(#_):not(#_) { min-height: 0 !important }
 
 /* ---- date dropdown in the top bar, left of Refresh -------------------------- */
 html.exec-pro .topRight .pro-preset { display: inline-flex; margin-right: 4px }
@@ -217,3 +188,71 @@ html.exec-pro .mTable td:nth-child(5) div { font-size: 13px !important; color: #
 html.exec-pro .mTable td:nth-child(6),
 html.exec-pro .mTable td:nth-child(6) * { font-size: 14px !important; font-weight: 700 !important }
 html.exec-pro .mTable td:nth-child(7) .pill { font-size: 12.5px !important; font-weight: 700 !important; padding: 4px 11px !important }
+
+/* ─────────────────────────────────────────────────────────────────────
+   Kept from the version this merged with: rules the newer file does not
+   carry at all. Appended rather than woven in, because nothing above
+   mentions these selectors, so their order cannot matter.
+   ───────────────────────────────────────────────────────────────────── */
+html.exec-pro[data-theme="dark"] :is(.kpi, .ltvKpi):not(#_) {
+  position: relative; overflow: hidden; display: flex; flex-direction: column;
+  min-height: 210px; padding: 20px 20px 70px 22px !important;
+  border: 1px solid rgba(255, 255, 255, .07) !important; border-radius: 18px !important;
+  background:
+    radial-gradient(120% 95% at 0% 0%, color-mix(in srgb, var(--kc, var(--lkc, #00e5ff)) 6%, transparent), transparent 60%),
+    linear-gradient(180deg, #15171d 0%, #0f1116 100%) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 10px 30px rgba(0, 0, 0, .35) !important;
+  transition: transform .18s ease, border-color .18s ease;
+}
+html.exec-pro[data-theme="dark"] :is(.kpi, .ltvKpi):hover {
+  transform: translateY(-2px); border-color: color-mix(in srgb, var(--kc, #00e5ff) 35%, transparent) !important;
+}
+html.exec-pro :is(.kpi, .ltvKpi)::before { display: none !important }
+html.exec-pro[data-theme="dark"] .kpiMain { display: block !important; min-height: 0 !important }
+/* label: sentence case with an icon chip */
+html.exec-pro[data-theme="dark"] .kpiLbl {
+  position: relative; display: flex !important; align-items: center; gap: 12px;
+  text-transform: none !important; letter-spacing: 0 !important;
+  font-size: 16px !important; font-weight: 600 !important; color: #dfe4ee !important;
+  margin-bottom: 16px !important; min-height: 32px;
+}
+html.exec-pro[data-theme="dark"] .kpiLbl::before {
+  content: ''; flex: none; width: 32px; height: 32px; border-radius: 9px;
+  background: color-mix(in srgb, var(--kc, #00e5ff) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kc, #00e5ff) 22%, transparent);
+}
+html.exec-pro[data-theme="dark"] .kpiLbl::after {
+  content: ''; position: absolute; left: 8px; top: 50%; width: 16px; height: 16px; margin-top: -8px;
+  background: var(--kc, #00e5ff); -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+}
+/* value */
+html.exec-pro[data-theme="dark"] .kpiVal {
+  font-size: clamp(26px, 2.05vw, 38px) !important; font-weight: 700 !important; letter-spacing: -.03em !important;
+  line-height: 1.05 !important; margin-bottom: 12px !important; color: var(--kc, #00e5ff) !important;
+  text-shadow: none;
+}
+/* change line: coloured, no pill; previous value in quiet grey */
+html.exec-pro[data-theme="dark"] .kpiChg {
+  background: transparent !important; padding: 0 !important; border: 0 !important;
+  font-size: 14.5px !important; font-weight: 700 !important;
+}
+html.exec-pro[data-theme="dark"] .kpiPrev { font-size: 15px !important; font-weight: 500 !important; color: #bdc8d9 !important }
+/* Keep the daily average and target beside the KPI heading. */
+html.exec-pro[data-theme="dark"] .kpiFoot { border: 0 !important; margin: 0 !important; padding: 0 !important }
+html.exec-pro[data-theme="dark"] .kpiFootLbl { font-size: 13px !important; color: #bdc8d9 !important; letter-spacing: .06em !important }
+html.exec-pro[data-theme="dark"] .kpiFootVal { font-size: 15px !important; font-weight: 600 !important; color: #e8ecff !important }
+/* Leave a separate row under the sparkline for the previous period. */
+html.exec-pro[data-theme="dark"] .kpiSparkBox {
+  position: absolute !important; left: 0 !important; right: 0 !important; bottom: 64px !important;
+  width: auto !important; height: 68px !important; border-radius: 0 !important; z-index: 1;
+}
+html.exec-pro[data-theme="dark"] .kpiSparkBox canvas { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important }
+/* ---- KPI cards: taller, like the Overview's ---------------------------------- */
+html.exec-pro[data-theme="dark"] .kpi:not(#_):not(#_) { min-width: 0; min-height: 264px !important }
+html.exec-pro[data-theme="dark"] .kpiLbl { padding-right: min(118px, 46%); overflow-wrap: anywhere }
+/* ---- period change below the graph ---------------------------------------- */
+html.exec-pro[data-theme="dark"] .kpiBottom:not(#_):not(#_) {
+  position: absolute !important; left: 22px !important; right: 20px !important; bottom: 18px !important;
+  margin: 0 !important; z-index: 3 !important;
+}
+html.exec-pro[data-theme="dark"] .kpiMain:not(#_):not(#_) { min-height: 0 !important }

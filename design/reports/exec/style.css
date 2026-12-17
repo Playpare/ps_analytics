@@ -155,23 +155,18 @@ body .loginH{background:linear-gradient(180deg,#ffffff 30%,#9fb4d6);-webkit-back
 }
 
 /* ── KPI CARDS ── */
-.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 16px 12px;min-height:190px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;animation:fadeUp .5s ease both;display:flex;flex-direction:column;gap:0}
-.kpiMain{display:flex;align-items:flex-start;gap:0;flex:1;min-height:150px}
-.kpiFoot{position:absolute;z-index:5;top:14px;right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;margin:0;padding:0;border:0;pointer-events:none}
-.kpiFootLbl{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--t2)}
-.kpiFootVal{font-family:'Segoe UI',monospace;font-size:15px;font-weight:700;color:var(--t1)}
-.kpi:nth-child(1){animation-delay:.05s}.kpi:nth-child(2){animation-delay:.1s}.kpi:nth-child(3){animation-delay:.15s}.kpi:nth-child(4){animation-delay:.2s}
-.kpi:hover,.ltvKpi:hover{transform:translateY(-2px);box-shadow:var(--sh)}
-.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--kc,var(--teal));z-index:3}
-.kpiText{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;z-index:2}
-.kpiLbl,.ltvKpi .kpiLbl{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--t2);margin-bottom:8px}
-.kpiVal{font-family:'Segoe UI',monospace;font-size:clamp(16px,1.6vw,22px);font-weight:500;color:var(--kc,var(--teal));line-height:1;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kpiBottom{position:absolute;z-index:6;left:16px;right:16px;bottom:11px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:20px}
-.kpiChg{font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px}
-.kpiPrev{font-size:10px;color:var(--t3);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#execKpis .kpi { position: relative; display: flex; min-width: 0 }
+#execKpis .kpi-text { display: flex; flex-direction: column; flex: 1; min-width: 0; z-index: 2; pointer-events: none }
+#execKpis .kpi-val { overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums }
+#execKpis .kpi-details { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px }
+#execKpis .kpi-trend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px }
+#execKpis .kpi-trend .kpiChg { background: none }
+#execKpis .kpiFoot { display: inline-flex; flex-wrap: wrap; gap: 4px; color: var(--t2); font-size: 12px }
+#execKpis .kpiFootVal { font-weight: 600; font-variant-numeric: tabular-nums }
+#execKpis .kpi-spark-box { position: absolute; z-index: 1; overflow: hidden }
+#execKpis .kpi-spark-box canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important }
+.ltvKpi .kpiLbl{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--t2);margin-bottom:8px}
 .up,.ltvGrowth.up{background:rgba(0,196,122,.1);color:var(--green)}.dn,.ltvGrowth.dn{background:rgba(255,77,109,.1);color:var(--coral)}.neu{background:var(--border);color:var(--t2)}
-.kpiSparkBox{position:absolute;z-index:2;left:0;right:0;bottom:35px;width:auto;height:62px;overflow:hidden;border-radius:0}
-.kpiSpark{position:absolute;inset:0;width:100%!important;height:100%!important;pointer-events:auto}
 .kRev{--kc:var(--rev)}.kSpd{--kc:var(--spd)}.kPro{--kc:var(--pro)}.kRoi{--kc:var(--roi)}
 
 /* ── ALERT PANEL ── */
@@ -383,7 +378,7 @@ body .loginH{background:linear-gradient(180deg,#ffffff 30%,#9fb4d6);-webkit-back
 /* Cohort heatmap */
 .heatmapWrap{overflow-x:auto;max-height:520px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--rs);background:var(--card2)}
 .heatmapTable{width:100%;border-collapse:separate;border-spacing:0;font-family:'Segoe UI',monospace;font-size:11px}
-.heatmapTable thead th{position:sticky;top:0;background:var(--card);color:var(--t3);font-family:'Segoe UI',sans-serif;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:8px 10px;text-align:right;border-bottom:1px solid var(--border);z-index:2;white-space:nowrap}
+.heatmapTable thead th{position:sticky;top:0;background:var(--card);--table-header-base:var(--card);color:var(--t3);font-family:'Segoe UI',sans-serif;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:8px 10px;text-align:right;border-bottom:1px solid var(--border);z-index:2;white-space:nowrap}
 .heatmapTable thead th:first-child,
 .heatmapTable thead th:nth-child(2){text-align:left;position:sticky;left:0;z-index:3}
 .heatmapTable thead th:first-child{left:0}
@@ -519,6 +514,14 @@ body .loginH{background:linear-gradient(180deg,#ffffff 30%,#9fb4d6);-webkit-back
    without changing the dashboard's grid or KPI card sizing. */
 .exec-zoom-card{padding:25px 28px}
 .exec-zoom-card>.cardHead{font-size:16px;letter-spacing:.04em;margin-bottom:21px}
+.daily-overview-card>.cardHead{flex-wrap:wrap}
+.daily-chart-legend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.daily-chart-legend button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:3px 0;color:var(--t2);font:600 13px/1.2 'Segoe UI',sans-serif;white-space:nowrap;cursor:pointer}
+.daily-chart-legend button:hover{color:var(--t1)}
+.daily-chart-legend button:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:2px}
+.daily-chart-legend button[aria-pressed="false"] .legend-label{text-decoration:line-through}
+.daily-chart-legend .legend-swatch{width:12px;height:12px;border:1px solid transparent}
+.daily-chart-legend .legend-swatch.is-dashed{border-style:dashed}
 .daily-overview-card .u-style-014{height:clamp(400px,38vw,500px)}
 .target-actual-card .u-style-022{height:clamp(380px,35vw,470px)}
 .game-performance-card .u-style-025{font-size:13px;letter-spacing:0}
@@ -548,3 +551,27 @@ body .loginH{background:linear-gradient(180deg,#ffffff 30%,#9fb4d6);-webkit-back
 #tab-dashboard .gDetail{flex-wrap:wrap;gap:8px;padding:10px}
 #tab-dashboard .gDetail.yearView .gDetailItem{flex-basis:90px}
 #tab-dashboard .mTable :is(th,td){padding-block:10px}
+
+/* ─────────────────────────────────────────────────────────────────────
+   Kept from the version this merged with: rules the newer file does not
+   carry at all. Appended rather than woven in, because nothing above
+   mentions these selectors, so their order cannot matter.
+   ───────────────────────────────────────────────────────────────────── */
+/* ── KPI CARDS ── */
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px 16px 12px;min-height:190px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;animation:fadeUp .5s ease both;display:flex;flex-direction:column;gap:0}
+.kpiMain{display:flex;align-items:flex-start;gap:0;flex:1;min-height:150px}
+.kpiFoot{position:absolute;z-index:5;top:14px;right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;margin:0;padding:0;border:0;pointer-events:none}
+.kpiFootLbl{font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--t2)}
+.kpiFootVal{font-family:'Segoe UI',monospace;font-size:15px;font-weight:700;color:var(--t1)}
+.kpi:nth-child(1){animation-delay:.05s}
+.kpi:nth-child(2){animation-delay:.1s}
+.kpi:nth-child(3){animation-delay:.15s}
+.kpi:nth-child(4){animation-delay:.2s}
+.kpi:hover,.ltvKpi:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--kc,var(--teal));z-index:3}
+.kpiText{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;z-index:2}
+.kpiBottom{position:absolute;z-index:6;left:16px;right:16px;bottom:11px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:20px}
+.kpiChg{font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px}
+.kpiPrev{font-size:10px;color:var(--t3);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpiSparkBox{position:absolute;z-index:2;left:0;right:0;bottom:35px;width:auto;height:62px;overflow:hidden;border-radius:0}
+.kpiSpark{position:absolute;inset:0;width:100%!important;height:100%!important;pointer-events:auto}
