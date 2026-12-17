@@ -89,6 +89,12 @@
         <span id="overviewDataStatusLabel"></span>
       </button>
     </div>
+    <!-- Overview only. Not connected yet: to connect one, replace its greyed option with
+         real ones and read #titleSelect / #countrySelect where the Overview loads its data. -->
+    <div class="ov-filters">
+      <select id="titleSelect" data-popup aria-label="Game"><option value="mss3d">MSS3D</option><option disabled>More games soon</option></select>
+      <select id="countrySelect" data-popup aria-label="Country"><option value="all">All countries</option><option disabled>More countries soon</option></select>
+    </div>
     <div class="topbar-range">
       <label class="range-lbl" for="rangePreset">Range</label>
       <span id="rangeLabel" class="range-coverage"></span>
