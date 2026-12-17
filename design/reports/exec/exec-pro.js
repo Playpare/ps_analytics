@@ -10,6 +10,7 @@ import { iconFor } from '../../shared/pro-icons.js';
 import { kpiAccent } from '../../shared/kpi-colors.js';
 import '../../../src/shared/date-popup.js';
 import './exec-pro.css';
+import '../../shared/kpi-cards.css';
 import '../../shared/ps-loader.css';
 import '../../../reports/shared/ps-open.js';
 
@@ -69,7 +70,7 @@ function filtersInTopBar() {
 
 function cardIcons() {
   $$('.kpi, .ltvKpi').forEach((k) => {
-    const l = $('.kpiLbl', k);
+    const l = $('.kpi-label, .kpiLbl', k);
     if (!l) return;
     const t = l.textContent.trim();
     if (k.dataset.icoFor === t) return;

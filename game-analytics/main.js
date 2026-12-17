@@ -20,6 +20,11 @@ import '../design/hub/game-analytics.css';
 import '../design/shared/report-type.css';
 /* the hub's own pages on the UA Report's design (sizes and shapes only) */
 import '../design/hub/design.css';
+/* the KPI monitoring cards on the Thresholds page */
+import '../design/hub/kpi-thresholds.css';
+import '../design/hub/data-health.css';
+/* the KPI alert pop-up */
+import '../design/hub/kpi-alerts.css';
 /* the dashboard design (cards, icons, panels) for every hub page */
 import '../design/hub/pro-theme.js';
 /* the sign-in screen */

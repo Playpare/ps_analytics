@@ -16,6 +16,7 @@
  *   - the report's header on one line (tabs, date, status, Refresh)
  */
 import './report-pro.css';
+import './page-fit.css';     // every report fills the window, at any size
 import Chart from '../../src/shared/chart.js';
 import './chart-type.js';   // one chart typeface on every report (Life Time and Negative Spend lacked it)
 import './chart-pro.js';    // every chart drawn the way the hub's Overview draws them
@@ -84,7 +85,7 @@ function fmtLike(card, v) {
   const compact = a >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : a >= 1e4 ? (v / 1e3).toFixed(1) + 'K'
     : a >= 100 ? Math.round(v).toLocaleString('en-US') : a >= 1 ? v.toFixed(2) : v.toFixed(4);
   if (/\$/.test(txt)) return (v < 0 ? '−$' : '$') + compact.replace(/^-/, '');
-  if (/%\s*$/.test(txt)) return v.toFixed(a >= 10 ? 1 : 2) + '%';
+  if (/%\s*$/.test(txt)) return v.toFixed(a >= 10 ? 1 : a > 0 && a < .1 ? 4 : 2) + '%';
   return compact;
 }
 function fmtDate(d) {
@@ -246,6 +247,7 @@ function oneLineHeader() {
   document.querySelectorAll('.pro-row').forEach((r) => { if (r !== row) r.classList.remove('pro-row'); });
   if (!row) return;
   if (!row.classList.contains('pro-row')) row.classList.add('pro-row');
+  root.classList.remove('pro-stack');
   const tb = top.getBoundingClientRect(), mid = tb.left + tb.width / 2;
   let leftEdge = tb.left, rightEdge = tb.right;
   [...top.children].forEach((ch) => {
@@ -257,6 +259,10 @@ function oneLineHeader() {
   root.style.setProperty('--pro-th', Math.round(tb.height) + 'px');
   root.style.setProperty('--pro-lw', Math.max(0, Math.ceil(leftEdge - tb.left)) + 'px');
   root.style.setProperty('--pro-cw', Math.max(0, Math.ceil(tb.right - rightEdge)) + 'px');
+  /* not enough room for one line: page-fit.css puts the row under the top bar */
+  const at = [...row.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width);
+  const need = at.length ? Math.max(...at.map((r) => r.right)) - Math.min(...at.map((r) => r.left)) : 0;
+  root.classList.toggle('pro-stack', top.scrollWidth > top.clientWidth + 1 || (leftEdge - tb.left) + (tb.right - rightEdge) + need + 48 > tb.width + 1);
 }
 
 {

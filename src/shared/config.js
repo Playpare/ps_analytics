@@ -33,6 +33,8 @@ export const API_URLS = {
      inside it, which reads a third deployment (travels as ?valiaApi=). */
   creative: import.meta.env.VITE_API_CREATIVE,
   valia: import.meta.env.VITE_API_VALIA,
+  /* IAP (Acquisition, Monetization, Payer Analytics): iap.gs, over the IAP workbook. */
+  iap: import.meta.env.VITE_API_IAP,
 };
 
 /**
@@ -57,7 +59,7 @@ export const GAME_API_KEY = import.meta.env.VITE_API_GAME_KEY || '';
  */
 /* Pages that can be absent without stopping the hub: a missing one only
    leaves its own page unable to load (it says so), never the dashboard. */
-const OPTIONAL_APIS = new Set(['exec', 'creative', 'valia']);
+const OPTIONAL_APIS = new Set(['exec', 'creative', 'valia', 'iap']);
 
 export function assertConfigured() {
   const missing = Object.entries(API_URLS)

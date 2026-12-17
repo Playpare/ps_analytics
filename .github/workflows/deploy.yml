@@ -86,6 +86,8 @@ jobs:
           VITE_API_EXEC: ${{ secrets.VITE_API_EXEC }}
           VITE_API_CREATIVE: ${{ secrets.VITE_API_CREATIVE }}
           VITE_API_VALIA: ${{ secrets.VITE_API_VALIA }}
+          # Not in the check above: without it only the IAP page has no data.
+          VITE_API_IAP: ${{ secrets.VITE_API_IAP }}
           # Not a URL, so the endpoint check below does not cover it: the shared
           # key game-analytics puts on every request. Kept out of the repo for
           # the same reason the URLs are, and not a security control — see the

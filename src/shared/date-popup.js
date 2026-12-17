@@ -81,8 +81,11 @@ function syncDate(sel, dd) {
   dd.querySelector('.dd-menu').innerHTML = [...sel.options].map((o, i, all) => {
     const special = o.value === 'custom' || o.value === 'single';
     const prevSpecial = i > 0 && (all[i - 1].value === 'custom' || all[i - 1].value === 'single');
+    /* an <optgroup> label, above its first option */
+    const grp = o.parentNode.label, head = grp && (i === 0 || all[i - 1].parentNode !== o.parentNode);
     return (special && !prevSpecial ? '<div class="dd-sep"></div>' : '') +
-      `<button type="button" role="option" data-v="${esc(o.value)}" aria-selected="${o.value === sel.value}"` +
+      (head ? `<div class="dd-grp">${esc(grp)}</div>` : '') +
+      `<button type="button" role="option" data-v="${esc(o.value)}" aria-selected="${o.value === sel.value}"${o.disabled ? ' disabled' : ''}` +
       ` class="dd-it${o.value === sel.value ? ' on' : ''}"><span>${esc(o.text)}</span><i>✓</i></button>`;
   }).join('');
 }

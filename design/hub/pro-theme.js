@@ -6,6 +6,7 @@
  * Icons are chosen from the KPI's label, so any card on any page - including
  * cards added later - gets a fitting icon with no per-page list to maintain.
  */
+import '../shared/kpi-cards.css';
 import './pro-theme.css';
 import { iconFor } from '../shared/pro-icons.js';
 import { kpiAccent } from '../shared/kpi-colors.js';

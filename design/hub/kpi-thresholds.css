@@ -1,0 +1,100 @@
+/* The Thresholds page (game-analytics/kpi-thresholds.js). Cards, buttons and
+   dropdowns are the dashboard's own; this is only what the page adds. The
+   :not(#_) parts match the weight of design.css. */
+html body #tab-thresholds .km-card:not(#_):not(#_) { max-width: none !important; margin-bottom: 18px; padding: 24px 26px !important }
+#tab-thresholds .km-set { scroll-margin-top: 90px }
+#tab-thresholds .km-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px }
+#tab-thresholds .km-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+#tab-thresholds .km-grid .form-ctrl { width: 100%; box-sizing: border-box }
+#tab-thresholds .form-ctrl[aria-invalid="true"]:not(#_) { border-color: var(--coral) !important }
+#tab-thresholds .km-err { margin-top: 5px; font-size: 13px; color: var(--coral) }
+#tab-thresholds .km-err:empty { display: none }
+#tab-thresholds .km-empty { padding: 8px 2px; font-size: 15px; color: var(--text2) }
+#tab-thresholds .km-note { margin: -6px 0 16px; font-size: 14px; color: var(--text3) }
+
+/* latest value and where the limits fall */
+#tab-thresholds .km-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 20px; padding: 18px 20px;
+  border-radius: 14px; border: 1px solid var(--border); background: rgba(0, 229, 195, .04); font-size: 14px; color: var(--text2) }
+#tab-thresholds .km-preview :is(span, small) { display: block; font-size: 13px; line-height: 1.4; color: var(--text3) }
+#tab-thresholds .km-preview b { display: block; margin: 5px 0 2px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; color: var(--text) }
+#tab-thresholds .km-preview .warn b { font-size: 16px; color: var(--amber) }
+#tab-thresholds .km-preview .bad b { font-size: 16px; color: var(--coral) }
+
+#tab-thresholds .km-calc { grid-column: 1 / -1 }
+#tab-thresholds .km-calc span { margin-bottom: 14px; font-size: 15px; color: var(--text2) }
+#tab-thresholds .km-progress { position: relative; height: 6px; overflow: hidden; border-radius: 999px; background: var(--surface2) }
+#tab-thresholds .km-progress::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 35%; border-radius: 999px; background: var(--grad); animation: kmCalc 1.2s ease-in-out infinite }
+@keyframes kmCalc { from { left: -35% } to { left: 100% } }
+@media (prefers-reduced-motion: reduce) { #tab-thresholds .km-progress::after { width: 100%; animation: none } }
+
+#tab-thresholds .km-seg { display: flex; gap: 4px; height: 46px; padding: 4px; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--border2); background: var(--surface2) }
+#tab-thresholds .km-seg button:not(#_) { flex: 1; border: 0; border-radius: 999px; cursor: pointer; background: transparent; color: var(--text2); font: 600 14.5px "Segoe UI", system-ui, sans-serif }
+#tab-thresholds .km-seg button[aria-checked="true"]:not(#_) { background: rgba(0, 229, 195, .16); color: var(--cyan) }
+
+#tab-thresholds .km-side { --side: var(--amber); min-width: 0; margin: 0; padding: 12px 18px 18px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--side) 35%, transparent); background: color-mix(in srgb, var(--side) 5%, transparent) }
+#tab-thresholds .km-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px }
+#tab-thresholds .km-zbox { display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 16px; box-sizing: border-box; border-radius: 12px;
+  border: 1px dashed var(--border2); font-size: 15px; color: var(--text3) }
+#tab-thresholds .km-zbox b { font-size: 16px; font-weight: 700; color: var(--text) }
+#tab-thresholds .km-zbox small { font-size: 13px; line-height: 1.25; color: var(--side) }
+#tab-thresholds .km-side.bad { --side: var(--coral) }
+#tab-thresholds .km-side legend { padding: 0 8px; font: 700 15px "Segoe UI", system-ui, sans-serif; color: var(--side) }
+
+#tab-thresholds .km-checks { display: grid; gap: 14px }
+#tab-thresholds .km-checks .km-note { margin: 0 }
+#tab-thresholds .km-check { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; font-size: 15px; color: var(--text) }
+#tab-thresholds .km-check b { font-weight: 600 }
+#tab-thresholds .km-check small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--text3) }
+#tab-thresholds .km-check input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--cyan) }
+
+#tab-thresholds .km-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border) }
+#tab-thresholds .km-state { margin-right: auto; font: 600 14.5px "Segoe UI", system-ui, sans-serif; color: var(--text3) }
+#tab-thresholds .km-spin { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: umSpin .7s linear infinite }
+#tab-thresholds .km-state.ok { color: var(--lime) }
+#tab-thresholds .km-state.warn { color: var(--amber) }
+#tab-thresholds .km-state.bad { color: var(--coral) }
+#tab-thresholds .km-actions { display: flex; align-items: center; gap: 10px; margin-left: auto }
+#tab-thresholds .km-btn:not(#_) { height: 44px; padding: 0 20px; border-radius: 999px; cursor: pointer; background: transparent;
+  color: var(--text); border: 1px solid var(--border2); font: 600 14px "Segoe UI", system-ui, sans-serif }
+#tab-thresholds .km-actions .km-btn:not(#_) { height: 40px; white-space: nowrap }
+#tab-thresholds .km-btn.small:not(#_):not(#_) { height: 32px; padding: 0 14px; font-size: 13px }
+#tab-thresholds .km-btn:hover:not(:disabled):not(#_) { border-color: var(--cyan) }
+#tab-thresholds button:disabled { opacity: .45; cursor: default }
+#tab-thresholds button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px }
+
+#tab-thresholds .km-pill { display: inline-block; padding: 4px 12px; border-radius: 999px; white-space: nowrap;
+  font: 600 13px "Segoe UI", system-ui, sans-serif; color: var(--text2); border: 1px solid var(--border2) }
+#tab-thresholds .km-pill.ok   { color: var(--lime);  border-color: rgba(0, 196, 122, .4);   background: rgba(0, 196, 122, .1) }
+#tab-thresholds .km-pill.warn { color: var(--amber); border-color: rgba(255, 184, 0, .45);  background: rgba(255, 184, 0, .1) }
+#tab-thresholds .km-pill.bad  { color: var(--coral); border-color: rgba(255, 77, 109, .45); background: rgba(255, 77, 109, .1) }
+
+#tab-thresholds .km-scroll { overflow-x: auto }
+#tab-thresholds .km-table { width: 100%; min-width: 940px; border-collapse: collapse; font: 400 14.5px "Segoe UI", system-ui, sans-serif; color: var(--text) }
+#tab-thresholds .km-table th { text-align: left; padding: 12px; font-size: 13px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+  color: var(--cyan); background: rgba(0, 229, 255, .07); border-bottom: 2px solid rgba(0, 229, 255, .35) }
+#tab-thresholds .km-table td { padding: 14px 12px; vertical-align: top; border-bottom: 1px solid var(--border) }
+#tab-thresholds .km-table tr:last-child td { border-bottom: 0 }
+#tab-thresholds .km-table b { font-weight: 600; white-space: nowrap }
+#tab-thresholds .km-table small { display: block; margin-top: 3px; max-width: 230px; font-size: 12.5px; line-height: 1.4; color: var(--text3) }
+#tab-thresholds .km-table tr.off td:not(:last-child) { opacity: .55 }
+#tab-thresholds .km-table td:last-child { white-space: nowrap }
+
+#tab-thresholds .km-switch { position: relative; width: 42px; height: 24px; margin-right: 10px; padding: 0; vertical-align: middle; cursor: pointer;
+  border-radius: 999px; border: 1px solid var(--border2); background: var(--surface2); transition: background .15s }
+#tab-thresholds .km-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--text2); transition: left .15s }
+#tab-thresholds .km-switch[aria-checked="true"] { background: rgba(0, 196, 122, .3); border-color: var(--lime) }
+#tab-thresholds .km-switch[aria-checked="true"]::after { left: 21px; background: var(--lime) }
+
+#tab-thresholds .km-lock { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; padding: 16px 18px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface2) }
+#tab-thresholds .km-lock svg { flex: none; width: 22px; height: 22px; color: var(--text3) }
+#tab-thresholds .km-lock > div:first-of-type { margin-right: auto }
+#tab-thresholds .km-lock b { display: block; font-size: 16px; font-weight: 600; color: var(--text) }
+#tab-thresholds .km-lock small { display: block; font-size: 12.5px; color: var(--text3) }
+
+@media (max-width: 1000px) { #tab-thresholds :is(.km-grid, .km-grid.three) { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 700px) {
+  #tab-thresholds .km-set { scroll-margin-top: 170px }
+  #tab-thresholds .km-side { grid-template-columns: minmax(0, 1fr); gap: 14px }
+}

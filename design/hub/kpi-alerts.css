@@ -1,0 +1,56 @@
+/* The "Alert !" pop-up (game-analytics/kpi-alerts.js): red glass cards stacked
+   in the centre, or a button in the corner once one has been opened. Above the page, below dialogs and loading screens. */
+#kpiAlerts { position: fixed; inset: 0; z-index: 8000; display: grid; place-items: center; background: rgba(0, 0, 0, .5); outline: none;
+  font-family: "Segoe UI", system-ui, sans-serif; color: #fff }
+#kpiAlerts .ka-stack { position: relative; width: min(640px, calc(100vw - 32px)) }
+#kpiAlerts.small { inset: auto 24px 44px auto; display: block; background: none }
+#kpiAlerts .ka-mini { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255, 130, 150, .6); font-size: 15px; font-weight: 700;
+  background: linear-gradient(150deg, rgba(255, 77, 109, .75), rgba(120, 8, 32, .85)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 30px rgba(160, 0, 40, .5) }
+/* At rest it reads as lying under the page's cards: faded, flat, no glow.
+   It cannot really go under them, or it could not be pointed at. */
+#kpiAlerts .ka-mini { transition: opacity .18s, filter .18s, transform .18s }
+#kpiAlerts .ka-mini:not(:hover, :focus-visible) { opacity: .28; filter: saturate(.75); transform: scale(.96); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none }
+#kpiAlerts .ka-mini b { padding: 1px 9px; border-radius: 999px; background: #fff; color: #b00d33 }
+#kpiAlerts :is(.ka-card, .ka-under) { box-sizing: border-box; border-radius: 20px; border: 1px solid rgba(255, 130, 150, .5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5) }
+#kpiAlerts .ka-card { position: relative; z-index: 2; padding: 22px 26px 20px;
+  background: linear-gradient(150deg, rgba(255, 77, 109, .5), rgba(120, 8, 32, .66));
+  box-shadow: 0 22px 60px rgba(160, 0, 40, .5), inset 0 1px 0 rgba(255, 255, 255, .28); animation: kaIn .32s ease-out }
+#kpiAlerts .ka-under { position: absolute; z-index: 1; left: 14px; right: 14px; bottom: -11px; height: 60px; background: rgba(190, 28, 62, .6) }
+#kpiAlerts .ka-under + .ka-under { z-index: 0; left: 28px; right: 28px; bottom: -21px; background: rgba(130, 14, 40, .6) }
+@keyframes kaIn { from { opacity: 0; transform: translateY(16px) scale(.97) } }
+@media (prefers-reduced-motion: reduce) { #kpiAlerts .ka-card { animation: none } }
+
+#kpiAlerts button { font: inherit; color: inherit; cursor: pointer }
+#kpiAlerts button:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
+#kpiAlerts svg { width: 18px; height: 18px; flex: none }
+#kpiAlerts header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px }
+#kpiAlerts header > svg { width: 29px; height: 29px }
+#kpiAlerts header b { margin-right: auto; font-size: 25px; font-weight: 800; letter-spacing: -.01em }
+#kpiAlerts :is(header, footer) button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .12) }
+#kpiAlerts :is(header, footer) button:hover { background: rgba(255, 255, 255, .26) }
+
+#kpiAlerts .ka-open { display: block; width: 100%; padding: 18px 20px; text-align: left; border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .16); background: rgba(20, 0, 6, .34) }
+#kpiAlerts .ka-open:hover { border-color: rgba(255, 255, 255, .45); background: rgba(20, 0, 6, .46) }
+#kpiAlerts .ka-open > span { display: block }
+#kpiAlerts .ka-kpi { font-size: 20px; font-weight: 700; line-height: 1.3 }
+#kpiAlerts :is(.ka-where, .ka-change) { margin-top: 4px; font-size: 15px; line-height: 1.4; color: rgba(255, 255, 255, .86) }
+#kpiAlerts .ka-change em { font-style: normal; font-weight: 700; color: #fff }
+#kpiAlerts .ka-open > .ka-value { display: flex; align-items: center; gap: 12px; margin-top: 8px }
+#kpiAlerts .ka-value strong { font-size: 34px; font-weight: 800; letter-spacing: -.02em }
+#kpiAlerts .ka-sev { padding: 3px 11px; border-radius: 999px; font-size: 13px; font-weight: 700 }
+#kpiAlerts .ka-sev.crit { background: #fff; color: #b00d33 }
+#kpiAlerts .ka-sev.warn { background: #ffb800; color: #2b1c00 }
+#kpiAlerts .ka-open > .ka-go { display: flex; align-items: center; gap: 7px; margin-top: 10px; font-size: 14px; font-weight: 700 }
+
+#kpiAlerts footer { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 14px; font-weight: 600 }
+
+/* "Checking alerts…", on the line below the stack */
+#kpiAlertsNote { position: fixed; right: 24px; bottom: 4px; z-index: 8001; display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 32px); box-sizing: border-box;
+  padding: 5px 14px; border-radius: 999px; border: 1px solid rgba(255, 130, 150, .5); background: rgba(70, 6, 22, .92); color: #fff; font: 600 14px "Segoe UI", system-ui, sans-serif }
+#kpiAlertsNote i { width: 12px; height: 12px; flex: none; box-sizing: border-box; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: umSpin .7s linear infinite }
+#kpiAlertsNote:has(i) { border-color: rgba(255, 184, 0, .6) }
+@media (max-width: 560px) { #kpiAlertsNote { right: 16px } }
+@media (max-width: 560px) { #kpiAlerts.small { right: 16px } }

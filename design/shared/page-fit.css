@@ -1,0 +1,32 @@
+/* ============================================================================
+   page-fit.css - every report uses the whole window, at any size or zoom.
+   Loaded by report-pro.js, so it is on every report; the hub's own pages
+   already follow the window. A page never sets its own width: change it here.
+   ========================================================================== */
+
+/* no page stops growing, and none refuses to shrink */
+html body:not(#_):not(#_) { min-width: 0 !important }
+html.exec-pro body .main:not(#_), html body > main:not(#_), html body .slide:not(#_) { width: 100% !important; max-width: none !important }
+
+/* columns shrink with the window instead of pushing the page sideways */
+html body :is(.two, .kpi-row, .grid-main, .piegrid, .page-pies, .g2, .g3, .g4, .stack) > * { min-width: 0 }
+html body .page-pies:not(#_) { grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)) }
+@media (max-width: 1000px) {
+  html body .kpi-row:is(.three, .four, .five, .six):not(#_) { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)) }
+}
+@media (max-width: 860px) {
+  html body :is(.two, .grid-main, .piegrid):not(#_) { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 480px) {
+  html body .kpi-row:not(#_):not(#_) { grid-template-columns: minmax(0, 1fr) }
+}
+
+/* the header: Executive's goes to a second line when it has to ... */
+html.exec-pro[data-theme="dark"] body .topbar:not(#_) { flex-wrap: wrap; height: auto !important; min-height: 62px; padding-top: 12px; padding-bottom: 12px; row-gap: 10px }
+@media (max-width: 760px) { html.exec-pro[data-theme="dark"] body .topbar #dateBar.pro-in-top:not(#_):not(#_) { flex-wrap: wrap !important } }
+/* ... and so do the others': report-pro.js adds .pro-stack when one line is too short */
+html body .pro-top :is(button, .tabs, .connect):not(#_) { flex-shrink: 0; white-space: nowrap }
+html.pro-stack[data-theme="dark"] body .pro-top:not(#_):not(#_):not(#_) { position: static !important; height: auto !important; min-height: 50px; flex-wrap: wrap; padding: 8px 24px !important }
+html.pro-stack[data-theme="dark"] body .pro-row:not(#_):not(#_):not(#_):not(#_) { position: static !important; margin-top: 0 !important; height: auto !important; padding: 4px 24px 10px !important; flex-wrap: wrap !important; gap: 10px }
+html.pro-stack[data-theme="dark"] body :is(.pro-top, .pro-row) > *:not(#_) { flex-wrap: wrap; max-width: 100% }
+@media (max-width: 760px) { html body .pro-top:not(#_):not(#_) { height: auto !important; min-height: 50px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px } }

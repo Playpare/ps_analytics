@@ -2,6 +2,9 @@
 import { API_URLS, GAME_API_KEY, BUILD_ID, assertConfigured } from '../src/shared/config.js';
 import { getToken, clearSession, login as sessionLogin } from '../src/shared/session.js';
 import { kpiAccent } from '../design/shared/kpi-colors.js';
+import { renderKpiThresholds } from './kpi-thresholds.js';
+import { renderDataHealth, loadDataHealth, hasProblem } from './data-health.js';
+import { startKpiAlerts, refreshKpiAlerts, stopKpiAlerts } from './kpi-alerts.js';
 /* --- from game_analytics.html · block 1f1f70eae8 --- */
 // ═════════════════════════════════════════
 // CONFIG — Apps Script /exec URL + secret key
@@ -85,7 +88,7 @@ const NAV_ICONS = {
   exec:      '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="1.8" y="4.6" width="12.4" height="9" rx="1.6"/><path d="M5.6 4.6V3.2a1 1 0 0 1 1-1h2.8a1 1 0 0 1 1 1v1.4M1.8 8.6h12.4"/></svg>',
   creative:  '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="1.8" y="2.4" width="12.4" height="11.2" rx="1.6"/><circle cx="5.6" cy="6" r="1.2"/><path d="M14.2 10.6 10.6 7l-6.8 6.6"/></svg>',
   aso:       '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 1.6l1.9 4 4.3.5-3.2 2.9 .9 4.3L8 11.2 4.1 13.3l.9-4.3L1.8 6.1l4.3-.5z"/></svg>',
-  alerts:    '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11z"/><path d="M6.5 14a1.6 1.6 0 0 0 3 0"/></svg>',
+  datahealth:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="3.6" rx="5.4" ry="2"/><path d="M2.6 3.6v8.8c0 1.1 2.4 2 5.4 2s5.4-.9 5.4-2V3.6"/><path d="m5.6 9.2 1.7 1.6 3.1-3.2"/></svg>',
   users:     '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="5" r="3"/><path d="M1 14c0-3 2-5 5-5s5 2 5 5"/><circle cx="12.5" cy="5" r="2"/><path d="M12.5 9c1.5 0 3 1 3 3.5"/></svg>',
 };
 
@@ -161,7 +164,7 @@ const SECTION_META = {
      report, and the KPI cards and charts on it that have no data points. */
   /* order is far past anything else, so it stays last even when the sheet's
      Config tab gives other pages orders of its own */
-  alerts:     { group:'Data',           label:'Alerts',          order:99999, scope:'game' },
+  datahealth: { group:'Data',           label:'Data Health',     order:99999, scope:'portfolio' },
 };
 
 /**
@@ -245,7 +248,7 @@ const SECTION_RENDERS = {
   feedback:   function(){ renderFeedback(); },
   thresholds: function(){ renderThresholds(); },
   users:      function(){ renderUsers(); },
-  alerts:     function(){ renderAlerts(); },
+  datahealth: function(){ renderDataHealthPage(); },
 };
 
 // Fallback enabled set when a game's sheet has no Config tab yet.
@@ -277,7 +280,7 @@ const REPORT_SECTIONS = ['exec', 'negative', 'uareport', 'uanetwork',
 // Users section is always available but only shown to admins (filtered in getEnabledSections)
 const ADMIN_ONLY_SECTIONS = ['users'];
 // Pages for the Data team alone - not admins by role, not grantable to a team.
-const DATA_TEAM_PAGES = ['alerts'];
+const DATA_TEAM_PAGES = ['datahealth'];
 
 function getEnabledSections(){
   const d = curData();
@@ -1834,6 +1837,8 @@ async function init(){
   // must never block or alter what is on screen.
   schedulePrefetch(currentGame);
   startVersionPoll();
+  startKpiAlerts(kpiAlertHelpers());
+  loadOverviewDataStatus();
 }
 
 /**
@@ -1912,6 +1917,13 @@ function showBusy(show, label, sub){
   }
 
   if(el) el.remove();
+}
+
+/** The shared loading screen over one hub page (Thresholds, User Management, Data Health) until its data arrives. */
+function pageLoader(id, on){
+  const pane = g('tab-' + id), old = pane && pane.querySelector(':scope > .frame-loader');
+  if(old && !on) old.remove();
+  if(pane && on && !old) pane.insertAdjacentHTML('afterbegin', '<div class="frame-loader" role="status" aria-label="Loading"></div>');
 }
 
 function showLoadingOverlay(show){
@@ -2038,118 +2050,36 @@ function renderAll(){
 }
 
 // ═════════════════════════════════════════
-// ALERTS — every page and report, and its cards with no data points
+// DATA HEALTH — the morning report on the sheets (data-health.js)
 // ═════════════════════════════════════════
-/* Data team only. Walks the sidebar in order: a dashboard page is drawn (it is
-   drawn hidden, exactly as it would be on opening it) and read; a report is
-   loaded off screen in its own frame and read once its loader has gone. What
-   counts as "no data":
-     KPI card   value is a dash / blank / N/A, or its trend line has no points
-     chart      no finite data point in any series (a doughnut summing to 0)
-     card       shows a "no data / no rows / unavailable" notice
-   Dashboard pages are checked for the range and game selected at the top;
-   each report for its own default range. */
-const AL_SKIP   = ['alerts', 'users', 'thresholds', 'feedback'];
-const AL_EMPTY  = /^(—|–|-|n\/?a|no data|…|\.\.\.|null|undefined|nan)?$/i;
-const AL_NOTICE = /no data|no rows|unavailable|not connected|nothing to show|not reported|no .{0,40}\b(in|for) (this |the )?(range|period)/i;
-const ALERTS = { results: null, key: '', running: false, at: null };
-
-function alText(el){
-  if(!el) return '';
-  const c = el.cloneNode(true);
-  c.querySelectorAll('.card-sub, small, .kpi-sub, svg, button').forEach(function(n){ n.remove(); });
-  return (c.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+function renderDataHealthPage(){
+  renderDataHealth(g('dhRoot'), { api:adminApi, esc:umEsc, changed:loadOverviewDataStatus,
+    loader:function(on){ pageLoader('datahealth', on); } });
 }
 
-/** Finite data points across a chart's series (a pie/doughnut summing to 0 counts as none). */
-function alChartPoints(chart){
-  let n = 0, sum = 0;
-  const type = chart.config && chart.config.type;
-  (chart.data.datasets || []).forEach(function(ds){
-    (ds.data || []).forEach(function(v){
-      const y = (v && typeof v === 'object') ? (v.y !== undefined ? v.y : v.r) : v;
-      if(y !== null && y !== undefined && y !== '' && Number.isFinite(+y)){ n++; sum += Math.abs(+y); }
-    });
-  });
-  if((type === 'doughnut' || type === 'pie' || type === 'polarArea') && sum === 0) return 0;
-  return n;
+/* The note beside the Overview's title, for the Data team: read once, from the saved report. */
+let _dataStatus = null;
+function updateOverviewDataStatus(){
+  const pill = g('overviewDataStatus');
+  if(!pill) return;
+  pill.hidden = !_dataStatus || currentTab !== 'overview' || !isEnabled('datahealth') ||
+    String(CU?.team || '').trim().toLowerCase() !== 'data';
+  if(pill.hidden) return;
+  pill.classList.toggle('is-ok', !_dataStatus.bad);
+  g('overviewDataStatusLabel').textContent = !_dataStatus.bad ? 'All sheets are up to date'
+    : _dataStatus.bad + (_dataStatus.bad === 1 ? ' sheet needs' : ' sheets need') + ' attention';
 }
-
-function alCardTitle(el){
-  const card = el.closest('.card, .panel, .chart-card, .box, section');
-  if(!card) return '';
-  return alText(card.querySelector('.card-title, .card-head h3, .card-head h2, .card-head, .ch-title, .panel-title, h3, h2, .hd, .title'));
-}
-
-/** Keep line breaks between notice blocks even when the scanned pane is hidden. */
-function alNoticeText(notice){
-  const copy = notice.cloneNode(true);
-  copy.querySelectorAll('div, p, br, li, h2, h3, h4').forEach(function(block){
-    block.before(' ');
-    block.after(' ');
-  });
-  return copy.textContent.replace(/\s+/g, ' ').trim()
-    .replace(/^(.*?No data source connected)\s+(?=\S)/i, '$1 — ');
-}
-
-/** Findings inside one root (a hub pane or a report's <body>). */
-function alScanRoot(root, ChartCtor){
-  const out = [], seen = {};
-  const add = function(kind, name, reason){
-    name = name || '(untitled)';
-    const k = kind + '|' + name;
-    if(seen[k]) return;
-    seen[k] = 1; out.push({ kind: kind, name: name, reason: reason });
-  };
-  const getChart = function(cv){ try { return ChartCtor && ChartCtor.getChart ? ChartCtor.getChart(cv) : null; } catch(e){ return null; } };
-  const inCard = new Set();
-
-  // KPI cards: the hub's .kpi, the reports' .kpi-card / .act, Executive's .kpi
-  root.querySelectorAll('.kpi, .kpi-card, .act').forEach(function(card){
-    if(card.classList.contains('kpi-denied')) return;
-    const lbl = alText(card.querySelector('.kpi-label, .kpiLbl, .l, .hd'));
-    if(!lbl) return;
-    const valEl = card.querySelector('.kpi-val, .kpi-value, .kpiVal, .v, .amt');
-    const val = valEl ? (valEl.textContent || '').replace(/\s+/g, ' ').trim() : null;
-    const cv = card.querySelector('canvas');
-    if(cv) inCard.add(cv);
-    const ch = cv ? getChart(cv) : null;
-    const spark = card.getAttribute('data-spark');
-    if(val !== null && AL_EMPTY.test(val)) add('KPI', lbl, 'no value');
-    else if(ch && !alChartPoints(ch)) add('KPI', lbl, 'trend line has no points');
-    else if(spark !== null && !spark.split(',').some(function(x){ return x.trim() !== '' && Number.isFinite(+x); }))
-      add('KPI', lbl, 'trend line has no points');
-  });
-
-  // charts that are not a KPI card's sparkline
-  root.querySelectorAll('canvas').forEach(function(cv){
-    if(inCard.has(cv)) return;
-    const ch = getChart(cv);
-    if(!ch) return;
-    const scales = Object.values(ch.scales || {});
-    if(scales.length && !scales.some(function(s){ return s.options && s.options.display !== false; })) return;
-    if(!alChartPoints(ch)) add('Chart', alCardTitle(cv) || cv.id, 'no data points');
-  });
-
-  // cards that say so in words
-  root.querySelectorAll('.notice, .empty, .empty-state, .nodata, .no-data').forEach(function(n){
-    const txt = alNoticeText(n);
-    if(!AL_NOTICE.test(txt)) return;
-    const name = alCardTitle(n);
-    if(name) add('Card', name, txt.slice(0, 110));
-  });
-  return out;
-}
-
-function alScanHub(sec){
-  staleSections.add(sec.id);
-  renderSection(sec.id);
-  const pane = g('tab-' + sec.id);
-  return pane ? alScanRoot(pane, window.Chart) : [];
+async function loadOverviewDataStatus(){
+  if(String(CU?.team || '').trim().toLowerCase() !== 'data') return;
+  try {
+    const r = await loadDataHealth(adminApi);
+    _dataStatus = r.tabs.length ? { bad:r.tabs.filter(hasProblem).length } : null;
+  } catch(e){ _dataStatus = null; console.warn('[data health]', e.message); }
+  updateOverviewDataStatus();
 }
 
 /** True while a report still shows any of its loading screens. */
-function alReportLoading(doc){
+function reportLoading(doc){
   const els = doc.querySelectorAll('.loader, #uaLoader, #loadingOverlay, .load-progress.show');
   return Array.prototype.some.call(els, function(el){
     const cs = doc.defaultView.getComputedStyle(el);
@@ -2157,151 +2087,6 @@ function alReportLoading(doc){
   });
 }
 
-/** Loads a report off screen, waits for it to settle, reads it. */
-function alScanReport(sec){
-  return new Promise(function(resolve){
-    const pane = ensureReportPane(sec);
-    if(!pane){ resolve({ error: 'not signed in' }); return; }
-    const frame = pane.querySelector('iframe');
-    if(!frame){ resolve({ error: 'report frame missing' }); return; }
-    const visible = pane.classList.contains('on');
-    // laid out but off screen, so a hidden report still loads and sizes its charts
-    if(!visible) pane.classList.add('al-offscreen');
-    if(frame.getAttribute('loading') === 'lazy') frame.setAttribute('loading', 'eager');
-    const t0 = Date.now();
-    let last = -1, stable = 0;
-    const finish = function(r){ if(!visible) pane.classList.remove('al-offscreen'); resolve(r); };
-    const tick = function(){
-      let doc = null, win = null;
-      try { doc = frame.contentDocument; win = frame.contentWindow; } catch(e){}
-      if(doc && win && doc.readyState === 'complete' && doc.body && !alReportLoading(doc)){
-        const count = doc.querySelectorAll('.kpi, .kpi-card, .act, canvas').length;
-        if(count > 0){
-          stable = (count === last) ? stable + 1 : 0;
-          last = count;
-          if(stable >= 2){ finish({ items: alScanRoot(doc.body, win.Chart) }); return; }
-        }
-      }
-      if(Date.now() - t0 > 60000){ finish({ error: 'did not finish loading within a minute' }); return; }
-      setTimeout(tick, 800);
-    };
-    tick();
-  });
-}
-
-function renderAlerts(){ alertsScan(false); }
-
-function alertsRangeKey(){ return currentGame + '|' + dateFrom + '|' + dateTo; }
-
-function updateOverviewDataStatus(){
-  const pill = g('overviewDataStatus');
-  if(!pill) return false;
-  pill.hidden = String(CU?.team || '').trim().toLowerCase() !== 'data' ||
-    currentTab !== 'overview' || !isEnabled('alerts') || !dateFrom || !dateTo;
-  if(pill.hidden) return false;
-  const complete = ALERTS.key === alertsRangeKey() && ALERTS.at;
-  const results = ALERTS.results || [];
-  pill.classList.toggle('is-checking', !complete);
-  g('overviewDataStatusLabel').textContent = !complete ? 'Checking if any data is missing'
-    : results.some(r => r.items.length) ? 'Missing data found'
-    : results.some(r => r.error) || !results.length ? 'Data check incomplete'
-    : 'No missing data';
-  return !complete;
-}
-
-async function alertsScan(force){
-  if(ALERTS.running) return;
-  const key = alertsRangeKey();
-  if(!force && ALERTS.results && ALERTS.key === key){ alDraw(); return; }
-  ALERTS.running = true; ALERTS.key = key; ALERTS.results = []; ALERTS.at = null;
-  const btn = g('alScanBtn');
-  if(btn){ btn.disabled = true; btn.textContent = 'Checking…'; }
-  const secs = getEnabledSections().filter(function(s){ return AL_SKIP.indexOf(s.id) === -1; });
-  try {
-    for(let i = 0; i < secs.length; i++){
-      if(key !== alertsRangeKey()) break;
-      const s = secs[i];
-      ALERTS.progress = 'Checking ' + s.label + ' (' + (i + 1) + ' of ' + secs.length + ')…';
-      alDraw();
-      let r;
-      try {
-        r = s.report ? await alScanReport(s) : { items: alScanHub(s) };
-      } catch(e){
-        r = { error: e.message };
-      }
-      ALERTS.results.push({ id: s.id, label: s.label, group: s.group, report: !!s.report,
-                            items: r.items || [], error: r.error || null });
-    }
-  } finally {
-    const superseded = key !== alertsRangeKey();
-    ALERTS.running = false; ALERTS.progress = ''; ALERTS.at = superseded ? null : new Date();
-    if(superseded){ ALERTS.key = null; ALERTS.results = null; }
-    if(btn){ btn.disabled = false; btn.textContent = 'Check again'; }
-    alDraw();
-    if(superseded && (currentTab === 'alerts' || updateOverviewDataStatus())){
-      setTimeout(() => alertsScan(false), 0);
-    }
-  }
-}
-
-function alDraw(){
-  updateOverviewDataStatus();
-  const list = g('alList'), sum = g('alSummary'), sub = g('alSub');
-  if(!list) return;
-  const res = ALERTS.results || [];
-  const game = (games.find(function(x){ return x.id === currentGame; }) || {}).name || currentGame;
-  if(sub){
-    sub.innerHTML = ALERTS.progress
-      ? umStatus(ALERTS.progress)
-      : 'Dashboard pages checked for <b>' + umEsc(dateFrom) + ' → ' + umEsc(dateTo) + '</b> · ' + umEsc(game)
-        + '. Reports use their own default range.'
-        + (ALERTS.at ? ' Last checked ' + ALERTS.at.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) + '.' : '');
-  }
-  const withIssues = res.filter(function(r){ return r.items.length; });
-  const failed = res.filter(function(r){ return r.error; });
-  const clean = res.filter(function(r){ return !r.items.length && !r.error; });
-  const total = withIssues.reduce(function(a, r){ return a + r.items.length; }, 0);
-  if(sum){
-    sum.innerHTML = res.length
-      ? '<span class="al-pill ' + (total ? 'bad' : 'ok') + '">' + total + ' card' + (total === 1 ? '' : 's') + ' with no data</span>'
-        + '<span class="al-pill">' + withIssues.length + ' page' + (withIssues.length === 1 ? '' : 's') + ' affected</span>'
-        + '<span class="al-pill ok">' + clean.length + ' complete</span>'
-        + (failed.length ? '<span class="al-pill warn">' + failed.length + ' could not be checked</span>' : '')
-      : '';
-  }
-  const kindCls = { KPI: 'kpi', Chart: 'chart', Card: 'card' };
-  const pageCard = function(r){
-    const rows = r.error
-      ? '<div class="al-row"><span class="al-kind warn">Not checked</span><span class="al-reason">' + umEsc(r.error) + '</span></div>'
-      : r.items.map(function(it){
-          return '<div class="al-row"><span class="al-kind ' + kindCls[it.kind] + '">' + it.kind + '</span>'
-            + '<span class="al-name">' + umEsc(it.name) + '</span>'
-            + '<span class="al-reason">' + umEsc(it.reason) + '</span></div>';
-        }).join('');
-    return '<div class="card al-page">'
-      + '<div class="al-page-hd"><div><span class="al-page-name">' + umEsc(r.label) + '</span>'
-      + '<span class="al-where">' + umEsc(r.group) + ' · ' + (r.report ? 'report' : 'dashboard page') + '</span></div>'
-      + '<div class="al-page-right">' + (r.error ? '' : '<span class="al-count">' + r.items.length + ' missing</span>')
-      + '<button type="button" class="um-link" data-tab="' + umEsc(r.id) + '" onclick="goTab(this.dataset.tab)">Open ›</button></div></div>'
-      + '<div class="al-rows">' + rows + '</div></div>';
-  };
-  list.innerHTML = withIssues.map(pageCard).join('') + failed.map(pageCard).join('')
-    + (clean.length
-        ? '<div class="card al-page"><div class="al-page-hd"><div><span class="al-page-name">No missing data</span></div></div>'
-          + '<div class="al-clean">' + clean.map(function(r){ return '<span class="al-chip">' + umEsc(r.label) + '</span>'; }).join('') + '</div></div>'
-        : '');
-}
-
-// ═════════════════════════════════════════
-// OVERVIEW
-// ═════════════════════════════════════════
-/**
- * What the Installs card is counting, written from the payload.
- *
- * The figure is New Users either way - Play Console's own count on Android,
- * App Store first-time downloads on iOS - so the subtitle names the store
- * rather than repeating the metric.
- */
 function ovInstallsSub(d, cur){
   const row    = cur.find(x => x && x.installsSource) || {};
   const source = row.installsSource || '';
@@ -2374,16 +2159,8 @@ function ovRate(rows, numOf, denOf){
 }
 
 
-function scheduleOverviewDataStatus(){
-  if(updateOverviewDataStatus() && !ALERTS.running){
-    setTimeout(() => {
-      if(updateOverviewDataStatus()) alertsScan(false);
-    }, 0);
-  }
-}
-
 function renderOverview(){
-  scheduleOverviewDataStatus();
+  updateOverviewDataStatus();
   const d = curData(); if(!d.daily) return;
   const cur  = getWindow(d.daily);
   const prior = previousDashboard();
@@ -5200,21 +4977,27 @@ function addFeedback(){
 // THRESHOLDS
 // ═════════════════════════════════════════
 function renderThresholds(){
-  g('threshGrid').innerHTML = Object.entries(thresholds).map(([k,t])=>`
-    <div class="thresh-row">
-      <span class="thresh-lbl">${t.label}</span>
-      <input class="thresh-input" type="number" id="th-${k}" value="${t.val}" step="0.1"/>
-      <span class="thresh-unit">${t.unit}</span>
-    </div>
-  `).join('');
+  renderKpiThresholds(g('kmRoot'), { api:adminApi, esc:umEsc, alert:umAlert, ask:umDialog,
+    game:function(){ return currentGame; }, checked:refreshKpiAlerts,
+    loader:function(on){ pageLoader('thresholds', on); } });
 }
-function saveThresh(){
-  Object.keys(thresholds).forEach(k=>{
-    const el = g('th-'+k);
-    if(el) thresholds[k].val = parseFloat(el.value);
-  });
-  renderAll();
-  umAlert('Thresholds saved', 'The new thresholds are applied to every card.');
+
+/* What the alert pop-up (kpi-alerts.js) needs to open a KPI's page. */
+function kpiAlertHelpers(){
+  return {
+    api:adminApi, esc:umEsc, loading:reportLoading,
+    allowed:function(page, label){ return isEnabled(page) && kpiAllowed(page, kpiSlug(label)); },
+    /* Resolves to the page, on screen, showing that game. */
+    open:async function(page, game){
+      const sel = g('gameSelect');
+      if(game !== currentGame && games.some(function(x){ return x.id === game; })){
+        if(sel) sel.value = game;            // the pill over it follows on the click that got us here
+        await onGameChange(game);
+      }
+      goTab(page);
+      return g('tab-' + page);
+    }
+  };
 }
 
 // ═════════════════════════════════════════
@@ -5336,7 +5119,7 @@ async function loadUsers(){
   /* "Loading…" only on the first load. A refresh after an edit keeps the
      current table on screen and swaps in the new one when it arrives, so the
      list never blanks out. */
-  if(!UM.users || !UM.users.length) g('usersList').innerHTML = '<div class="notice">Loading…</div>';
+  if(!UM.users || !UM.users.length) pageLoader('users', true);
   try {
     const both = await Promise.all([ adminApi('listUsers'), adminApi('listTeams') ]);
     UM.users = both[0].users || [];
@@ -5346,7 +5129,7 @@ async function loadUsers(){
     if(g('umTeams').style.display !== 'none') renderTeams();
   } catch(e){
     g('usersList').innerHTML = '<div class="notice">Could not load users: ' + umEsc(e.message) + '</div>';
-  }
+  } finally { pageLoader('users', false); }
 }
 
 function teamNames(){ return Object.keys(UM.teams).sort(); }
@@ -5794,9 +5577,9 @@ function goTab(id, el){
     id = isEnabled('overview') ? 'overview' : (first ? first.id : 'overview');
   }
   currentTab = id;
-  if(id === 'alerts') staleSections.add(id);
-  if(id === 'overview') scheduleOverviewDataStatus();
-  else updateOverviewDataStatus();
+  document.body.dataset.tab = id;
+  if(id === 'datahealth') staleSections.add(id);      // read again on every visit
+  updateOverviewDataStatus();
 
   const section = getEnabledSections().find(function(s){ return s.id === id; }) || {};
   if(section.report) ensureReportPane(section);
@@ -6310,7 +6093,7 @@ function applyUserRecord(u){
   if(CU.team + '|' + JSON.stringify(CU.access) !== before){
     buildNav();
     filterKpis();
-    scheduleOverviewDataStatus();
+    updateOverviewDataStatus();
     renderGrowthUsNotices(curData().us);
     // the page on screen may have just become off-limits
     if(!isEnabled(currentTab)) goTab(currentTab, null);
@@ -6376,6 +6159,7 @@ function checkSession(){
 
 function doLogout(){
   clearSession();
+  stopKpiAlerts();
   CU = null;
   g('loginScreen').style.display = 'flex';
   g('appShell').style.display = 'none';
@@ -6446,7 +6230,6 @@ window.__shell = {
 Object.assign(window, {
   /* User Management: Users | Teams */
   umShow, umUpdate, tmPick, tmTogglePage, tmOpenPage, tmAll, tmKpi, tmCreate, tmSave, tmDelete,
-  alertsScan,
   addFeedback,
   addUser,
   applyDateFilter,
@@ -6465,7 +6248,6 @@ Object.assign(window, {
   onPresetChange,
   onProgRangeChange,
   removeUser,
-  saveThresh,
   syncNow,
   toggleSidebar,
 });

@@ -1,0 +1,81 @@
+/* ---------------------------------------------------------------------------
+ * hub-look.css - the Overview / Growth sizes and table look for a report
+ * written without its own (IAP). Import it after the page's own
+ * stylesheet; report-pro.js brings the cards and KPI tiles themselves.
+ * The numbers are the hub's: design/hub/design.css and pro-theme.css.
+ * ------------------------------------------------------------------------- */
+
+/* section label: cyan bar, small capitals, a rule under it */
+.section-label {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 26px 0 16px; padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, .08); color: #f4f7ff;
+  font-size: 17px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+}
+.section-label:first-child { margin-top: 0 }
+.section-label::before { content: ''; width: 3px; height: 16px; border-radius: 2px; background: #00e5c3; box-shadow: 0 0 8px #00e5c3 }
+.section-label .section-sub { margin-left: auto; color: #d7deea; font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none }
+
+/* cards and KPI cards */
+html.report-pro[data-theme="dark"] body .card h2:not(#_):not(#_):not(#_):not(#_) { margin: 0; font-size: 22px !important }
+.card-sub { margin: 3px 0 0; color: #d7deea }
+html body .note:not(#_) { margin: 14px 0 0; color: #d7deea; font-size: 14px !important }
+/* a report is 224px (the sidebar) narrower than the window the hub measures */
+html.report-pro[data-theme="dark"] body .kpi > .v:not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: clamp(26px, calc(2.05vw + 4.6px), 38px) !important }
+/* the quiet text beside and under a value, as readable as Growth's */
+html.report-pro[data-theme="dark"] body .kpi > .d:not(#_):not(#_):not(#_):not(#_),
+html.report-pro[data-theme="dark"] body .kpi > .d :is(.pro-mut, .flat):not(#_):not(#_):not(#_):not(#_),
+html.report-pro[data-theme="dark"] body .kpi > .p:not(#_):not(#_):not(#_):not(#_) { color: #d7deea !important }
+html.report-pro[data-theme="dark"] body .kpi > .p:not(#_):not(#_):not(#_):not(#_) { font-size: 14px !important }
+
+/* figures inside a card */
+.stat { min-width: 0; padding: 16px 18px; border-radius: 14px; background: rgba(255, 255, 255, .028); border: 1px solid rgba(255, 255, 255, .05) }
+.stat-lbl { margin-bottom: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #d7deea }
+.stat-val { font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; color: #f2f5fa }
+.stat-sub { margin-top: 6px; font-size: 14px; color: #d7deea }
+
+/* tables: column names in cyan on a tinted band, big plain values below */
+.tw { overflow-x: auto; scrollbar-width: thin }
+html body .tw table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums }
+html body .tw th:not(#_):not(#_):not(#_) {
+  padding: 13px 14px; text-align: right; vertical-align: middle; line-height: 1.35;
+  background: rgba(0, 229, 255, .07); border-bottom: 2px solid rgba(0, 229, 255, .35); color: #00e5c3;
+  font-size: 14.5px !important; font-weight: 700 !important; letter-spacing: .05em !important; text-transform: uppercase !important;
+}
+html body .tw th:first-child { border-top-left-radius: 8px }
+html body .tw th:last-child { border-top-right-radius: 8px }
+html body .tw td:not(#_):not(#_):not(#_) {
+  padding: 15px 14px; text-align: right; white-space: nowrap; border-bottom: 1px solid rgba(255, 255, 255, .06);
+  font-size: 19px !important; font-weight: 600 !important; letter-spacing: -.01em !important; line-height: 1.35;
+}
+/* words: the name column and any other text column (.l) */
+html body .tw :is(th, td).l:not(#_):not(#_):not(#_):not(#_) { text-align: left }
+html body .tw td.l:not(#_):not(#_):not(#_):not(#_) { font-size: 17px !important; letter-spacing: 0 !important }
+html body .tw tbody tr { transition: background .12s }
+html body .tw tbody tr:hover { background: rgba(255, 255, 255, .035) }
+html body .tw tbody tr:last-child td { border-bottom: 0 }
+/* a table with many columns */
+html body .tw.dense th:not(#_):not(#_):not(#_) { padding: 12px 8px; font-size: 13px !important; letter-spacing: .02em !important }
+html body .tw.dense td:not(#_):not(#_):not(#_) { padding: 15px 8px; font-size: 17px !important }
+
+/* bars: name and figure above, the longest is the largest */
+.brs { display: grid; gap: 12px; padding: 4px 0 0 }
+.br { display: flex; flex-direction: column }
+.br > div:first-child { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 6px; font-size: 15px }
+.br .num { font-weight: 600 }
+.bar { flex: 1 1 10px; min-height: 10px; max-height: 26px; border-radius: 999px; background: rgba(255, 255, 255, .06); overflow: hidden }
+.bar > i { display: block; height: 100%; border-radius: 999px }
+
+/* cards side by side are equally tall, and what is in them fills the height:
+   bars thicken and spread, table rows and charts grow */
+.fill > .card, .fill > .stack > .card { display: flex; flex-direction: column }
+.fill > .stack { display: flex; flex-direction: column; min-width: 0 }
+.fill > .stack > .card:last-child { flex: 1 }
+.fill .card > :is(.brs, .tw) { flex: 1 1 auto }
+.fill .brs, .split .brs { grid-auto-rows: 1fr }
+.split > div { display: flex; flex-direction: column }
+.split .brs { flex: 1 }
+.fill .tw { display: grid }
+
+/* charts at the hub's heights */
+html body .chartbox:not(#_) { position: relative; height: 300px }
+html body .chartbox.tall:not(#_) { height: 380px }
