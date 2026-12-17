@@ -118,56 +118,59 @@
       </div>
 
       <!-- KPIs -->
-      <div class="g4">
-        <div class="kpi kRev">
-          <div class="kpiMain">
-            <div class="kpiText">
-              <div class="kpiLbl">Revenue</div>
-              <div class="kpiVal" id="kRevVal">$0</div>
-              <div class="kpiBottom"><div class="kpiChg neu" id="kRevChg">—</div><div class="kpiPrev" id="kRevPrev"></div></div>
+      <div class="g4 kpi-grid" id="execKpis">
+        <div class="kpi has-spark kRev">
+          <div class="kpi-text">
+            <div class="kpi-label">Revenue</div>
+            <div class="kpi-val" id="kRevVal">$0</div>
+            <div class="kpi-details">
+              <div class="kpi-trend"><strong class="kpiChg neu" id="kRevChg">—</strong><span id="kRevPrev"></span></div>
+              <div class="kpiFoot"><span class="kpiFootLbl">Daily Avg · 14d</span><span class="kpiFootVal" id="kRevDay">$0</span></div>
             </div>
-            <div class="kpiSparkBox"><canvas class="kpiSpark" id="spRev"></canvas></div>
           </div>
-          <div class="kpiFoot"><span class="kpiFootLbl">Daily Avg · 14d</span><span class="kpiFootVal" id="kRevDay">$0</span></div>
+          <div class="kpi-spark-box"><canvas id="spRev"></canvas></div>
         </div>
-        <div class="kpi kSpd">
-          <div class="kpiMain">
-            <div class="kpiText">
-              <div class="kpiLbl">Spend</div>
-              <div class="kpiVal" id="kSpdVal">$0</div>
-              <div class="kpiBottom"><div class="kpiChg neu" id="kSpdChg">—</div><div class="kpiPrev" id="kSpdPrev"></div></div>
+        <div class="kpi has-spark kSpd">
+          <div class="kpi-text">
+            <div class="kpi-label">Spend</div>
+            <div class="kpi-val" id="kSpdVal">$0</div>
+            <div class="kpi-details">
+              <div class="kpi-trend"><strong class="kpiChg neu" id="kSpdChg">—</strong><span id="kSpdPrev"></span></div>
+              <div class="kpiFoot"><span class="kpiFootLbl">Daily Avg · 14d</span><span class="kpiFootVal" id="kSpdDay">$0</span></div>
             </div>
-            <div class="kpiSparkBox"><canvas class="kpiSpark" id="spSpd"></canvas></div>
           </div>
-          <div class="kpiFoot"><span class="kpiFootLbl">Daily Avg · 14d</span><span class="kpiFootVal" id="kSpdDay">$0</span></div>
+          <div class="kpi-spark-box"><canvas id="spSpd"></canvas></div>
         </div>
-        <div class="kpi kPro">
-          <div class="kpiMain">
-            <div class="kpiText">
-              <div class="kpiLbl">Profit</div>
-              <div class="kpiVal" id="kProVal">$0</div>
-              <div class="kpiBottom"><div class="kpiChg neu" id="kProChg">—</div><div class="kpiPrev" id="kProPrev"></div></div>
+        <div class="kpi has-spark kPro">
+          <div class="kpi-text">
+            <div class="kpi-label">Profit</div>
+            <div class="kpi-val" id="kProVal">$0</div>
+            <div class="kpi-details">
+              <div class="kpi-trend"><strong class="kpiChg neu" id="kProChg">—</strong><span id="kProPrev"></span></div>
+              <div class="kpiFoot"><span class="kpiFootLbl">Daily Avg · 14d</span><span class="kpiFootVal" id="kProDay">$0</span></div>
             </div>
-            <div class="kpiSparkBox"><canvas class="kpiSpark" id="spPro"></canvas></div>
           </div>
-          <div class="kpiFoot"><span class="kpiFootLbl">Daily Avg · 14d</span><span class="kpiFootVal" id="kProDay">$0</span></div>
+          <div class="kpi-spark-box"><canvas id="spPro"></canvas></div>
         </div>
-        <div class="kpi kRoi">
-          <div class="kpiMain">
-            <div class="kpiText">
-              <div class="kpiLbl">Blended ROI</div>
-              <div class="kpiVal" id="kRoiVal">0.00</div>
-              <div class="kpiBottom"><div class="kpiChg neu" id="kRoiChg">—</div><div class="kpiPrev" id="kRoiPrev"></div></div>
+        <div class="kpi has-spark kRoi">
+          <div class="kpi-text">
+            <div class="kpi-label">Blended ROI</div>
+            <div class="kpi-val" id="kRoiVal">0.00</div>
+            <div class="kpi-details">
+              <div class="kpi-trend"><strong class="kpiChg neu" id="kRoiChg">—</strong><span id="kRoiPrev"></span></div>
+              <div class="kpiFoot"><span class="kpiFootLbl">Target</span><span class="kpiFootVal" id="kRoiTgt">1.20</span></div>
             </div>
-            <div class="kpiSparkBox"><canvas class="kpiSpark" id="spRoi"></canvas></div>
           </div>
-          <div class="kpiFoot"><span class="kpiFootLbl">Target</span><span class="kpiFootVal" id="kRoiTgt">1.20</span></div>
+          <div class="kpi-spark-box"><canvas id="spRoi"></canvas></div>
         </div>
       </div>
 
       <!-- DAILY OVERVIEW -->
       <div class="card u-style-013 exec-zoom-card daily-overview-card">
-        <div class="cardHead"><span>Daily Overview</span></div>
+        <div class="cardHead">
+          <span>Daily Overview</span>
+          <div class="daily-chart-legend" id="dailyChartLegend" role="group" aria-label="Daily Overview legend"></div>
+        </div>
         <div class="u-style-014"><canvas id="dailyChart"></canvas></div>
       </div>
 
@@ -365,7 +368,7 @@
 <script src="js/targets.js"></script>
 <script src="js/session.js"></script>
 <script src="js/dashboard.js"></script>
-<script src="js/charts.js"></script>
+<script src="js/charts.js?v=overview-kpis"></script>
 <script src="js/app.js"></script>
 <!-- Dashboard design (same look as the Overview) + UA-style date dropdown. -->
 <script type="module" src="../../design/reports/exec/exec-pro.js"></script>

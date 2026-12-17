@@ -120,8 +120,7 @@ function spark(id,vals,dates,color,labelFmt){
   // Use container height for gradient
   const boxH=canvas.parentElement?.offsetHeight||80;
   const grad=ctx.createLinearGradient(0,0,0,boxH);
-  grad.addColorStop(0,color+'99');
-  grad.addColorStop(0.6,color+'44');
+  grad.addColorStop(0,color+'66');
   grad.addColorStop(1,color+'00');
 
   sparkCharts[id]=new Chart(canvas,{
@@ -146,6 +145,7 @@ function spark(id,vals,dates,color,labelFmt){
       responsive:true,
       maintainAspectRatio:false,
       animation:false,
+      layout:{padding:{left:6,right:6}},
       interaction:{mode:'index',intersect:false},
       plugins:{
         legend:{display:false},
@@ -180,33 +180,128 @@ function spark(id,vals,dates,color,labelFmt){
 }
 
 /* =========================
-   DAILY CHART (with weekend highlights + rich tooltip)
+   DAILY CHART (with weekend date shadows + rich tooltip)
 ========================= */
-// Weekend highlight plugin
+function isWeekendDate(date){
+  if(!date) return false;
+  const day=new Date(date+'T00:00:00').getDay();
+  return day===0||day===6;
+}
+
+function weekendSpans(dates){
+  const spans=[];
+  dates.forEach((date,index)=>{
+    if(!isWeekendDate(date)) return;
+    const previous=spans[spans.length-1];
+    if(previous?.end===index-1 && Date.parse(date)-Date.parse(dates[previous.end])===86400000){
+      previous.end=index;
+    }else{
+      spans.push({start:index,end:index});
+    }
+  });
+  return spans;
+}
+
+const weekendLabelHeight=22;
+
 const weekendPlugin = {
   id:'weekends',
-  beforeDraw(chart){
+  beforeDraw(chart,_args,options){
     const {ctx,chartArea,scales:{x}}=chart;
-    if(!x||!chartArea||!chart._dateMap) return;
-    const {top,bottom}=chartArea;
-    chart.data.labels.forEach((lbl,i)=>{
-      const date=chart._dateMap[i];
-      if(!date) return;
-      const dt=new Date(date+'T00:00:00');
-      const day=dt.getDay();
-      if(day===0||day===6){
-        const xPx=x.getPixelForValue(i);
-        const bw=Math.max(Math.abs((x.getPixelForValue(1)||0)-(x.getPixelForValue(0)||0)),8);
-        ctx.save();
-        ctx.fillStyle='rgba(255,255,255,.04)';
-        ctx.fillRect(xPx-bw/2,top,bw,bottom-top);
-        ctx.restore();
-      }
+    const {dates,spans}=options;
+    if(!x||!chartArea||!spans.length) return;
+    const {left,right,top,bottom}=chartArea;
+    const bandTop=top-weekendLabelHeight;
+    const bandWidth=(right-left)/dates.length;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left,bandTop,right-left,bottom-bandTop);
+    ctx.clip();
+    const band=ctx.createLinearGradient(0,bandTop,0,bottom);
+    band.addColorStop(0,'rgba(160,160,160,.18)');
+    band.addColorStop(1,'rgba(160,160,160,.27)');
+    ctx.fillStyle=band;
+    spans.forEach(({start,end})=>{
+      const first=x.getPixelForValue(start);
+      ctx.fillRect(first-bandWidth/2,bandTop,bandWidth*(end-start+1),bottom-bandTop);
     });
+    ctx.restore();
+
+    if(!x.options.ticks.display) return;
+    const headerShadow=options.dateShadowColor;
+    x.getLabelItems(chartArea).forEach((item,index)=>{
+      // Tick values retain the date index when Chart.js skips some labels.
+      if(!isWeekendDate(dates[x.ticks[index].value])) return;
+      const {translation,rotation,textAlign}=item.options;
+      ctx.save();
+      ctx.font=item.font.string;
+      const width=ctx.measureText(item.label).width;
+      const center=textAlign==='right'?-width/2:textAlign==='left'?width/2:0;
+      ctx.translate(...translation);
+      ctx.rotate(rotation);
+      ctx.translate(center,item.textOffset+1);
+      ctx.scale(width/2+10,item.font.size/2+7);
+      const shadow=ctx.createRadialGradient(0,0,0,0,0,1);
+      shadow.addColorStop(0,`color-mix(in srgb, ${headerShadow} 62%, transparent)`);
+      shadow.addColorStop(.56,`color-mix(in srgb, ${headerShadow} 48%, transparent)`);
+      shadow.addColorStop(1,'transparent');
+      ctx.fillStyle=shadow;
+      ctx.fillRect(-1,-1,2,2);
+      ctx.restore();
+    });
+  },
+  afterDatasetsDraw(chart,_args,{dates,spans}){
+    const {ctx,chartArea,scales:{x}}=chart;
+    if(!x||!chartArea||!spans.length) return;
+    const dayWidth=chartArea.width/dates.length;
+    ctx.save();
+    ctx.font='700 11px "Segoe UI", sans-serif';
+    ctx.letterSpacing='2px';
+    ctx.textAlign='center';
+    ctx.textBaseline='top';
+    ctx.fillStyle='rgba(183,196,214,.76)';
+    spans.forEach(({start,end})=>{
+      const center=(x.getPixelForValue(start)+x.getPixelForValue(end))/2;
+      const maxWidth=Math.max(1,dayWidth*(end-start+1)-8);
+      ctx.fillText('WEEKEND',center,chartArea.top-weekendLabelHeight+6,maxWidth);
+    });
+    ctx.restore();
   }
 };
 
-Chart.register(weekendPlugin);
+const dailyLegendPlugin={
+  id:'dailyLegend',
+  afterUpdate(chart){
+    const container=g('dailyChartLegend');
+    const {legend}=chart;
+    if(!container||!legend) return;
+    const unused=new Map(Array.from(container.children,button=>[button.dataset.series,button]));
+    legend.legendItems.forEach((item,index)=>{
+      let button=unused.get(item.text);
+      if(!button){
+        button=document.createElement('button');
+        button.type='button';
+        button.dataset.series=item.text;
+        const swatch=document.createElement('span');
+        swatch.className='legend-swatch';
+        swatch.setAttribute('aria-hidden','true');
+        const label=document.createElement('span');
+        label.className='legend-label';
+        label.textContent=item.text;
+        button.append(swatch,label);
+      }
+      unused.delete(item.text);
+      const swatch=button.firstElementChild;
+      swatch.style.backgroundColor=item.fillStyle;
+      swatch.style.borderColor=item.strokeStyle;
+      swatch.classList.toggle('is-dashed',Boolean(item.lineDash?.length));
+      button.setAttribute('aria-pressed',String(!item.hidden));
+      button.onclick=event=>legend.options.onClick.call(legend,event,item,legend);
+      if(container.children[index]!==button) container.insertBefore(button,container.children[index]||null);
+    });
+    unused.forEach(button=>button.remove());
+  }
+};
 
 // --- ROAS data match with date array ---
 function buildRoasArray(dates, platform, field) {
@@ -264,8 +359,11 @@ function renderDaily(){
 
   if(charts.daily)charts.daily.destroy();
   const ch=g('dailyChart').getContext('2d');
+  const header=document.querySelector('#tab-dashboard .mTable thead th');
+  const dateShadowColor=header?getComputedStyle(header).color:tc();
   charts.daily=new Chart(ch,{
     type:'bar',
+    plugins:[weekendPlugin,dailyLegendPlugin],
     data:{labels,datasets:[
       {label:'Revenue',data:dates.map(d=>byDate[d].rev),backgroundColor:'rgba(77,159,255,.68)',yAxisID:'y',order:2,borderRadius:2},
       {label:'Spend',  data:dates.map(d=>byDate[d].spd),backgroundColor:'rgba(255,77,109,.68)',yAxisID:'y',order:2,borderRadius:2},
@@ -281,9 +379,10 @@ function renderDaily(){
     options:{
       responsive:true,maintainAspectRatio:false,
       interaction:{mode:'index',intersect:false},
-      layout:{padding:{left:4,right:8,top:4,bottom:0}},
+      layout:{padding:{left:4,right:8,top:weekendLabelHeight+8,bottom:0}},
       plugins:{
-        legend:{labels:{color:tc(),font:{family:'Segoe UI',size:13},boxWidth:13,padding:16},
+        weekends:{dates,spans:weekendSpans(dates),dateShadowColor},
+        legend:{display:false,labels:{color:tc(),font:{family:'Segoe UI',size:13},boxWidth:13,padding:16},
           onClick: function(e, item, legend) {
             var index = item.datasetIndex;
             var ci = legend.chart;
@@ -324,7 +423,6 @@ function renderDaily(){
       }
     }
   });
-  charts.daily._dateMap = Object.fromEntries(dates.map((d,i)=>[i,d]));
 }
 
 /*  PROJECTED MONTH END */

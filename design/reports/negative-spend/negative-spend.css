@@ -8,7 +8,6 @@ html::-webkit-scrollbar-track,body::-webkit-scrollbar-track{background:#070809;b
 html::-webkit-scrollbar-thumb,body::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#00bfa8,#4d7fd8);border:3px solid #070809;border-radius:999px}
 html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#8b7cf6,#4d9fff)}
 body{min-width:980px;overflow-x:hidden;background:#000;color:var(--t1);font-family:'Segoe UI',Arial,sans-serif;padding-bottom:35px}
-.num-face{font-family:Segoe UI,system-ui,sans-serif}
 
 .top{position:sticky;top:0;z-index:50;height:58px;padding:0 24px;display:flex;align-items:center;gap:10px;background:rgba(9,10,13,.97);border-bottom:1px solid var(--borderB);font-family:'Segoe UI',Arial,sans-serif}
 .brand{font:700 16px 'Segoe UI',Arial,sans-serif;margin-right:10px}
@@ -76,7 +75,6 @@ body .tabs button:not(.active){color:#e3e9f4}
 .tablewrap::-webkit-scrollbar-track{background:rgba(255,255,255,.045);border-radius:8px}
 .tablewrap::-webkit-scrollbar-thumb{background:rgba(166,184,212,.58);border:2px solid #11151b;border-radius:8px}
 .tablewrap::-webkit-scrollbar-thumb:hover{background:rgba(215,222,234,.76)}
-#nogoalTable table{width:min(1350px,82%);min-width:980px;margin-left:0;margin-right:auto}
 table{width:100%;border-collapse:collapse;font-size:12.5px}
 th{position:sticky;top:0;z-index:2;background:#11151b;color:var(--t2);text-align:left;padding:11px 10px;font:500 11.5px 'Segoe UI',monospace;white-space:nowrap;border-bottom:1px solid var(--borderB)}
 th.num{text-align:right;font-family:Segoe UI,system-ui,sans-serif}
@@ -169,35 +167,12 @@ html,body{transition:background-color .18s linear,color .18s linear}
 /* ================= one-page negative-spend components =================
    Every colour, radius and shadow below is one of the tokens already
    declared at the top of this file, and nothing here re-styles an existing component. */
-.hdr-left{display:flex;align-items:center;min-width:0}
-.hdr-left .brand{white-space:nowrap}
 
 /* ----- headline: will the money come back? ----- */
 .card.pay{padding:20px 22px 18px}
 .pay-q{color:var(--mut);font:500 11px 'Segoe UI',monospace;letter-spacing:.16em;text-transform:uppercase}
-.pay-track{position:relative;margin:30px 0 0}
-.pay-bar{position:relative;height:46px;border-radius:9px;overflow:hidden;border:1px solid var(--border);
-  background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 7px,transparent 7px 15px),rgba(255,255,255,.025)}
-.pay-fill{position:absolute;left:0;top:0;bottom:0;background:var(--grad);width:0;
-  transition:width .5s cubic-bezier(.2,.8,.2,1)}
-.pay-mark{position:absolute;top:-7px;bottom:-7px;width:2px;background:var(--t1);opacity:.85}
-.pay-mark span{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);white-space:nowrap;
-  color:var(--t3);font:500 10px 'Segoe UI',monospace}
-.pay-lead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:16px}
 .pay-x{font:400 46px Segoe UI,system-ui,sans-serif;letter-spacing:-.02em;line-height:1;color:var(--blue)}
 .pay-x.good{color:var(--green)}.pay-x.warn{color:var(--amber)}.pay-x.bad{color:var(--coral)}
-.pay-note{color:var(--mut);font:600 12.5px 'Segoe UI',Arial,sans-serif}
-.pay-line{margin-top:12px;font:500 12.5px 'Segoe UI',monospace;color:var(--t3)}
-.pay-line b{color:var(--t1);font-weight:500}
-.pay-line .short{color:var(--coral)}
-.pay-line .over{color:var(--green)}
-.pay-cash{margin-top:14px;padding-top:13px;border-top:1px solid var(--border);
-  display:flex;align-items:center;gap:9px;flex-wrap:wrap;font:500 12.5px 'Segoe UI',monospace;color:var(--t3)}
-.pay-cash .v{font-size:14px;font-weight:500}
-.pay-cash .v.pos{color:var(--green)}.pay-cash .v.neg{color:var(--coral)}
-.pay-dim{color:var(--t3);font:600 11px 'Segoe UI',Arial,sans-serif;opacity:.85}
-.pay-foot{margin-top:11px;color:var(--t3);font:600 11px 'Segoe UI',Arial,sans-serif;line-height:1.75}
-.pay-foot b{color:var(--t2);font-weight:700}
 .chip{display:inline-block;padding:2px 8px;border-radius:10px;font:500 10px 'Segoe UI',monospace;
   background:rgba(117,137,168,.15);color:var(--t3)}
 .chip.good{background:rgba(0,196,122,.16);color:var(--green)}
@@ -215,14 +190,6 @@ html,body{transition:background-color .18s linear,color .18s linear}
 .sbar.warn i{background:var(--amber)}
 .sbar.bad i{background:var(--coral)}
 .sbar:hover i{filter:brightness(1.35)}
-.strip-ends{display:flex;justify-content:space-between;margin-top:9px;color:var(--t3);font:500 10.5px 'Segoe UI',monospace}
-.strip-ends.single{justify-content:center}
-.strip-key{display:flex;gap:13px;align-items:center;color:var(--t3);font:500 10.5px 'Segoe UI',monospace}
-.strip-key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-.margin-head{align-items:flex-start;flex-wrap:wrap}
-.margin-head-right{display:flex;flex-direction:column;align-items:flex-end;gap:9px}
-.margin-filters{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
-.margin-filters .chan-filter{max-width:260px}
 
 /* Match UA Weekly Campaign Performance dropdown geometry and typography. */
 #campChannel,#campCampaign,#campRev,#campVerdict,
@@ -249,7 +216,6 @@ td .val.bad{color:var(--coral)}
 .pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--blue)}
 .pbar i.good{background:var(--green)}.pbar i.warn{background:var(--amber)}.pbar i.bad{background:var(--coral)}
 .pbar b{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--t3)}
-.chan-filter.btn-flat{padding:6px 12px;color:var(--t2);background-image:none}
 /* ----- floating tooltip for the daily strip ----- */
 .striptip{position:fixed;z-index:120;pointer-events:none;opacity:0;transition:opacity .12s ease;
   background:#11151b;border:1px solid var(--borderB);border-radius:9px;box-shadow:var(--sh);
@@ -258,35 +224,15 @@ td .val.bad{color:var(--coral)}
 .striptip b{display:block;margin-bottom:5px;color:var(--t1);font:600 12px 'Segoe UI',Arial,sans-serif}
 .striptip span{display:flex;justify-content:space-between;gap:16px;line-height:1.75}
 .striptip span i{font-style:normal;color:var(--t3)}
-.striptip .st-neg{color:var(--coral)}
-.striptip .st-pos{color:var(--green)}
 
 /* ----- cohort payback ladder ----- */
-.cohort-card{min-height:360px;display:flex;flex-direction:column}
-.cohort-card .ladder{flex:1}
 .ladder{display:flex;flex-direction:column;justify-content:space-evenly;gap:24px;margin-top:14px;width:100%}
-.lad-row{display:flex;flex-direction:column;gap:6px}
-.lad-top{display:grid;grid-template-columns:52px minmax(0,1fr) 92px;align-items:center;gap:14px}
-.lad-note{padding-left:66px;color:var(--t3);font:500 10.5px 'Segoe UI',monospace}
-.lad-flag{font-weight:700}
-.lad-flag.good{color:var(--green)}.lad-flag.warn{color:var(--amber)}.lad-flag.bad{color:var(--coral)}
 .lad-k{font:500 11.5px 'Segoe UI',monospace;color:var(--t3)}
-.lad-track{position:relative;height:34px;border-radius:8px;border:1px solid var(--border);
-  background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 7px,transparent 7px 15px),rgba(255,255,255,.025)}
-.lad-fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px 0 0 5px;background:var(--grad);
-  transition:width .45s cubic-bezier(.2,.8,.2,1)}
 /* One hue per rung, so the three ages never come out the same colour and the
    ladder reads as a progression. How each rung is doing is carried by the
    figure on the right and the flag on its caption, not by the bar. */
-.lad-fill.s0{background:linear-gradient(135deg,#00e5c3,#25c9d6)}
-.lad-fill.s1{background:linear-gradient(135deg,#4d9fff,#3f79e6)}
-.lad-fill.s2{background:linear-gradient(135deg,#9b7cf6,#7656d6)}
-.lad-be{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--t1);opacity:.8}
-.lad-tg{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--t3)}
 .lad-v{text-align:right;font:500 14px Segoe UI,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .lad-v.good{color:var(--green)}.lad-v.warn{color:var(--amber)}.lad-v.bad{color:var(--coral)}
-.lad-empty{color:var(--t3);font:500 11px 'Segoe UI',monospace;padding-left:2px}
-.lad-legend{display:flex;gap:16px;margin-top:14px;color:var(--t3);font:500 10.5px 'Segoe UI',monospace;flex-wrap:wrap}
 
 /* ----- watchlist plain-English column ----- */
 td.why{white-space:normal;max-width:400px;color:var(--t2);font:500 11.5px 'Segoe UI',Arial,sans-serif;line-height:1.55}
@@ -331,19 +277,14 @@ td.overb{color:var(--coral)}
 .mp-name{color:var(--t1);font:600 12.5px 'Segoe UI',Arial,sans-serif;max-width:330px;
   overflow:hidden;text-overflow:ellipsis}
 .mp-sub{margin-top:4px;color:var(--t3);font:500 11px 'Segoe UI',Arial,sans-serif}
-.mp-dated{display:flex;align-items:center;gap:8px;color:var(--t3);font:500 11.5px 'Segoe UI',Arial,sans-serif}
 .mp-acts{white-space:nowrap}
 .mp-sub.tealt{color:var(--teal)}
 .modal-body tr.variant td{background:rgba(77,159,255,.05)}
 .rev{display:inline-block;padding:2px 8px;border-radius:9px;font:500 10.5px 'Segoe UI',monospace;
   background:rgba(117,137,168,.16);color:var(--t2)}
-.rev-ad{background:rgba(77,159,255,.16);color:var(--blue)}
-.rev-iap{background:rgba(236,10,155,.16);color:var(--pink)}
 .mp-since{white-space:nowrap}
 .mp-since .cell-input{width:132px;font-size:12px}
 .mp-since .mp-hint{display:block;margin-top:3px}
-.mp-date{color:var(--t2);font:500 12px 'Segoe UI',monospace}
-.mp-next{color:var(--teal);font:500 12px 'Segoe UI',monospace}
 .mp-hint{display:block;margin-top:3px;color:var(--t3);font:500 10.5px 'Segoe UI',Arial,sans-serif}
 .mini.apply{border-color:rgba(0,229,195,.5);color:var(--teal);font-weight:700}
 .mini.apply:disabled{border-color:var(--border);color:var(--t3);opacity:.55;cursor:default}
@@ -435,9 +376,8 @@ tr.pending td{background:rgba(0,229,195,.05)}
 #mapModal .mp-sub,#mapModal .mp-hint,#mapModal .st-span{color:#b5c3d7}
 #mapModal .mp-sub{font-family:'Segoe UI Variable Text','Segoe UI',Arial,sans-serif;
   font-weight:500;letter-spacing:0;text-shadow:none}
-#mapModal .mp-sub.tealt,#mapModal .mp-next{color:#2ed3f0}
-#mapModal .mp-date{color:var(--mut)}#mapModal .st-line{color:var(--mut);max-width:330px}
-#mapModal .cell-input,#mapModal .mp-index,#mapModal .mp-date,#mapModal .mp-next,#mapModal .map-unsaved b{
+#mapModal .mp-sub.tealt{color:#2ed3f0}#mapModal .st-line{color:var(--mut);max-width:330px}
+#mapModal .cell-input,#mapModal .mp-index,#mapModal .map-unsaved b{
   font-family:Segoe UI,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 #mapModal .st-head{display:inline-block;margin-right:4px;padding:2px 6px;border:1px solid transparent;border-radius:6px}
 #mapModal .st-line.bad .st-head{color:#ff4d5e;background:#34171d;border-color:#6f2832}
@@ -476,21 +416,13 @@ tr.pending td{background:rgba(0,229,195,.05)}
 /* --- from negative_spend_report.html · block 0bd1e8bac1 --- */
 /* Match the UA report's final typography and readable muted-text palette. */
 :root{--t2:#e3e9f4;--t3:#c8d3e1}
-body,button,input,select,textarea,
-.top,.brand,.tabs button,.btn,.status,.eyebrow,.sf,.card h2,.card-sub,
-.kpi .l,.kpi .d,.kpi .cmp,th,td,.badge,.chan-filter,.date-controls,
-.date-span,.date-confirm,.empty,.loaderbox,.pay-q,.pay-note,.pay-line,
-.pay-cash,.pay-dim,.pay-foot,.chip,.strip-ends,.strip-key,td .sub,
-.lad-note,.lad-k,.lad-empty,.lad-legend,.st-span,td.period,.rev,.mp-date,.mp-next{
+body,button,input,select,textarea,.top,.brand,.tabs button,.btn,.status,.eyebrow,.sf,.card h2,.card-sub,.kpi .l,.kpi .d,.kpi .cmp,th,td,.badge,.chan-filter,.date-controls,.date-span,.date-confirm,.empty,.loaderbox,.pay-q,.chip,td .sub,.lad-k,.st-span,td.period,.rev{
   font-family:'Segoe UI',Arial,sans-serif
 }
-.num-face,.kpi .v,.pay-x,.pay-cash .v,th.num,td.num,.lad-v,
-input[type=number],[data-number],.number,.numeric{
+.kpi .v,.pay-x,th.num,td.num,.lad-v,input[type=number],[data-number],.number,.numeric{
   font-family:Segoe UI,system-ui,sans-serif
 }
-.status,.eyebrow,.sf,.card-sub,.kpi .l,.kpi .d,.kpi .cmp,
-.pay-q,.pay-note,.pay-line,.pay-cash,.pay-dim,.pay-foot,.strip-ends,
-.strip-key,td .sub,.lad-note,.lad-k,.lad-empty,.lad-legend,.st-span{
+.status,.eyebrow,.sf,.card-sub,.kpi .l,.kpi .d,.kpi .cmp,.pay-q,td .sub,.lad-k,.st-span{
   color:var(--t3)
 }
 #mapBtn{
@@ -507,11 +439,7 @@ select,.chan-filter,.top select.plat,.date-controls select{
 body *,body *::before,body *::after{
   font-family:'Segoe UI',Arial,sans-serif!important
 }
-.num-face,.kpi .v,.pay-x,.pay-cash .v,th.num,td.num,.lad-v,
-.pl-n,.pl-pc,.mp-index,.mp-date,.mp-next,td.period,.st-span,
-.date-span,.strip-ends,.striptip em,input[type=number],[data-number],
-.number,.numeric,#mapModal input[data-f="target"],#mapModal input[data-f="budget"],
-#mapModal .map-unsaved b{
+.kpi .v,.pay-x,th.num,td.num,.lad-v,.pl-n,.pl-pc,.mp-index,td.period,.st-span,.date-span,.striptip em,input[type=number],[data-number],.number,.numeric,#mapModal input[data-f="target"],#mapModal input[data-f="budget"],#mapModal .map-unsaved b{
   font-family:Segoe UI,system-ui,sans-serif!important;
   font-variant-numeric:tabular-nums
 }
@@ -540,13 +468,83 @@ tfoot td{font:700 12px Segoe UI,system-ui,sans-serif!important;color:var(--t1)!i
   background:rgba(255,255,255,.045);border-top:1px solid var(--borderB)!important}
 .tablewrap td.why .ok,.tablewrap td .ok{color:var(--green);font-weight:700}
 .tablewrap td .sub.warn{color:var(--amber)}
-#historyTable td.why{min-width:210px}
 /* Lift muted copy throughout dark cards without flattening the white primary
    hierarchy. Disabled controls and placeholders intentionally remain dimmer. */
-#mapModal .modal-head .card-sub,#mapModal .modal-note,#mapModal .map-unsaved,
-#mapModal .modal-body th,#mapModal .modal-body td,#mapModal .mp-date,#mapModal .st-line{
+#mapModal .modal-head .card-sub,#mapModal .modal-note,#mapModal .map-unsaved,#mapModal .modal-body th,#mapModal .modal-body td,#mapModal .st-line{
   color:#d7deea
 }
 #mapModal .mp-sub,#mapModal .mp-hint,#mapModal .st-span{color:#c8d3e1}
 #mapModal .mp-index{color:var(--mut)}
 #mapModal .map-unsaved.clean{color:#b5c3d7}
+
+/* ─────────────────────────────────────────────────────────────────────
+   Kept from the version this merged with: rules the newer file does not
+   carry at all. Appended rather than woven in, because nothing above
+   mentions these selectors, so their order cannot matter.
+   ───────────────────────────────────────────────────────────────────── */
+.num-face{font-family:Segoe UI,system-ui,sans-serif}
+#nogoalTable table{width:min(1350px,82%);min-width:980px;margin-left:0;margin-right:auto}
+.hdr-left .brand{white-space:nowrap}
+/* ----- headline: will the money come back? ----- */
+.card.pay{padding:20px 22px 18px}
+.pay-track{position:relative;margin:30px 0 0}
+.pay-bar{position:relative;height:46px;border-radius:9px;overflow:hidden;border:1px solid var(--border);
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 7px,transparent 7px 15px),rgba(255,255,255,.025)}
+.pay-fill{position:absolute;left:0;top:0;bottom:0;background:var(--grad);width:0;
+  transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.pay-mark{position:absolute;top:-7px;bottom:-7px;width:2px;background:var(--t1);opacity:.85}
+.pay-mark span{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);white-space:nowrap;
+  color:var(--t3);font:500 10px 'Segoe UI',monospace}
+.pay-lead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:16px}
+.pay-note{color:var(--mut);font:600 12.5px 'Segoe UI',Arial,sans-serif}
+.pay-line{margin-top:12px;font:500 12.5px 'Segoe UI',monospace;color:var(--t3)}
+.pay-line b{color:var(--t1);font-weight:500}
+.pay-line .short{color:var(--coral)}
+.pay-line .over{color:var(--green)}
+.pay-cash{margin-top:14px;padding-top:13px;border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:9px;flex-wrap:wrap;font:500 12.5px 'Segoe UI',monospace;color:var(--t3)}
+.pay-cash .v{font-size:14px;font-weight:500}
+.pay-cash .v.pos{color:var(--green)}
+.pay-cash .v.neg{color:var(--coral)}
+.pay-dim{color:var(--t3);font:600 11px 'Segoe UI',Arial,sans-serif;opacity:.85}
+.pay-foot{margin-top:11px;color:var(--t3);font:600 11px 'Segoe UI',Arial,sans-serif;line-height:1.75}
+.pay-foot b{color:var(--t2);font-weight:700}
+.strip-ends{display:flex;justify-content:space-between;margin-top:9px;color:var(--t3);font:500 10.5px 'Segoe UI',monospace}
+.strip-ends.single{justify-content:center}
+.strip-key{display:flex;gap:13px;align-items:center;color:var(--t3);font:500 10.5px 'Segoe UI',monospace}
+.strip-key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.margin-head{align-items:flex-start;flex-wrap:wrap}
+.margin-head-right{display:flex;flex-direction:column;align-items:flex-end;gap:9px}
+.margin-filters{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.margin-filters .chan-filter{max-width:260px}
+.chan-filter.btn-flat{padding:6px 12px;color:var(--t2);background-image:none}
+.striptip .st-neg{color:var(--coral)}
+.striptip .st-pos{color:var(--green)}
+/* ----- cohort payback ladder ----- */
+.cohort-card{min-height:360px;display:flex;flex-direction:column}
+.cohort-card .ladder{flex:1}
+.ladder{display:flex;flex-direction:column;justify-content:space-evenly;gap:24px;margin-top:14px;width:100%}
+.lad-row{display:flex;flex-direction:column;gap:6px}
+.lad-top{display:grid;grid-template-columns:52px minmax(0,1fr) 92px;align-items:center;gap:14px}
+.lad-note{padding-left:66px;color:var(--t3);font:500 10.5px 'Segoe UI',monospace}
+.lad-flag{font-weight:700}
+.lad-flag.good{color:var(--green)}
+.lad-flag.warn{color:var(--amber)}
+.lad-flag.bad{color:var(--coral)}
+.lad-track{position:relative;height:34px;border-radius:8px;border:1px solid var(--border);
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 7px,transparent 7px 15px),rgba(255,255,255,.025)}
+.lad-fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px 0 0 5px;background:var(--grad);
+  transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.lad-fill.s1{background:linear-gradient(135deg,#4d9fff,#3f79e6)}
+.lad-fill.s2{background:linear-gradient(135deg,#9b7cf6,#7656d6)}
+.lad-be{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--t1);opacity:.8}
+.lad-tg{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--t3)}
+.lad-empty{color:var(--t3);font:500 11px 'Segoe UI',monospace;padding-left:2px}
+.lad-legend{display:flex;gap:16px;margin-top:14px;color:var(--t3);font:500 10.5px 'Segoe UI',monospace;flex-wrap:wrap}
+.mp-dated{display:flex;align-items:center;gap:8px;color:var(--t3);font:500 11.5px 'Segoe UI',Arial,sans-serif}
+.rev-ad{background:rgba(77,159,255,.16);color:var(--blue)}
+.rev-iap{background:rgba(236,10,155,.16);color:var(--pink)}
+.mp-date{color:var(--t2);font:500 12px 'Segoe UI',monospace}
+.mp-next{color:var(--teal);font:500 12px 'Segoe UI',monospace}
+#mapModal .mp-date{color:var(--mut)}
+#historyTable td.why{min-width:210px}

@@ -81,11 +81,6 @@ html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover{backgrou
     tbody tr:hover td{background:rgba(255,255,255,.045)}
     tr.wk-break td{border-top:2px solid rgba(0,229,195,.45)}
     tfoot td{position:sticky;bottom:0;background:#11151b;font:500 10px 'Segoe UI';color:var(--t1);border-top:1px solid var(--borderB)}
-    #tblAnRatings,#tblIoRatings{max-height:none;width:100%}
-    #tblAnRatings table,#tblIoRatings table{table-layout:fixed;width:100%}
-    #tblAnRatings th,#tblAnRatings td,#tblIoRatings th,#tblIoRatings td{padding:10px 14px;font-size:10.5px}
-    #tblAnRatings th:first-child,#tblAnRatings td:first-child{width:16%;text-align:left}
-    #tblAnRatings th:not(:first-child),#tblAnRatings td:not(:first-child){width:14%}
     .up{color:var(--green)}.dn{color:var(--coral)}.flat{color:var(--t3)}
     /* Keep chart ancestors untransformed. A transformed view inside the hub's
        iframe makes Chart.js hit coordinates drift away from the painted bars. */
@@ -132,20 +127,15 @@ html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover{backgrou
     .statgrid span:first-child{color:var(--t3)}
     .statgrid span:last-child{color:var(--t1);font-variant-numeric:tabular-nums}
     /* Match ua_report.html's Weekly Campaign Performance table sizing. */
-    #tblReviews table,#tblAnStability table,#tblIoStability table,
-    #tblAnRatings table,#tblIoRatings table,#tblAnThemes table,#tblIoThemes table{font-size:11.5px}
-    #tblReviews th,#tblAnStability th,#tblIoStability th,
-    #tblAnRatings th,#tblIoRatings th,#tblAnThemes th,#tblIoThemes th{
+    #tblReviews table,#tblAnThemes table,#tblIoThemes table{font-size:11.5px}
+    #tblReviews th,#tblAnThemes th,#tblIoThemes th{
       font-size:10.5px!important;padding:10px 9px;color:#b8c5d9
     }
-    #tblReviews td,#tblAnStability td,#tblIoStability td,
-    #tblAnRatings td,#tblIoRatings td,#tblAnThemes td,#tblIoThemes td{
+    #tblReviews td,#tblAnThemes td,#tblIoThemes td{
       font-size:11.5px!important;padding:9px;color:#d7deea;font-weight:400
     }
-    #tblReviews td.num,#tblAnStability td.num,#tblIoStability td.num,
-    #tblAnRatings td.num,#tblIoRatings td.num,#tblAnThemes td.num,#tblIoThemes td.num{font-size:12.5px!important}
-    #tblReviews th.num,#tblAnStability th.num,#tblIoStability th.num,
-    #tblAnRatings th.num,#tblIoRatings th.num,#tblAnThemes th.num,#tblIoThemes th.num{font-size:11.5px!important}
+    #tblReviews td.num,#tblAnThemes td.num,#tblIoThemes td.num{font-size:12.5px!important}
+    #tblReviews th.num,#tblAnThemes th.num,#tblIoThemes th.num{font-size:11.5px!important}
     /* Reviews are prose-heavy, so give them slightly larger type and rows than
        the surrounding metric tables. */
     #tblReviews table{font-size:14px}
@@ -211,7 +201,6 @@ html::-webkit-scrollbar-thumb:hover,body::-webkit-scrollbar-thumb:hover{backgrou
       color:var(--t3);font:500 8.5px 'Segoe UI';margin-right:3px}
     .chip.main{background:rgba(77,159,255,.2);color:var(--t1)}
     td.txt{white-space:normal;max-width:520px;min-width:280px;line-height:1.55;color:var(--t2)}
-    #tblOvDaily{max-height:none}
     /* ---- filter bars ---- */
     .filterbar{display:flex;flex-wrap:wrap;gap:9px;align-items:flex-end;margin:0 0 14px;
       padding:13px 15px;background:var(--card);border:1px solid var(--border);border-radius:var(--r)}
@@ -299,3 +288,15 @@ body .top,body .sh{background:#000;backdrop-filter:none}
 
 /* The overview's first section follows the title without a divider. */
 #overview #ovWarnings + .h2s{border-top:0;padding-top:0}
+
+/* ─────────────────────────────────────────────────────────────────────
+   Kept from the version this merged with: rules the newer file does not
+   carry at all. Appended rather than woven in, because nothing above
+   mentions these selectors, so their order cannot matter.
+   ───────────────────────────────────────────────────────────────────── */
+#tblAnRatings,#tblIoRatings{max-height:none;width:100%}
+#tblAnRatings table,#tblIoRatings table{table-layout:fixed;width:100%}
+#tblAnRatings th,#tblAnRatings td,#tblIoRatings th,#tblIoRatings td{padding:10px 14px;font-size:10.5px}
+#tblAnRatings th:first-child,#tblAnRatings td:first-child{width:16%;text-align:left}
+#tblAnRatings th:not(:first-child),#tblAnRatings td:not(:first-child){width:14%}
+#tblOvDaily{max-height:none}
