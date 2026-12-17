@@ -27,7 +27,7 @@ try {
       await page.waitForTimeout(1200);
       const r = await page.evaluate((c) => {
         /* without data the nav is never built, so draw the real one's markup:
-           8 groups, 16 pages, as an admin sees it (Alerts is last) */
+           8 groups, 16 pages, as an admin sees it (Data Health is last) */
         const nav = document.getElementById('sbNav');
         if (nav && !nav.children.length) {
           const G = [['Dashboard',['Overview','Executive']],['Growth',['Growth']],
@@ -35,7 +35,7 @@ try {
             ['App Health',['Stability']],
             ['Reports',['Negative Spend','UA Report','Monetization','Life Time','ASO','Creative']],
             ['Config',['Thresholds','User Management']],
-            ['Data',['Alerts']]];
+            ['Data',['Data Health']]];
           const ico = '<svg width="17" height="17" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/></svg>';
           nav.innerHTML = G.map(([g, items]) => '<div class="sb-section">' + g + '</div>' +
             items.map(l => '<div class="nav-item">' + ico + '<span class="nav-lbl">' + l + '</span></div>').join('')).join('');

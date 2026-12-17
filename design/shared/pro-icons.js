@@ -52,6 +52,7 @@ const RULES = [
   [/conv|purchase|rate/, 'funnel'],
   [/arpdau/, 'coin'],
   [/revenue|\$/, 'dollar'],
+  [/payer/, 'users'],
 ];
 
 export function iconFor(label) {

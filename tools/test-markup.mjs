@@ -48,6 +48,7 @@ const PAGES = [
   'index.html',
   'reports/weekly/index.html',
   'reports/ua/index.html',
+  'reports/iap/index.html',
   'reports/till-date/index.html',
   'reports/aso/index.html',
   'reports/negative-spend/index.html'

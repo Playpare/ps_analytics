@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MSS3D · IAP</title>
+</head>
+<body>
+<header class="top">
+  <nav class="tabs">
+    <button class="active" data-view="acquisition">Acquisition</button>
+    <button data-view="monetization">Monetization</button>
+    <button data-view="payers">Payer Analytics</button>
+  </nav>
+  <div class="filters">
+    <span><select data-popup id="fDay" aria-label="Day"></select></span>
+    <span><select data-popup id="fPlatform" aria-label="Platform"><option value="android">Android</option><option value="ios">iOS</option></select></span>
+    <span><select data-popup id="fScope" aria-label="Country"><option value="WW">All countries</option><option value="US">United States</option></select></span>
+    <span data-for="acquisition"><select data-popup id="fNetwork" aria-label="Network"></select></span>
+    <span data-for="monetization" hidden><select data-popup id="fBuild" aria-label="Build"></select></span>
+    <button class="btn" id="refreshBtn" type="button" title="Read the sheet again" aria-label="Refresh">&#8635;</button>
+  </div>
+</header>
+
+<div class="notice" id="notice" role="status" hidden></div>
+<main id="acquisition" class="view active"></main>
+<main id="monetization" class="view"></main>
+<main id="payers" class="view"></main>
+
+<div id="loader" class="loader show"><div class="loaderbox"><div class="spinner"></div><b>Loading Data</b><div class="pulse"></div></div></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

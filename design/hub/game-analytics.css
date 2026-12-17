@@ -241,6 +241,9 @@ body.sb-collapsed .sidebar:not(:hover) .nav-item.active::before{top:6px;bottom:6
 .overview-data-icon{font-size:19px;line-height:1;flex-shrink:0}
 .overview-data-status:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 .overview-data-status.is-checking:not([hidden]){animation:overview-data-check 1.6s ease-in-out infinite}
+/* Nothing needs attention: the same pill, in green, with no warning sign. */
+.overview-data-status.is-ok:not([hidden]){border-color:rgba(0,196,122,.4);background:rgba(0,196,122,.08);color:var(--lime)}
+.overview-data-status.is-ok .overview-data-icon{display:none}
 @keyframes overview-data-check{
   0%,100%{opacity:1}
   50%{opacity:.6}
@@ -1071,3 +1074,10 @@ body.sb-collapsed .sidebar:not(:hover) .sb-footer{padding:clamp(6px,.9vh,12px) 8
   body.sb-collapsed .sidebar:not(:hover) .sb-section{height:3px !important}
   .sb-section{padding-top:3px !important}
 }
+
+
+/* Thresholds, User Management and Data Health on first open: the shared loading
+   screen (pageLoader) fills the page area, in place of a half-drawn page. */
+.content:has(> .tab-pane.on:not(.report-pane) > .frame-loader){position:relative;min-height:60vh}
+.content > .tab-pane.on:not(.report-pane):has(> .frame-loader){animation:none;position:static!important}
+.tab-pane.on:not(.report-pane) > .frame-loader ~ *{display:none!important}

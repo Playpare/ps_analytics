@@ -1,0 +1,83 @@
+/* The Data Health page (game-analytics/data-health.js). Cards are the
+   dashboard's own; the table and buttons match the Thresholds page. */
+#tab-datahealth { font: 400 14.5px/1.5 "Segoe UI", system-ui, sans-serif; color: var(--text) }
+#tab-datahealth #dhRoot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px }
+html body #tab-datahealth .card:not(#_):not(#_) { max-width: none !important; margin: 0 !important; padding: 22px 26px !important }
+#tab-datahealth .card-title { margin: 0 }
+
+#tab-datahealth .dh-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px }
+#tab-datahealth .dh-head > div { flex: 1 1 320px }
+#tab-datahealth .dh-head p { margin: 0 0 4px; color: var(--text2) }
+#tab-datahealth .dh-head p.warn { color: var(--amber) }
+#tab-datahealth .dh-head p.bad { color: var(--coral) }
+#tab-datahealth .dh-btn:not(#_) { display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 20px; border-radius: 999px; cursor: pointer;
+  border: 0; background: var(--brand-gradient, var(--grad)); color: var(--on-grad, #001014); box-shadow: 0 4px 14px rgba(0, 229, 195, .18); font: 600 15px "Segoe UI", system-ui, sans-serif }
+#tab-datahealth .dh-btn:hover:not(:disabled):not(#_) { filter: brightness(1.06); box-shadow: 0 6px 20px rgba(77, 159, 255, .28) }
+#tab-datahealth .dh-btn:disabled { cursor: progress; opacity: .7 }
+#tab-datahealth .dh-btn i { width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: umSpin .7s linear infinite }
+#tab-datahealth :is(.dh-btn, summary):focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px }
+
+/* The cards are the Overview's (shared/kpi-cards.css), without room for a graph */
+html body #tab-datahealth .kpi.has-spark:not(#_):not(#_):not(#_):not(#_):not(#_) { min-height: 0 }
+html body #tab-datahealth .kpi.has-spark .kpi-text:not(#_):not(#_):not(#_):not(#_) { padding-bottom: 20px !important }
+html body #tab-datahealth .kpi-grid:not(#_):not(#_):not(#_) { margin-bottom: 0 !important }
+#tab-datahealth .kpi-trend { white-space: normal }
+html body #tab-datahealth .kpi-trend span:not(#_) { margin-left: 0 }
+
+/* The two charts */
+#tab-datahealth .dh-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px }
+#tab-datahealth .dh-chart { display: flex; flex-direction: column }
+#tab-datahealth .dh-chart > p { margin: 2px 0 14px; color: var(--text2) }
+#tab-datahealth .dh-none { flex: 1; display: grid; place-items: center; min-height: 160px; font-size: 16px; color: var(--text2) }
+#tab-datahealth .dh-bar { display: grid; grid-template-columns: minmax(0, 8.6em) minmax(40px, 1fr) 5.4em; align-items: center; gap: 12px; height: 31px; font-size: 15px }
+#tab-datahealth .behind .dh-bar { grid-template-columns: minmax(0, 10.8em) minmax(40px, 1fr) 4.4em }
+#tab-datahealth .dh-bar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#tab-datahealth .dh-bar > div { display: flex; gap: 2px; height: 14px }
+#tab-datahealth .dh-bar i { border-radius: 3px }
+#tab-datahealth .dh-bar em { font-style: normal; white-space: nowrap; color: var(--text2); font-variant-numeric: tabular-nums }
+#tab-datahealth .dh-chart i.ok { background: var(--lime) }
+#tab-datahealth .dh-chart i.bad { background: var(--coral) }
+#tab-datahealth .dh-chart i.off { background: #5b6478 }
+#tab-datahealth .dh-key { display: flex; flex-wrap: wrap; align-items: center; margin-top: 12px; font-size: 14px; color: var(--text2) }
+#tab-datahealth .dh-key i { width: 10px; height: 10px; margin: 0 6px 0 16px; border-radius: 3px }
+#tab-datahealth .dh-key i:first-child { margin-left: 0 }
+#tab-datahealth .dh-bar { border-radius: 6px }
+#tab-datahealth .dh-bar:hover { background: rgba(255, 255, 255, .05) }
+#dhTip { position: fixed; z-index: 9999; pointer-events: none; padding: 9px 13px; border-radius: 8px; background: rgba(7, 11, 20, .97); border: 1px solid rgba(77, 159, 255, .35);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .5); color: #c9d2e1; white-space: nowrap; font: 400 13px/1.5 "Segoe UI", system-ui, sans-serif }
+#dhTip b, #dhTip span { display: block }
+#dhTip b { font-weight: 600; color: #e8ecff }
+#dhTip .ok { font-weight: 600; color: var(--lime) }
+#dhTip .bad { font-weight: 600; color: var(--coral) }
+@media (max-width: 860px) { #tab-datahealth .dh-charts { grid-template-columns: minmax(0, 1fr) } }
+
+#tab-datahealth .card-title small { margin-left: 8px; font-size: 13.5px; font-weight: 400; color: var(--text2) }
+#tab-datahealth .dh-scroll { margin-top: 16px; overflow-x: auto }
+#tab-datahealth table { width: 100%; min-width: 1120px; table-layout: fixed; border-collapse: collapse }
+#tab-datahealth th { padding: 15px 14px; text-align: left; font-size: 15px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+  color: var(--cyan); background: rgba(0, 229, 255, .07); border-bottom: 2px solid rgba(0, 229, 255, .35) }
+#tab-datahealth th:nth-child(1) { width: 21% }
+#tab-datahealth th:nth-child(2) { width: 9% }
+#tab-datahealth th:nth-child(3) { width: 21% }
+#tab-datahealth th:nth-child(4) { width: 13% }
+#tab-datahealth th:nth-child(5) { width: 10% }
+#tab-datahealth td { padding: 16px 14px; vertical-align: top; border-bottom: 1px solid var(--border); overflow-wrap: anywhere }
+html body #tab-datahealth td:not(#_):not(#_):not(#_) { font-size: 17px !important }
+html body #tab-datahealth th:not(#_):not(#_):not(#_) { font-size: 15.5px !important }
+#tab-datahealth .num { text-align: right; padding-right: 26px; font-variant-numeric: tabular-nums }
+#tab-datahealth tr:last-child td { border-bottom: 0 }
+#tab-datahealth tr.bad td { background: rgba(255, 77, 109, .05) }
+#tab-datahealth tr.warn td { background: rgba(255, 194, 61, .06) }
+#tab-datahealth td b { font-weight: 600 }
+#tab-datahealth td small { display: block; margin-top: 3px; font-size: 14.5px; color: var(--text2) }
+#tab-datahealth .dh-pill { display: inline-block; padding: 4px 13px; border-radius: 999px; font-size: 15px; font-weight: 600 }
+#tab-datahealth .dh-pill.bad { color: var(--coral); background: rgba(255, 77, 109, .14) }
+#tab-datahealth .dh-pill.warn { color: var(--amber); background: rgba(255, 194, 61, .14) }
+#tab-datahealth .dh-pill.ok { color: var(--lime); background: rgba(0, 196, 122, .14) }
+#tab-datahealth ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; color: var(--text2) }
+#tab-datahealth li { margin-top: 3px }
+#tab-datahealth summary { margin-top: 6px; width: max-content; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--cyan) }
+
+@media (max-width: 560px) {
+  html body #tab-datahealth .card:not(#_):not(#_) { padding: 18px !important }
+}

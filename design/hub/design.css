@@ -99,9 +99,6 @@ html body .content .grain-badge:not(#_) { font-size: 12px !important }
 
 /* ---- feedback / thresholds / users forms ---- */
 html body .content .form-lbl:not(#_) { font-size: 12px !important; font-weight: 600 !important; letter-spacing: .08em !important }
-html body .content .thresh-lbl:not(#_) { font-size: 15px !important; font-weight: 500 !important }
-html body .content .thresh-input:not(#_) { font-size: 15px !important; height: 40px !important; border-radius: 10px !important }
-html body .content .thresh-unit:not(#_) { font-size: 13px !important }
 html body .content .notice:not(#_) { font-size: 14px !important }
 html body .content .btn-primary:not(#_) {
   height: 40px; padding: 0 22px !important; border-radius: 999px !important; font-size: 14px !important; font-weight: 600 !important;
@@ -524,14 +521,6 @@ html body :is(#tab-users, #tab-thresholds) .form-ctrl:not(#_) {
 html body :is(#tab-users, #tab-thresholds) .btn-primary:not(#_):not(#_) {
   font-size: 15px !important; height: 44px; padding: 0 26px !important; border-radius: 999px !important;
 }
-html body #tab-thresholds .thresh-grid:not(#_) { gap: 14px !important }
-html body #tab-thresholds .thresh-row:not(#_) { padding: 16px 18px !important; border-radius: 12px !important }
-html body #tab-thresholds .thresh-lbl:not(#_):not(#_) { font-size: 16px !important; font-weight: 600 !important; color: var(--text) !important }
-html body #tab-thresholds .thresh-input:not(#_):not(#_) {
-  width: 100px !important; font-size: 16px !important; font-weight: 600 !important;
-  font-family: "Segoe UI", "Segoe UI Variable", system-ui, Arial, sans-serif !important;
-}
-html body #tab-thresholds .thresh-unit:not(#_):not(#_) { font-size: 14px !important; color: var(--text2) !important; width: 26px !important }
 
 /* Users list: column names on the cyan band, rows bigger */
 html body #tab-users .users-head:not(#_):not(#_):not(#_):not(#_):not(#_) {
@@ -619,50 +608,6 @@ html body #tab-users button.btn-primary:disabled, html body #tab-users .um-btn:d
 .um-dlg-btn:focus-visible { outline: 2px solid var(--cyan, #00e5ff); outline-offset: 2px }
 @keyframes umDlgFade { from { opacity: 0 } }
 @keyframes umDlgUp { from { opacity: 0; transform: translateY(8px) scale(.98) } }
-
-/* ── Alerts page (Data team): pages and cards with no data ── */
-.tab-pane.al-offscreen { display: block !important; position: fixed !important; left: -30000px !important; top: 0 !important;
-  width: 1300px !important; height: 900px !important; visibility: hidden !important; pointer-events: none !important }
-#tab-alerts .al-head { margin-bottom: 16px }
-#tab-alerts .al-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px }
-#tab-alerts .al-sub { margin-top: 6px; font-size: 14px; color: var(--text2) }
-#tab-alerts .al-sub b { color: var(--text) }
-#tab-alerts .um-btn:not(#_) { height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--border2);
-  background: transparent; color: var(--text); font: 600 14px "Segoe UI", system-ui, sans-serif; cursor: pointer }
-#tab-alerts .um-btn:disabled { opacity: .6; cursor: progress }
-#tab-alerts .al-summary { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px }
-#tab-alerts .al-summary:empty { display: none }
-#tab-alerts .al-pill { padding: 5px 12px; border-radius: 999px; font: 600 13px "Segoe UI", system-ui, sans-serif;
-  border: 1px solid var(--border2); color: var(--text2) }
-#tab-alerts .al-pill.bad { color: var(--coral); border-color: rgba(255, 77, 109, .45); background: rgba(255, 77, 109, .08) }
-#tab-alerts .al-pill.ok { color: var(--lime); border-color: rgba(0, 196, 122, .4); background: rgba(0, 196, 122, .07) }
-#tab-alerts .al-pill.warn { color: var(--amber); border-color: rgba(255, 184, 0, .45); background: rgba(255, 184, 0, .07) }
-#tab-alerts .al-page { margin-bottom: 18px }
-#tab-alerts .al-page-hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px }
-#tab-alerts .al-page-name { font: 700 17px "Segoe UI", system-ui, sans-serif; color: var(--text) }
-#tab-alerts .al-where { margin-left: 10px; font-size: 12.5px; color: var(--text3) }
-#tab-alerts .al-page-right { display: flex; align-items: center; gap: 12px }
-#tab-alerts .al-count { font: 600 13px "Segoe UI", system-ui, sans-serif; color: var(--coral) }
-#tab-alerts .um-link:not(#_) { background: none; border: 0; padding: 0; cursor: pointer; color: var(--cyan); font: 600 13.5px "Segoe UI", system-ui, sans-serif }
-#tab-alerts .al-rows { display: flex; flex-direction: column }
-#tab-alerts .al-row { display: grid; grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px 18px; align-items: start;
-  padding: 12px 8px; border-top: 1px solid var(--border) }
-#tab-alerts .al-kind { justify-self: start; padding: 2px 9px; border-radius: 6px; font: 700 11.5px "Segoe UI", system-ui, sans-serif;
-  letter-spacing: .04em; text-transform: uppercase }
-#tab-alerts .al-kind.kpi { color: var(--cyan); background: rgba(0, 229, 255, .1) }
-#tab-alerts .al-kind.chart { color: #b79bff; background: rgba(167, 139, 250, .12) }
-#tab-alerts .al-kind.card { color: var(--amber); background: rgba(255, 184, 0, .1) }
-#tab-alerts .al-kind.warn { color: var(--amber); background: rgba(255, 184, 0, .1); grid-column: span 1 }
-#tab-alerts .al-name { font: 600 14.5px "Segoe UI", system-ui, sans-serif; color: var(--text) }
-#tab-alerts .al-reason { font-size: 13.5px; color: var(--text2); line-height: 1.45; overflow-wrap: anywhere }
-#tab-alerts .al-kind.warn + .al-reason { grid-column: 2 / -1 }
-@media(max-width:680px){
-  #tab-alerts .al-row { grid-template-columns: 104px minmax(0, 1fr); column-gap: 12px }
-  #tab-alerts .al-reason { grid-column: 2 }
-}
-#tab-alerts .al-clean { display: flex; flex-wrap: wrap; gap: 8px }
-#tab-alerts .al-chip { padding: 5px 12px; border-radius: 999px; font: 600 13px "Segoe UI", system-ui, sans-serif;
-  color: var(--lime); background: rgba(0, 196, 122, .07); border: 1px solid rgba(0, 196, 122, .3) }
 
 /* teams */
 html body #tab-users .um-teambar { display: grid; grid-template-columns: 260px minmax(0, 520px); gap: 18px; align-items: end }

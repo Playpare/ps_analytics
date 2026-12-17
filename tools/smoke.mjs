@@ -58,7 +58,7 @@ const GAME_HANDLERS = [
   'addFeedback', 'addUser', 'applyDateFilter', 'changeRole', 'doLogin',
   'doLogout', 'goTab', 'goToTab', 'hardReset', 'jumpToLatest', 'loadUsers',
   'mxSetGrain', 'mxToggleSheetColours', 'onDateInput', 'onGameChange',
-  'onPresetChange', 'onProgRangeChange', 'removeUser', 'saveThresh',
+  'onPresetChange', 'onProgRangeChange', 'removeUser',
   'syncNow', 'toggleSidebar',
 ];
 

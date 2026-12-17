@@ -51,6 +51,7 @@ export default defineConfig(({ mode }) => {
           shell: at('index.html'),
           ua: at('reports/ua/index.html'),
           uanetwork: at('reports/ua-network/index.html'),
+          iap: at('reports/iap/index.html'),
           weekly: at('reports/weekly/index.html'),
           tilldate: at('reports/till-date/index.html'),
           aso: at('reports/aso/index.html'),

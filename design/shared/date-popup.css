@@ -85,3 +85,6 @@ html body .filterbar .fgroup:has(> select[id*=heme]) .dd.dd-plain .dd-btn:not(#_
    swaps its range select for a scope chip), its popup hides with it */
 html body .dd:has(+ select[style*="display: none"]),
 html body .dd:has(+ select[style*="display:none"]) { display: none !important }
+
+/* heading over a group of options (<optgroup>) */
+.dd-grp { padding: 10px 12px 4px; font-size: 11px; font-weight: 600; opacity: .6 }

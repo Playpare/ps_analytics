@@ -20,6 +20,7 @@ design/
     report-type.css      font sizes, control shapes, chart heights
     motion.css           hover / press feedback, transitions, reduced motion
     report-pro.css       the Overview look on every report (cards, KPI tiles)
+    page-fit.css         every report fills the window, at any size or zoom
     report-pro.js        adds that look: KPI icons, card wave graphs, one-line header
     chart-pro.js         draws every report chart the way Overview draws its charts
     chart-type.js        one chart font and text scale

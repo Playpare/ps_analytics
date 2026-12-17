@@ -84,7 +84,7 @@
     </button>
     <div class="topbar-heading">
       <div class="topbar-title" id="topTitle">Overview</div>
-      <button type="button" id="overviewDataStatus" class="overview-data-status" onclick="goTab('alerts')" hidden>
+      <button type="button" id="overviewDataStatus" class="overview-data-status" onclick="goTab('datahealth')" hidden>
         <span class="overview-data-icon" aria-hidden="true">&#9888;&#65038;</span>
         <span id="overviewDataStatusLabel"></span>
       </button>
@@ -524,14 +524,8 @@
 
     <!-- ── THRESHOLDS ── -->
     <div class="tab-pane" id="tab-thresholds">
-      <div class="card" style="max-width:680px">
-        <div class="card-hd"><span class="card-title">Alert thresholds <span class="card-sub">drive the alert strip</span></span></div>
-        <div class="thresh-grid" id="threshGrid"></div>
-        <div style="margin-top:18px"><button class="btn-primary" onclick="saveThresh()">Save thresholds</button></div>
-      </div>
-      <div class="notice" style="margin-top:16px;max-width:680px">
-        🎮 Games &amp; Google Sheet IDs Apps Script (<span style="color:var(--cyan)">Code.gs</span>) mein manage hongay — Phase 2 mein backend deploy karengay.
-      </div>
+      <!-- drawn by game-analytics/kpi-thresholds.js -->
+      <div id="kmRoot"></div>
     </div>
 
     <!-- ── USER MANAGEMENT ── -->
@@ -610,20 +604,9 @@
       </div>
     </div>
 
-    <!-- ── ALERTS ── Data team only: every page and report, and the KPI cards
-         and charts on it that have no data points. Filled by renderAlerts(). -->
-    <div class="tab-pane" id="tab-alerts">
-      <div class="card al-head">
-        <div class="al-head-row">
-          <div>
-            <div class="card-title">Missing data</div>
-            <div class="al-sub" id="alSub">Pages and reports are checked when this page opens.</div>
-          </div>
-          <button type="button" class="um-btn" id="alScanBtn" onclick="alertsScan(true)">Check again</button>
-        </div>
-        <div class="al-summary" id="alSummary"></div>
-      </div>
-      <div id="alList"></div>
+    <!-- ── DATA HEALTH ── drawn by game-analytics/data-health.js -->
+    <div class="tab-pane" id="tab-datahealth">
+      <div id="dhRoot"></div>
     </div>
 
   </div>
