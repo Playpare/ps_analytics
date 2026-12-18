@@ -34,6 +34,7 @@ import '../design/shared/ps-loader.css';
 
 import '../src/shared/chart.js';
 import '../design/shared/chart-type.js';
+import '../design/shared/chart-motion.js';
 /* brighter axis numbers on Overview / Growth / Retention */
 import '../design/hub/axis.js';
 /* Range + game dropdowns in the topbar use the UA-style rounded popup */

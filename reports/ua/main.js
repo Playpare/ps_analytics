@@ -15,6 +15,7 @@ import '../../design/shared/report-type.css';
 
 import '../../src/shared/chart.js';
 import '../../design/shared/chart-type.js';
+import '../../design/shared/chart-motion.js';
 import '../../src/shared/donut.js';
 import '../../src/shared/date-popup.js';
 import '../../src/shared/snapshot.js';

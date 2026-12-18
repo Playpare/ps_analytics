@@ -15,26 +15,60 @@ html, body { transition: background-color .18s linear, color .18s linear }
   transition: background-color .18s linear, border-color .18s linear
 }
 
+/* THE MOTION ONLY. Every colour below is the one that was already here -
+   the teal border, the brightness lift, the shadow - and none of them moved.
+   What changed is how the button gets there.
+ *
+ * It used to rise 3px AND scale to 1.035 at once. Two transforms on one hover
+ * is what made the dashboard feel jumpy rather than responsive: a 1.035 scale
+ * on a 90px button moves its edges about 1.5px outward while the whole thing
+ * also climbs, so the text re-renders at a fractional size and the edges land
+ * off the pixel grid. The lift alone says the same thing - this is the one
+ * under the pointer - and says it cleanly.
+ *
+ * The curve is the chart's curve, deliberately: one dashboard, one way of
+ * coming to rest. .16s rather than .2s because a hover answers a pointer that
+ * has already arrived. */
 button {
-  transition: transform .2s cubic-bezier(.2, .8, .2, 1), filter .18s ease,
-              border-color .18s ease, box-shadow .18s ease,
-              background-color .18s ease, color .18s ease
+  transition: transform .16s cubic-bezier(.22, 1, .36, 1), filter .16s ease,
+              border-color .16s ease, box-shadow .16s ease,
+              background-color .16s ease, color .16s ease
 }
 
 button:not(:disabled):hover {
-  transform: translateY(-3px) scale(1.035);
+  transform: translateY(-2px);
   filter: brightness(1.12);
   border-color: #00e5c3 !important;
   box-shadow: inset 0 0 0 1px rgba(0, 229, 195, .82), 0 7px 16px rgba(0, 160, 138, .2)
 }
 
-button:not(:disabled):active { transform: translateY(1px) scale(.94); transition-duration: .07s }
+/* The press reads as the button taking the weight. It has to be quicker than
+   the hover - a press that eases is a press that has not registered yet - and
+   it does not scale either: .94 shrank the label enough to be read as a
+   glitch on the small buttons in the range bar. */
+button:not(:disabled):active {
+  transform: translateY(1px);
+  transition-duration: .06s
+}
+
+/* Keyboard focus is motion too, and it was missing: nothing marked the
+   focused control, so tabbing through the dashboard was invisible. The same
+   teal already used for hover, as a ring rather than a lift, because focus
+   says WHERE YOU ARE and should not imply a hover that is not happening.
+   :focus-visible, so a mouse click does not leave a ring behind. */
+button:focus-visible, a:focus-visible, input:focus-visible,
+select:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid rgba(0, 229, 195, .85);
+  outline-offset: 2px
+}
 
 @media (prefers-reduced-motion: reduce) {
   html, body, .top, .sh, #tabnav, .topbar, .hub-nav, .card, .slide, .kpi, button {
     transition: none !important
   }
   button:hover, button:active { transform: none !important }
+  /* The focus ring STAYS. Reduced motion asks for less movement, not for
+     losing track of which control is focused. */
 }
 
 /* ---- scrollbars -----------------------------------------------------------
