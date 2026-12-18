@@ -145,6 +145,13 @@ const SECTION_META = {
                   report:'ua',             api:'ua' },
   uanetwork:    { group:'Reports', label:'Networks',       order:215, scope:'ua',
                   report:'ua-network',     api:'game' },
+  /* Sits after Networks on purpose, and will take its place: the Acquisition
+     tab answers the same question over the same Adjust numbers, beside the
+     cohorts and the ROAS Networks could not show. Both are listed while the
+     IAP endpoint is being deployed, so neither page is missing in the
+     meantime. */
+  iap:          { group:'Reports', label:'IAP',            order:217, scope:'ua',
+                  report:'iap',            api:'iap' },
   monetization: { group:'Reports', label:'Monetization',   order:220, scope:'ua',
                   report:'weekly',         api:'weekly' },
   tilldate:     { group:'Reports',   label:'Life Time',      order:230, scope:'all',
@@ -275,7 +282,7 @@ const DEFAULT_ENABLED_SECTIONS = [
  * of the dashboard. Appending them, the way ADMIN_ONLY_SECTIONS already was,
  * is what makes that true in the code and not only in a comment.
  */
-const REPORT_SECTIONS = ['exec', 'negative', 'uareport', 'uanetwork',
+const REPORT_SECTIONS = ['exec', 'negative', 'uareport', 'uanetwork', 'iap',
                          'monetization', 'tilldate', 'aso', 'creative'];
 // Users section is always available but only shown to admins (filtered in getEnabledSections)
 const ADMIN_ONLY_SECTIONS = ['users'];
