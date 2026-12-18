@@ -89,6 +89,37 @@ export function mirrorToSession(rec) {
 }
 
 /** Ends the session everywhere, including keys older builds left behind. */
+/**
+ * The last username that signed in, so the box can be filled in next time.
+ *
+ * SEPARATE FROM THE SESSION, AND DELIBERATELY NOT CLEARED BY clearSession().
+ * Signing out ends the session; it does not make the person a stranger. The
+ * point of keeping it is that coming back is password + Enter, and a name
+ * wiped on sign-out would defeat exactly the case it is for.
+ *
+ * ONLY THE NAME. Never the password, and never the token - those are what
+ * clearSession removes, and a "convenience" copy of either would be a way
+ * back in that signing out did not close.
+ */
+const LAST_USER_KEY = 'mss3d_last_user';
+
+/** Remembers who signed in. Call it only after the server said yes. */
+export function rememberUser(username) {
+  const name = String(username || '').trim();
+  if (!name) return;
+  try { localStorage.setItem(LAST_USER_KEY, name); } catch (e) { /* blocked */ }
+}
+
+/** The name to put in the username box, or '' when there is none. */
+export function lastUser() {
+  try { return localStorage.getItem(LAST_USER_KEY) || ''; } catch (e) { return ''; }
+}
+
+/** Forgets the name. Not called by clearSession - see above. */
+export function forgetUser() {
+  try { localStorage.removeItem(LAST_USER_KEY); } catch (e) {}
+}
+
 export function clearSession() {
   try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
   try { sessionStorage.removeItem(AUTH_TOKEN_KEY); } catch (e) {}

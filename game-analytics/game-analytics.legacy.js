@@ -1,6 +1,7 @@
 /* eslint-disable */
 import { API_URLS, GAME_API_KEY, BUILD_ID, assertConfigured } from '../src/shared/config.js';
-import { getToken, clearSession, login as sessionLogin } from '../src/shared/session.js';
+import { getToken, clearSession, lastUser, login as sessionLogin, rememberUser }
+  from '../src/shared/session.js';
 import { kpiAccent } from '../design/shared/kpi-colors.js';
 import { renderKpiThresholds } from './kpi-thresholds.js';
 import { renderDataHealth, loadDataHealth, hasProblem } from './data-health.js';
@@ -6138,6 +6139,9 @@ async function doLogin(){
 
   try {
     const res = await sessionLogin(API_URLS.auth, user, pass);
+    /* After the server said yes, never before. Remembering a name that was
+       refused would fill the box with a name that does not work. */
+    rememberUser(res.username || user);
     // Provisional: the real name and role arrive with the first payload.
     CU = { username: res.username, name: res.username, role: 'viewer' };
     loginSuccess();
@@ -6184,8 +6188,14 @@ function doLogout(){
   CU = null;
   g('loginScreen').style.display = 'flex';
   g('appShell').style.display = 'none';
-  g('lUser').value = ''; g('lPass').value = '';
+  /* The password goes; the name stays. Signing out ends the session, it does
+     not make the person a stranger - and the caret goes to the box they now
+     have to fill. */
+  g('lUser').value = lastUser();
+  g('lPass').value = '';
   g('loginErr').style.display = 'none';
+  const back = g('lUser').value ? g('lPass') : g('lUser');
+  if(back) try { back.focus(); } catch(err){ /* not focusable */ }
 }
 
 document.addEventListener('DOMContentLoaded', function(){
@@ -6202,12 +6212,19 @@ document.addEventListener('DOMContentLoaded', function(){
   g('loginScreen').style.display = 'flex';
   g('appShell').style.display = 'none';
   hideBootOverlay();
-  /* The caret starts in the username box, so the whole sign-in is typing:
-     name, Tab, password, Enter. Not an autofocus attribute in the markup -
-     the login screen is hidden when a session is restored, and focusing a
-     hidden field scrolls some browsers to it. */
-  const u = g('lUser');
-  if(u) try { u.focus(); } catch(err){ /* not focusable yet */ }
+  /* The name of whoever signed in last, so coming back is password + Enter.
+     The caret then starts in the PASSWORD box rather than the username one -
+     the first empty field is the one to type in. With no remembered name it
+     starts where it always did.
+
+     Not an autofocus attribute in the markup: the login screen is hidden when
+     a session is restored, and focusing a hidden field scrolls some browsers
+     to it. */
+  const u = g('lUser'), pw = g('lPass');
+  const known = lastUser();
+  if(u && known && !u.value) u.value = known;
+  const first = (u && !u.value) ? u : pw;
+  if(first) try { first.focus(); } catch(err){ /* not focusable yet */ }
 });
 
 

@@ -91,24 +91,41 @@ const browser = await chromium.launch();
  * Opens the sign-in screen with the auth call stubbed.
  * Returns the page plus the list of sign-in attempts it made.
  */
-async function signInScreen() {
+async function signInScreen({ accept = false, remembered = '' } = {}) {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
+  if (remembered) {
+    /* Before any script of the page runs, so the bootstrap reads it. */
+    await page.addInitScript((name) => {
+      try { localStorage.setItem('mss3d_last_user', name); } catch (e) {}
+    }, remembered);
+  }
   const tries = [];
   const loads = [];
 
   page.on('framenavigated', (f) => { if (f === page.mainFrame()) loads.push(f.url()); });
 
-  /* The auth deployment, stubbed. Answering "no" keeps the page on the
-     sign-in screen, which is where every assertion below looks. */
+  /* The auth deployment, stubbed. It refuses by default, which keeps the page
+     on the sign-in screen where most assertions look; pass accept:true to let
+     one through, for the checks about what is remembered afterwards. */
   await page.route('**/macros/s/**', async (route) => {
-    tries.push(route.request().postData() || '');
+    const body = route.request().postData() || '';
+    tries.push(body);
+    let action = '';
+    try { action = JSON.parse(body).action || ''; } catch (e) { /* not json */ }
+    if (accept && action === 'login') {
+      await route.fulfill({ status: 200, contentType: 'application/json',
+        body: JSON.stringify({ ok: true, token: 'test-token',
+          username: 'someone@gamedistrict.co',
+          expiresAt: Date.now() + 8 * 3600 * 1000 }) });
+      return;
+    }
     await route.fulfill({ status: 200, contentType: 'application/json',
       body: JSON.stringify({ ok: false, error: 'Invalid username or password' }) });
   });
 
   await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: 'networkidle' });
-  return { page, tries, loads, close: () => ctx.close() };
+  return { page, tries, loads, ctx, close: () => ctx.close() };
 }
 
 /* ---- 1. the markup is a form, wired the one safe way ------------------- */
@@ -211,6 +228,61 @@ for (const field of ['#lUser', '#lPass']) {
   is('the password box is cleared and focused for another go',
     await page.evaluate(() => [document.getElementById('lPass').value,
       document.activeElement && document.activeElement.id]), ['', 'lPass']);
+  await close();
+}
+
+/* ---- 8. the name is remembered, the password never is ------------------ */
+{
+  /* Sign in for real against the accepting stub, then read what was kept. */
+  const first = await signInScreen({ accept: true });
+  await first.page.fill('#lUser', 'someone@gamedistrict.co');
+  await first.page.fill('#lPass', 'a-password');
+  await first.page.keyboard.press('Enter');
+  await first.page.waitForFunction(
+    () => { const s = document.getElementById('loginScreen');
+      return s && s.style.display === 'none'; }, { timeout: 8000 });
+
+  const kept = await first.page.evaluate(() => Object.fromEntries(
+    Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
+  is('the username is kept', kept.mss3d_last_user, 'someone@gamedistrict.co');
+  is('the password is NOT in storage, under any key',
+    Object.values(kept).some((v) => String(v).includes('a-password')), false);
+
+  await first.close();
+
+  /* Coming back AFTER the session has ended, which is the case the name is
+     for. Only the remembered name is put back - not the token - so the page
+     shows the sign-in screen and has to fill the box from storage. A full
+     storageState round-trip would carry the session too and open the app. */
+  const back = await signInScreen({ remembered: 'someone@gamedistrict.co' });
+  is('the username box comes back filled in',
+    await back.page.inputValue('#lUser'), 'someone@gamedistrict.co');
+  is('the password box does not', await back.page.inputValue('#lPass'), '');
+  is('and the caret starts in the password box - the first empty field',
+    await back.page.evaluate(() => document.activeElement && document.activeElement.id), 'lPass');
+
+  /* Password + Enter, with nothing typed into the username box. */
+  await back.page.fill('#lPass', 'a-password');
+  await back.page.keyboard.press('Enter');
+  await back.page.waitForTimeout(600);
+  is('password and Enter alone sign in, carrying the remembered name',
+    (() => { try { const b = JSON.parse(back.tries[0]);
+      return [b.username, b.password]; } catch (e) { return back.tries[0]; } })(),
+    ['someone@gamedistrict.co', 'a-password']);
+  await back.close();
+}
+
+/* ---- 9. a refused name is not remembered ------------------------------- */
+{
+  const { page, close } = await signInScreen();
+  await page.fill('#lUser', 'typo@gamedistrict.co');
+  await page.fill('#lPass', 'nope');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(
+    () => { const e = document.getElementById('loginErr'); return e && e.textContent.trim(); },
+    { timeout: 5000 });
+  is('a name the server refused is not kept - it would fill the box with one that does not work',
+    await page.evaluate(() => localStorage.getItem('mss3d_last_user')), null);
   await close();
 }
 
