@@ -34,9 +34,18 @@
          shows one. "your username" sent people to type a bare name that is not
          on the list, and Auth.gs answers an unknown name and a wrong password
          identically - deliberately - so nothing on screen said which it was. -->
-    <div class="lf"><label>Username</label><input id="lUser" type="text" placeholder="you@gamedistrict.co" autocomplete="username" autocapitalize="off" spellcheck="false"/></div>
-    <div class="lf"><label>Password</label><input id="lPass" type="password" placeholder="Enter password" autocomplete="current-password"/></div>
-    <button class="loginBtn" onclick="doLogin()">Sign In</button>
+    <!-- A real <form>, so Enter submits from either field the way it does on
+         every other sign-in screen, and so password managers offer to fill
+         and save - autocomplete="username"/"current-password" is advice most
+         of them only take inside a form. The button is type="submit" and has
+         no onclick: a bare <button> in a form already submits, so an onclick
+         beside it would sign in twice on one click.
+         .loginForm is display:contents, so the card's layout is unchanged. -->
+    <form class="loginForm" id="loginForm">
+    <div class="lf"><label for="lUser">Username</label><input id="lUser" type="text" placeholder="you@gamedistrict.co" autocomplete="username" autocapitalize="off" spellcheck="false"/></div>
+    <div class="lf"><label for="lPass">Password</label><input id="lPass" type="password" placeholder="Enter password" autocomplete="current-password"/></div>
+    <button class="loginBtn" type="submit">Sign In</button>
+    </form>
     <div class="loginErr" id="loginErr"></div>
     <div class="loginNote">Restricted access — authorized users only</div>
   </div>
