@@ -50,7 +50,6 @@ export default defineConfig(({ mode }) => {
           // two front doors to the same system.
           shell: at('index.html'),
           ua: at('reports/ua/index.html'),
-          uanetwork: at('reports/ua-network/index.html'),
           iap: at('reports/iap/index.html'),
           weekly: at('reports/weekly/index.html'),
           tilldate: at('reports/till-date/index.html'),
