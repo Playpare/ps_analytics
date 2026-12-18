@@ -70,9 +70,26 @@ for (const name of REPORTS) {
   await page.waitForTimeout(350);
 
   measured[name] = await page.evaluate(() => {
+    /* Measure what the reader sees, not what the rule says. A zoomed wrapper
+       does not change a descendant's computed font-size, so a page that zooms
+       by 1.15 reports 15% small on every size it sets in px - and Monetization
+       goes the other way too, writing calc(22px / var(--mon-zoom)) so its
+       headings land on the shared 22 once zoomed. Multiplying the zoom chain
+       back in is the only way those two pages are comparable at all. The zoom
+       itself is still checked separately below. */
+    const zoomChain = (el) => {
+      let f = 1;
+      for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+        const z = parseFloat(getComputedStyle(n).zoom);
+        if (z && z !== 1) f *= z;
+      }
+      return f;
+    };
     const size = (sel) => {
       const el = document.querySelector(sel);
-      return el ? Math.round(parseFloat(getComputedStyle(el).fontSize) * 100) / 100 : null;
+      if (!el) return null;
+      const px = parseFloat(getComputedStyle(el).fontSize) * zoomChain(el);
+      return Math.round(px * 100) / 100;
     };
     const first = (...sels) => {
       for (const s of sels) { const v = size(s); if (v != null) return v; }
@@ -146,9 +163,15 @@ const EXCEPTIONS = {
   },
   weekly: {
     zoom: true,
+    props: ['kpiLabel', 'kpiValue', 'th', 'td'],
     why: 'Monetization sets --mon-zoom on its slide body on purpose, so the '
        + 'slides read at presentation size. Its own design.css says so. '
-       + 'Removing it would shrink a report somebody deliberately enlarged.'
+       + 'Removing it would shrink a report somebody deliberately enlarged. '
+       + 'Its KPIs and tables therefore render 15% larger than everyone '
+       + 'else\'s, which is the enlargement itself and not drift. Its '
+       + 'headings are NOT excepted: report-pro.css divides them by the same '
+       + 'zoom so they land on the shared heading size, and if that '
+       + 'compensation ever breaks this test should say so.'
   }
 };
 
