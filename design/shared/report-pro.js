@@ -19,6 +19,7 @@ import './report-pro.css';
 import './page-fit.css';     // every report fills the window, at any size
 import Chart from '../../src/shared/chart.js';
 import './chart-type.js';   // one chart typeface on every report (Life Time and Negative Spend lacked it)
+import './chart-motion.js';   // one duration and one curve for every chart (see the file)
 import './chart-pro.js';    // every chart drawn the way the hub's Overview draws them
 import { iconFor } from './pro-icons.js';
 import { kpiAccent } from './kpi-colors.js';

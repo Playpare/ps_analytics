@@ -18,6 +18,7 @@ import '../../design/shared/report-type.css';
 
 import '../../src/shared/chart.js';
 import '../../design/shared/chart-type.js';
+import '../../design/shared/chart-motion.js';
 
 import { GAME_IDS, windows, fetchWindow } from './api.js';
 import { renderPage, showError } from './render.js';

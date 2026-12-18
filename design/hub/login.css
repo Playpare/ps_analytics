@@ -79,10 +79,18 @@
   background: linear-gradient(135deg, #00e5c3 0%, #4d9fff 100%); color: #001014;
   font: 600 15px "Segoe UI", "Segoe UI Variable", system-ui, sans-serif; letter-spacing: 0;
   box-shadow: 0 6px 22px rgba(0, 229, 195, .22);
-  transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  /* The same .16s and the same curve as every other button on the dashboard
+     (design/shared/motion.css). This rule was a seventh answer to one
+     question - .15s ease, a 1px lift, a .99 press - and it won on
+     specificity, so the first button anyone sees moved differently from the
+     rest. The colours here are untouched. */
+  transition: transform .16s cubic-bezier(.22, 1, .36, 1), box-shadow .16s ease,
+              filter .16s ease;
 }
-.loginBtn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); box-shadow: 0 10px 30px rgba(0, 229, 195, .32) }
-.loginBtn:active:not(:disabled) { transform: translateY(1px) scale(.99) }
+.loginBtn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 10px 30px rgba(0, 229, 195, .32) }
+/* No scale on the press. On a full-width button .99 is nearly 4px of width
+   lost and regained in 60ms, which reads as the label flickering. */
+.loginBtn:active:not(:disabled) { transform: translateY(1px) }
 .loginBtn:focus-visible { outline: 2px solid #4d9fff; outline-offset: 2px }
 .loginBtn:disabled { opacity: .6; cursor: wait }
 
