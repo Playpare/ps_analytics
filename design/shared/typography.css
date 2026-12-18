@@ -32,6 +32,6 @@ body {
   letter-spacing: .16em !important; text-transform: uppercase; color: var(--mut) !important;
 }
 .h1 { font-size: 34px !important; font-weight: 700 !important; letter-spacing: -.01em; line-height: 1.15 }
-.card h2, .card-title { font-size: 20px !important; font-weight: 700 !important; line-height: 1.35; letter-spacing: -.01em }
+.card h2, .card-title { font-size: 22px !important; font-weight: 700 !important; line-height: 1.35; letter-spacing: -.01em }
 .card-sub { font-size: 15px !important; font-weight: 500 !important; color: var(--mut) !important }
 .sf { font-size: 13px; font-weight: 500 }

@@ -63,7 +63,7 @@ html body .h1 { font-size: 34px !important; font-weight: 700 !important; letter-
 html body .subhead h2, html body .h2s { font-size: 24px !important; font-weight: 700 !important; letter-spacing: -.01em !important }
 html body .subhead p, html body .note { font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important }
 html body .card h2, html body .card-title, html body .card-head h2 {
-  font-size: 20px !important; font-weight: 700 !important; letter-spacing: -.01em !important; line-height: 1.35;
+  font-size: 22px !important; font-weight: 700 !important; letter-spacing: -.01em !important; line-height: 1.35;
 }
 html body .card-sub { font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important }
 
