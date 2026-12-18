@@ -46,6 +46,12 @@
 }
 
 /* fields: the dashboard's filter-label style above a rounded input */
+/* The form wraps the fields and the button but must not become a box of its
+   own: the card lays its children out directly, and a block here would add a
+   second one around them. display:contents takes the form out of layout and
+   leaves its children exactly where they were. */
+.loginForm { display: contents }
+
 .lf { margin-bottom: 16px }
 .lf label {
   display: block; margin-bottom: 8px;

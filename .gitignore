@@ -15,3 +15,4 @@ Thumbs.db
 
 # screenshots written by tools/test-till-date-page.mjs
 tmp/
+dist-login-test/

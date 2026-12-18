@@ -6189,10 +6189,25 @@ function doLogout(){
 }
 
 document.addEventListener('DOMContentLoaded', function(){
+  /* Wired here rather than with an onclick in the markup, because the form
+     has to be able to CANCEL the navigation: a submit that is not prevented
+     reloads the page with the username and password in the query string. */
+  const form = g('loginForm');
+  if(form) form.addEventListener('submit', function(e){
+    e.preventDefault();
+    doLogin();
+  });
+
   if(checkSession()) return;
   g('loginScreen').style.display = 'flex';
   g('appShell').style.display = 'none';
   hideBootOverlay();
+  /* The caret starts in the username box, so the whole sign-in is typing:
+     name, Tab, password, Enter. Not an autofocus attribute in the markup -
+     the login screen is hidden when a session is restored, and focusing a
+     hidden field scrolls some browsers to it. */
+  const u = g('lUser');
+  if(u) try { u.focus(); } catch(err){ /* not focusable yet */ }
 });
 
 
