@@ -29,15 +29,22 @@ import '../design/hub/kpi-alerts.css';
 import '../design/hub/pro-theme.js';
 /* the sign-in screen */
 import '../design/hub/login.css';
+/* one spacing and type scale for the dashboard's own pages; after every other
+   hub stylesheet, so it has the last word */
+import '../design/hub/polish.css';
 /* one loading screen for every page: the Pulse logo + a Loading bar */
 import '../design/shared/ps-loader.css';
 
 import '../src/shared/chart.js';
 import '../design/shared/chart-type.js';
 import '../design/shared/chart-motion.js';
-/* brighter axis numbers on Overview / Growth / Retention */
+/* one look for the graphs on the dashboard's own pages: axes, legends, bars, lines */
 import '../design/hub/axis.js';
+import '../design/shared/spark-tip.js';   // the pop-up over a KPI card's small graph
 /* Range + game dropdowns in the topbar use the UA-style rounded popup */
 import '../src/shared/date-popup.js';
 
 import './game-analytics.legacy.js';
+
+/* the chat box in the corner. Off unless the dashboard was opened once with ?chat=on */
+import '../chat/pulse-chat.js';

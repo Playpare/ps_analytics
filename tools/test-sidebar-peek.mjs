@@ -35,9 +35,9 @@ const page = `<!DOCTYPE html><html data-theme="dark" class="pro-theme"><head><me
       <button class="sb-collapse" type="button"><svg width="14" height="14"></svg></button>
     </div>
     <div class="sb-nav" id="sbNav">
-      <div class="sb-section">Dashboard</div>
+      <div class="sb-group"><div class="sb-section">Overview</div>
       <div class="nav-item active"><svg width="14" height="14"></svg><span class="nav-lbl">Overview</span></div>
-      <div class="nav-item"><svg width="14" height="14"></svg><span class="nav-lbl">Executive</span></div>
+      <div class="nav-item"><svg width="14" height="14"></svg><span class="nav-lbl">Executive</span></div></div>
     </div>
     <div class="sb-footer">
       <div class="sb-user"><div class="sb-av">M</div>

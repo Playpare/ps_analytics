@@ -7,9 +7,9 @@
  */
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
-import { SPOT, spotFor } from '../game-analytics/kpi-alerts.js';
+import { SPOT, alertDate, spotFor } from '../game-analytics/kpi-alerts.js';
 
-const BACK = new URL('../../ps-analytics-backend/projects/game-dashboard/', import.meta.url);
+const BACK = new URL('../../backend/projects/game-dashboard/thresholds/', import.meta.url);
 if (!existsSync(new URL('KpiSources.js', BACK))) { console.log('  KPI alerts: skipped, the backend repo is not next to this one'); process.exit(0); }
 const ctx = vm.createContext({ console });
 vm.runInContext(readFileSync(new URL('KpiSources.js', BACK), 'utf8'), ctx);
@@ -44,6 +44,7 @@ for (const [group, kpis] of Object.entries(ctx.KM_PAGES)) {
     }
   }
 }
+for (const [iso, said] of [['2026-12-14', '14th Dec 2026'], ['2026-12-01', '1st Dec 2026'], ['2026-11-22', '22nd Nov 2026'], ['2026-03-03', '3rd Mar 2026'], ['2026-12-11', '11th Dec 2026'], ['', '']]) ok(`date ${iso}`, alertDate(iso) === said);
 Object.keys(SPOT).forEach((id) => ok(`${id} is still a KPI`, known.has(id)));
 console.log(`  KPI alerts: ${n - bad} of ${n} passed`);
 process.exit(bad ? 1 : 0);

@@ -151,7 +151,7 @@ html.report-pro[data-theme="dark"] body :is(.kpi, .kpi-card, .act).pro-spark-on:
 }
 html.report-pro body .pro-spark { display: none }
 html.report-pro[data-theme="dark"] body .pro-spark {
-  display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 58px; pointer-events: none;
+  display: block; position: absolute; left: 0; right: 0; bottom: 0; height: calc(58px / var(--mon-zoom, 1)); pointer-events: none;
   border-radius: 0 0 18px 18px; overflow: hidden;
 }
 html.report-pro body .pro-spark svg { display: block; width: 100%; height: 100% }
@@ -201,10 +201,10 @@ html.report-pro[data-theme="dark"] body .pro-top .status:not(#_):not(#_) {
 
 /* Monetization's change line: "<span class=up|down>+4.6% WoW</span> vs ...":
    the hub's arrow added, only that part coloured, the rest quiet grey */
-html.report-pro[data-theme="dark"] body .kpi > .d > span.up:not(#_):not(#_) { color: #00c47a !important; font-weight: 700 }
-html.report-pro[data-theme="dark"] body .kpi > .d > span.down:not(#_):not(#_) { color: #ff4d6d !important; font-weight: 700 }
-html.report-pro[data-theme="dark"] body .kpi > .d > span.up::before { content: '▲ ' }
-html.report-pro[data-theme="dark"] body .kpi > .d > span.down::before { content: '▼ ' }
+html.report-pro[data-theme="dark"] body .kpi > .d > span.up:not(.tr):not(#_):not(#_) { color: #00c47a !important; font-weight: 700; white-space: nowrap }
+html.report-pro[data-theme="dark"] body .kpi > .d > span.down:not(.tr):not(#_):not(#_) { color: #ff4d6d !important; font-weight: 700; white-space: nowrap }
+html.report-pro[data-theme="dark"] body .kpi > .d > span.up:not(.tr)::before { content: '▲\00a0' }
+html.report-pro[data-theme="dark"] body .kpi > .d > span.down:not(.tr)::before { content: '▼\00a0' }
 html.report-pro[data-theme="dark"] body .kpi > .d > span:not(.up):not(.down):not(#_):not(#_) {
   color: #8b93a7 !important; font-family: "Segoe UI", system-ui, sans-serif !important;
 }
@@ -241,16 +241,10 @@ html.report-pro body .top :is(#refreshBtn, #connectBtn):not(#_):not(#_) {
   font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important;
 }
 
-/* ---- hover on the card graph: exactly the hub's (point + tooltip) --------- */
-html.report-pro[data-theme="dark"] body .pro-spark { pointer-events: auto !important }
+/* ---- hover on the card graph: the point; the pop-up is spark-tip.css --------- */
+
 html.report-pro body .pro-spark .pro-dot {
   position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%;
   background: var(--kc); border: 1.5px solid #fff; box-sizing: content-box;
   opacity: 0; pointer-events: none;
-}
-html.report-pro #proSparkTip {
-  position: fixed; z-index: 9999; pointer-events: none; opacity: 0; transition: opacity .08s;
-  background: rgba(7, 11, 20, 0.97); border-radius: 8px; padding: 8px 12px;
-  font-family: 'Segoe UI Variable Text', 'Segoe UI', Arial, sans-serif; font-size: 11px; color: #E8ECFF;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); white-space: nowrap;
 }

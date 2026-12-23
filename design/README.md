@@ -23,16 +23,28 @@ design/
     page-fit.css         every report fills the window, at any size or zoom
     report-pro.js        adds that look: KPI icons, card wave graphs, one-line header
     chart-pro.js         draws every report chart the way Overview draws its charts
+    spark-tip.js/.css    the pop-up over the small graph in a KPI card, everywhere
+    kpi-card.css, kpi-wave.js  the KPI card (size, layout, type) and its graph,
+                         one for every page, taken from ASO; change a card only here
+    chart-look.js        the one look of a graph (axes, dates, square legend boxes,
+                         bars, lines), used by hub/axis.js and report-chart.js
+    report-chart.js      gives the reports' graphs that look
+    report-polish.css    one spacing and one type scale for the reports (loaded
+                         last by report-pro.js; not Creative, not Executive)
     chart-type.js        one chart font and text scale
     pro-icons.js         the icon for each KPI card, chosen from its label
     date-popup.css       the date range pill and its popup
+    date-calendar.css    the calendar that opens from every date box
     donut.css            donut centre totals
     ps-loader.css        the loading screen (+ pulse-logo.png)
   hub/                 the dashboard shell and its game pages (Overview, Growth, ...)
     game-analytics.css   sidebar, top bar, range bar, game-page components
     design.css           shapes and sizes of the game pages
     pro-theme.css/.js    the Overview look: KPI tiles, cards, icons
-    axis.js              axis numbers on the game pages' charts
+    polish.css           one spacing and one type scale for the dashboard's own
+                         pages (loaded last; Data Health and the reports are
+                         left out)
+    axis.js              gives the game pages' graphs the look in shared/chart-look.js
     login.css            the sign-in screen
   reports/<name>/      one folder per report (ua, weekly, till-date, aso,
                        negative-spend, exec): that report's own stylesheets,
@@ -42,8 +54,8 @@ design/
 ## Load order (why a rule wins)
 
 Each report imports, in order: its own stylesheet(s) in `design/reports/<name>/`,
-then `shared/report-type.css`, then `shared/report-pro.css` (through
-`report-pro.js`). Later layers win, so the shared Overview look sits on top.
+then `shared/report-type.css`, then `shared/report-pro.css` and
+`shared/report-polish.css` (through `report-pro.js`). Later layers win, so the shared Overview look sits on top.
 The hub imports `hub/game-analytics.css`, `shared/report-type.css`,
 `hub/design.css`, then `hub/pro-theme.css`.
 

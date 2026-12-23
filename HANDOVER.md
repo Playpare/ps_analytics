@@ -33,7 +33,7 @@ carry either.
 Apps Script, and the repo is a mirror of it. Pushing is a separate act:
 
 ```bash
-cd ps-analytics-backend/projects/game-dashboard && npx clasp push
+cd backend/projects/game-dashboard && npx clasp push
 ```
 
 And then — this is the part that catches people — **`clasp push` updates
@@ -56,7 +56,7 @@ Apps Script editor.
 
 ## What is where
 
-### Backend — `ps-analytics-backend`
+### Backend — `backend`
 
 One Apps Script project per report. `projects/<name>/.clasp.json` holds each
 script id.

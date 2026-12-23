@@ -43,8 +43,9 @@ html.exec-pro[data-theme="dark"] .dateBar .dd.dd-plain .dd-btn { height: 40px !i
 html.exec-pro[data-theme="dark"] .dateBar .u-style-012 { font-size: 13px !important; font-weight: 700 !important; color: #8b93a7 !important; text-transform: uppercase; letter-spacing: .08em }
 html.exec-pro[data-theme="dark"] .dateBar input.fsel {
   height: 40px !important; padding: 0 14px !important; border-radius: 999px !important;
-  background: #1a1d24 !important; border: 1px solid rgba(255, 255, 255, .14) !important; color: #e8ecff !important; font-size: 14.5px !important;
+  background: linear-gradient(135deg, #00e5c3, #4d9fff) !important; border: 0 !important; color: #001014 !important; font-size: 14.5px !important; font-weight: 600 !important;
 }
+html.exec-pro .dateBar input.fsel[type=date]::-webkit-calendar-picker-indicator { filter: none }   /* a dark icon on the gradient, as in the reports */
 /* platform buttons elsewhere on the page (All / Android / iOS / Amazon): UA tab pills */
 html.exec-pro[data-theme="dark"] .presetBtn {
   height: 38px; padding: 0 18px !important; border-radius: 999px !important; display: inline-flex; align-items: center; gap: 6px;
@@ -256,3 +257,39 @@ html.exec-pro[data-theme="dark"] .kpiBottom:not(#_):not(#_) {
   margin: 0 !important; z-index: 3 !important;
 }
 html.exec-pro[data-theme="dark"] .kpiMain:not(#_):not(#_) { min-height: 0 !important }
+
+/* ============================================================================
+   Same spacing and type scale as the hub's pages (design/hub/polish.css):
+   18px between cards, 26px at the sides, one size for every card title.
+   Charts: chartLook() in exec-pro.js.
+   ========================================================================== */
+html.exec-pro[data-theme="dark"] .main:not(#_) { padding: 12px 26px 8px !important }
+html.exec-pro.exec-embedded .topbar:not(#_) { padding-left: 26px !important; padding-right: 26px !important }
+html.exec-pro[data-theme="dark"] :is(.g2, .g4, .projGrid, .projGaugeCol):not(#_) { gap: 18px !important }
+html.exec-pro[data-theme="dark"] :is(.card, .projCard, .gaugeSection):not(#_):not(#_) { padding: 24px 26px 22px !important; border-radius: 20px !important }
+html.exec-pro[data-theme="dark"] .gaugeSection:not(#_) {
+  border: 1px solid rgba(255, 255, 255, .07) !important; background: linear-gradient(180deg, #14161c 0%, #0e1015 100%) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 12px 34px rgba(0, 0, 0, .35) !important;
+}
+html.exec-pro[data-theme="dark"] :is(.cardHead, .secTitle):not(#_):not(#_) { font-size: 20px !important; letter-spacing: -.01em !important; line-height: 1.3 }
+html.exec-pro[data-theme="dark"] .cardHead:not(#_):not(#_) { margin-bottom: 18px !important }
+html.exec-pro[data-theme="dark"] .secTitle:not(#_):not(#_) { margin: 32px 0 18px !important }
+html.exec-pro[data-theme="dark"] .u-style-028:not(#_) { gap: 10px !important; margin-bottom: 18px !important }
+html.exec-pro[data-theme="dark"] :is(.metLbl, .gDetailLbl):not(#_) { font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: #8b93a7 !important }
+/* legend: the same square boxes as the hub's graphs */
+html.exec-pro .daily-chart-legend:not(#_) { gap: 8px 20px }
+html.exec-pro .daily-chart-legend:not(#_) button { gap: 7px; font-size: 14px; font-weight: 500; letter-spacing: 0; color: #d3dae8 }
+html.exec-pro .daily-chart-legend:not(#_) .legend-swatch { box-sizing: border-box; width: 13px; height: 13px; border-width: 1.5px; border-radius: 3px }
+/* card text starts 22px in, as on the Overview (it was indented twice) */
+html.exec-pro[data-theme="dark"] #execKpis .kpi.has-spark:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 0 !important }
+/* the figures under the gauge: equal tiles across the card */
+html.exec-pro[data-theme="dark"] .gDetail:not(#_):not(#_) { display: flex; gap: 10px !important; margin-top: 14px; padding: 0 !important; border: 0 !important; background: none !important }
+html.exec-pro[data-theme="dark"] .gDetailItem:not(#_):not(#_) { flex: 1 1 0; min-width: 0; padding: 12px 10px !important }
+html.exec-pro[data-theme="dark"] .gDetail.yearView .gDetailItem:not(#_):not(#_) { flex-basis: 30% }
+html.exec-pro[data-theme="dark"] .gDetailVal:not(#_):not(#_) { font-size: 20px !important }
+/* laptop widths: the monthly table keeps its Status column in view */
+@media (min-width: 981px) and (max-width: 1400px) {
+  html.exec-pro .projGrid:not(#_) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr) }
+  html.exec-pro .mTable:not(#_):not(#_) :is(th, td) { padding-left: 7px !important; padding-right: 7px !important }
+  html.exec-pro .mTable:not(#_):not(#_) th { font-size: 12.5px !important; letter-spacing: .02em !important }
+}

@@ -13,6 +13,7 @@
  * the observer cannot feed itself.
  */
 import '../../design/shared/date-popup.css';
+import './date-calendar.js';   // the calendar of every date box
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

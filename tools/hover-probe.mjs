@@ -25,7 +25,7 @@ try {
   await page.mouse.move(b.x + b.width * 0.6, b.y + b.height / 2);
   await page.waitForTimeout(300);
   await page.screenshot({ path: process.argv[2] || 'hover.png', clip: { x: 0, y: 60, width: 760, height: 320 } });
-  console.log(await page.evaluate(() => { const t = document.getElementById('proSparkTip'); return t ? 'tip ' + getComputedStyle(t).opacity + ' ' + t.textContent : 'no tip'; }));
+  console.log(await page.evaluate(() => { const t = document.getElementById('sparkTip'); return t ? 'tip ' + getComputedStyle(t).opacity + ' ' + t.textContent : 'no tip'; }));
 } finally {
   await browser.close();
   if (process.platform === 'win32') spawn('taskkill', ['/pid', String(server.pid), '/T', '/F']); else server.kill();

@@ -53,6 +53,6 @@ html.pro-theme[data-theme="dark"] body .topbar:not(#_):not(#_) { border-bottom: 
    (the left square of the image). */
 html.pro-theme body .sb-logo:not(#_) { align-items: center !important; gap: 0 !important; min-width: 0; overflow: hidden }
 html.pro-theme body .sb-pulse-logo:not(#_):not(#_) {
-  display: block; width: 184px !important; height: 38px !important;
+  display: block; width: 164px !important; height: 34px !important;
   object-fit: contain !important; object-position: left center !important; flex: 0 0 auto;
 }

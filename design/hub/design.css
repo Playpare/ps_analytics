@@ -565,7 +565,18 @@ html body #tab-users .users-head > span:not(#_) { text-align: left }
 html body #tab-users .users-row:not(#_) { padding: 14px 12px !important; border-bottom: 1px solid var(--border) }
 html body #tab-users .um-name { font-size: 16px; font-weight: 600; color: var(--text) }
 html body #tab-users .um-email { font-size: 13.5px; color: var(--text2) }
-html body #tab-users .um-games { font-size: 14px; color: var(--text2) }
+html body #tab-users .um-games { display: flex; flex-wrap: wrap; gap: 6px }
+html body #tab-users .um-game { padding: 4px 12px; border: 1px solid var(--border2); border-radius: 999px; background: var(--surface2);
+  color: var(--text); font: 600 13px/1.4 "Segoe UI", system-ui, sans-serif; white-space: nowrap }
+/* the Team pill in a row: compact, not as wide as its column */
+html body #tab-users .users-row .dd { width: 170px; max-width: 100% }
+html body #tab-users .users-row .dd .dd-menu { left: 0; right: auto; min-width: 190px; transform-origin: top left }
+html body #tab-users .users-row .dd .dd-btn:not(#_):not(#_):not(#_) { width: 100%; height: 32px !important; min-height: 0 !important; padding: 0 12px !important; font-size: 13.5px !important }
+/* a box the browser filled in keeps the dashboard's colours, not the browser's pale blue */
+html body .form-ctrl:is(:autofill, :-webkit-autofill):not(#_):not(#_) {
+  -webkit-text-fill-color: var(--text) !important; caret-color: var(--text); color-scheme: dark;
+  box-shadow: 0 0 0 1000px #121419 inset !important; transition: background-color 9999s !important;
+}
 html body #tab-users .um-sel:not(#_) {
   width: 100%; height: 36px; padding: 0 10px; border-radius: 10px; cursor: pointer;
   background: var(--surface2); color: var(--text); border: 1px solid var(--border2); font: 500 14px "Segoe UI", system-ui, sans-serif;

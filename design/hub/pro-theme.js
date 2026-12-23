@@ -10,6 +10,7 @@ import '../shared/kpi-cards.css';
 import './pro-theme.css';
 import { iconFor } from '../shared/pro-icons.js';
 import { kpiAccent } from '../shared/kpi-colors.js';
+import { markUnits } from '../shared/kpi-wave.js';
 
 document.documentElement.classList.add('pro-theme');
 
@@ -17,6 +18,7 @@ function paintIcons() {
   document.querySelectorAll('.tab-pane .kpi').forEach((card) => {
     const lbl = card.querySelector('.kpi-label');
     if (!lbl) return;
+    markUnits(card);
     const text = lbl.textContent.trim();
     if (card.dataset.icoFor === text) return;     // already done for this label
     card.dataset.icoFor = text;

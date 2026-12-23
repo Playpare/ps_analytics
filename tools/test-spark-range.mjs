@@ -32,7 +32,7 @@
  *   4. the refusals: no dates, no range, a reversed range, or a rebuild that
  *      would leave fewer than two points — each returns the input untouched,
  *      because padding there replaces a modest drawing with an empty one
- *   5. a text check that spanGaps is off, since bridging a gap redraws an
+ *   5. the drawing leaves a gap for it, since bridging a gap redraws an
  *      unreported day as a straight line through it — the same illusion by
  *      another route, and exactly what somebody turns back on
  */
@@ -132,25 +132,17 @@ const guarded = sparkOnRange([1, 2], ['2020-01-01', '2020-01-02'], '2020-01-01',
 ok('a nonsense range is guarded rather than looped forever',
   guarded.dates.length <= 400, guarded.dates.length);
 
-/* Text checks: the two settings that would reinstate the illusion. */
-/* Scoped to drawSpark's own body. The file holds ~20 other charts that still
-   set spanGaps:true, and several of them are right to: a retention curve is
-   indexed by day-since-install and a funnel by step, not by calendar date, so
-   there is no "unreported day" to misdraw. Only the date series are at risk,
-   and they are audited separately. */
-ok('spanGaps is off inside drawSpark, so a gap is not bridged',
-  /spanGaps:\s*false/.test(lift('drawSpark')) && !/spanGaps:\s*true/.test(lift('drawSpark')));
-ok('the newest point is held off the card\'s right edge',
-  /layout:\s*\{\s*padding:\s*\{[^}]*right:\s*[1-9]/.test(SRC));
-ok('and the oldest gets the same clearance, so neither end reads as cut off',
-  /layout:\s*\{\s*padding:\s*\{[^}]*left:\s*6[^}]*right:\s*6/.test(SRC));
-
-/* The synthetic zero point used to be prepended so the curve rose out of the
-   bottom-left corner. On a category scale it took a WHOLE SLOT - about 18px of
-   a 14-day card, spent on a value nobody measured - which is what made the
-   left margin wide and the right margin nothing. */
-ok('no synthetic zero point is prepended to the series',
-  /const off = 0;/.test(SRC) && !/\[proMin\]\.concat\(vals\)/.test(SRC));
+/* The drawing itself: design/shared/kpi-wave.js, the one graph every KPI card
+   on every page uses. Its draw() is lifted out and run on a series with a hole. */
+const WAVE = readFileSync(join(ROOT, 'design/shared/kpi-wave.js'), 'utf8');
+const liftWave = (name) => { const at = WAVE.indexOf('function ' + name + '('); return WAVE.slice(at, WAVE.indexOf('\n}\n', at) + 2); };
+const draw = new Function('const W = 100, H = 40;' + liftWave('curve') + liftWave('draw') + 'return draw;')();
+const lines = (vals) => (draw(vals).svg.match(/fill="none"/g) || []).length;
+ok('a complete series is one line', lines([3, 5, 4, 6]) === 1);
+ok('a missing day breaks the line instead of being bridged', lines([3, 5, null, 6, 7]) === 2);
+ok('and has no point to hover', draw([3, 5, null, 6, 7]).pts[2] === null);
+ok('an unreported tail is left empty, not stretched to the edge', draw([3, 5, 4, null]).pts[2][0] === 75);
+ok('drawSpark hands its series to that drawing', /setWave\(card, vals, dates/.test(lift('drawSpark')));
 
 /* The bug that survived the first fix. drawSpark used to read dateFrom and
    dateTo straight, and a payload restored from the local cache is drawn before

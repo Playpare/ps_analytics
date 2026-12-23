@@ -234,11 +234,11 @@ export async function refreshKpiAlerts(check = true) {
 async function readAlerts(who) {
   const r = await who.api('kmAlerts'), got = r.alerts || [];
   if (ctx !== who) return false;
-  const showing = list[at] && list[at].id, had = list.map((a) => a.id), before = had.join();
+  const showing = list[at] && list[at].id, had = list.map((a) => a.id), before = JSON.stringify(list);
   list = got.filter((a) => !closed.has(a.id) && SPOT[a.kpi_id.split(':')[0]] && who.allowed(a.page, spotFor(a).titles[0]));
   at = Math.max(0, list.findIndex((a) => a.id === showing));
   if (list.some((a) => !had.includes(a.id))) small = false;             // something new: show it
-  if (list.map((a) => a.id).join() !== before) draw();
+  if (JSON.stringify(list) !== before) draw();              // also when an alert has a newer day
   return !!r.due;
 }
 
@@ -253,6 +253,14 @@ function say(text, kind) {
   if (kind === 'done') hush = setTimeout(() => say(''), 6000);
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** 2026-12-14 -> 14th Dec 2026 */
+export function alertDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return String(iso ?? '');
+  const day = +m[3], suffix = day >= 11 && day <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] || 'th');
+  return `${day}${suffix} ${MONTHS[m[2] - 1]} ${m[1]}`;
+}
 const signed = (v) => (v > 0 ? '+' : '') + Number(v.toFixed(1)) + '%';
 const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const WARN = icon('M12 3.5 22 20.5H2zM12 10v4.5M12 17.4v.1');
@@ -281,7 +289,7 @@ function draw() {
         <button type="button" data-ka="close" aria-label="Close this alert">${icon('M6 6l12 12M18 6 6 18')}</button></header>
       <button type="button" class="ka-open" data-ka="open">
         <span class="ka-kpi">${e(a.kpi)}</span>
-        <span class="ka-where">${e(a.game)} · ${e(a.date)}</span>
+        <span class="ka-where">${e(a.game)} · ${e(alertDate(a.date))}</span>
         <span class="ka-value"><strong>${formatKpi(a.current, a.unit)}</strong><span class="ka-sev ${crit ? 'crit' : 'warn'}">${crit ? 'Critical' : 'Warning'}</span></span>
         <span class="ka-change">${against}</span>
         <span class="ka-go">Open in ${e(a.page_name)} ${icon('M5 12h14M13 6l6 6-6 6')}</span>

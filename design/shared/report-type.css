@@ -98,9 +98,6 @@ html body .chartbox.xtall { height: 440px }
 
 /* ========================= hub game sections ========================= */
 html body .topbar-title { font-size: 20px; font-weight: 700; letter-spacing: -.01em }
-html body .sb-section { font-size: 11px; font-weight: 600; letter-spacing: .12em }
-html body .nav-item { font-size: 14px; font-weight: 500 }
-html body .nav-item.active { font-weight: 600 }
 html body .sb-game { font-size: 14px; font-weight: 700 }
 html body .sb-sub { font-size: 12px; font-weight: 500 }
 

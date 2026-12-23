@@ -1,0 +1,88 @@
+/* The chat box in the corner (chat/pulse-chat.js). Below the KPI alert pop-up and the dialogs, above everything else. */
+/* The hub does not load shared/theme-tokens.css, so the values used here are repeated from it. */
+#pulseChat { --acc: #4d9fff; --teal: #00e5c3; --bor: rgba(255, 255, 255, .08); --on-grad: #001014; --brand-gradient: linear-gradient(135deg, #00e5c3 0%, #4d9fff 100%);
+  --card-shadow: 0 8px 40px rgba(0, 0, 0, .6); --sb-thumb: #353b58; --row-on: rgba(77, 159, 255, .1); --ring-bad: rgba(240, 82, 82, .3); }
+#pulseChat { position: fixed; right: 24px; bottom: 52px; z-index: 7000; font: 400 14.5px/1.55 "Segoe UI", "Segoe UI Variable", system-ui, Arial, sans-serif; color: #f4f7ff; text-align: left; }
+#pulseChat [hidden], #pulseChat[hidden] { display: none !important; }
+#pulseChat * { box-sizing: border-box; }
+#pulseChat button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#pulseChat :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+#pulseChat svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#pulseChat .pc-bubble { display: grid; place-items: center; width: 56px; height: 56px; margin-left: auto; border-radius: 50%; background: var(--brand-gradient); color: var(--on-grad); box-shadow: 0 10px 30px rgba(0, 0, 0, .55); transition: filter .15s, transform .15s; }
+#pulseChat .pc-bubble:hover { filter: brightness(1.08); transform: translateY(-1px); }
+#pulseChat .pc-bubble svg { width: 26px; height: 26px; }
+#pulseChat .pc-logo { display: block; width: 26px; height: 26px; }
+#pulseChat .pc-bubble .pc-logo { width: 56px; height: 56px; }
+
+/* The dashboard's own card: near-black, a thin light edge, and the brand colours as a glow along the top. */
+#pulseChat .pc-panel { position: relative; display: flex; flex-direction: column; width: min(660px, calc(100vw - 48px)); height: min(680px, calc(100vh - 150px)); margin-bottom: 14px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px;
+  background: radial-gradient(120% 220px at 15% -40px, rgba(0, 229, 195, .16), transparent 70%), radial-gradient(110% 220px at 95% -50px, rgba(77, 159, 255, .2), transparent 70%), linear-gradient(180deg, #0f1116 0%, #08090c 100%); box-shadow: 0 24px 70px rgba(0, 0, 0, .75), 0 0 50px rgba(0, 229, 195, .07); }
+#pulseChat .pc-panel::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: var(--brand-gradient); }
+#pulseChat header { display: flex; align-items: center; gap: 12px; flex: none; padding: 16px 14px 14px 18px; border-bottom: 1px solid var(--bor); }
+#pulseChat header .pc-logo { width: 40px; height: 40px; flex: none; }
+#pulseChat .pc-title { flex: 1; min-width: 0; }
+#pulseChat .pc-title small { display: block; font-size: 13px; line-height: 1.35; color: #aebbd0; }
+#pulseChat header strong { display: block; font-size: 18px; line-height: 1.3; font-weight: 700; }
+#pulseChat .pc-new { flex: none; height: 34px; padding: 0 16px; border-radius: 999px; background: var(--brand-gradient); font-size: 14px; font-weight: 600; color: var(--on-grad); }
+#pulseChat .pc-new:hover { filter: brightness(1.1); }
+#pulseChat .pc-bin { display: flex; align-items: center; justify-content: center; gap: 6px; flex: none; min-width: 34px; height: 34px; border: 1px solid rgba(255, 77, 109, .45); border-radius: 999px; background: rgba(255, 77, 109, .12); font-size: 14px; font-weight: 600; color: #ff4d6d; }
+#pulseChat .pc-bin svg { width: 18px; height: 18px; }
+#pulseChat .pc-bin:hover { background: rgba(255, 77, 109, .24); }
+#pulseChat .pc-bin.sure { padding: 0 13px; background: #ff4d6d; color: #1a0006; }
+
+#pulseChat .pc-list { flex: 1; min-height: 0; padding: 18px 20px; overflow-y: auto; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--sb-thumb) transparent; font-variant-numeric: tabular-nums; }
+#pulseChat h3 { margin: 4px 0 4px; font-size: 22px; line-height: 1.3; font-weight: 700; color: #f4f7ff; }
+#pulseChat .pc-hello p { margin: 0 0 16px; color: #d7deea; }
+/* Like the KPI cards: a coloured left edge and a tinted icon. */
+#pulseChat .pc-idea { display: flex; align-items: center; gap: 13px; width: 100%; margin-bottom: 10px; padding: 13px 15px; border: 1px solid var(--bor); border-left: 3px solid var(--kc); border-radius: 14px; background: linear-gradient(180deg, #14161c, #0e1015); text-align: left; font-size: 15px; font-weight: 600; transition: border-color .15s, background .15s; }
+#pulseChat .pc-idea i { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid color-mix(in srgb, var(--kc) 35%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--kc) 13%, transparent); color: var(--kc); }
+#pulseChat .pc-idea i svg { width: 19px; height: 19px; }
+#pulseChat .pc-idea span { flex: 1; }
+#pulseChat .pc-idea > svg { width: 17px; height: 17px; flex: none; color: #aebbd0; }
+#pulseChat .pc-idea:hover { border-color: var(--kc); background: linear-gradient(180deg, #1a1d25, #12141a); }
+#pulseChat .pc-idea:hover > svg { color: #fff; }
+#pulseChat .pc-you { width: fit-content; max-width: 86%; margin: 0 0 14px auto; padding: 10px 15px; border: 1px solid rgba(77, 159, 255, .38); border-radius: 16px 16px 4px 16px; background: linear-gradient(135deg, rgba(0, 229, 195, .2), rgba(77, 159, 255, .26)); white-space: pre-wrap; }
+#pulseChat .pc-error, #pulseChat .pc-off { margin-bottom: 16px; padding: 11px 14px; border: 1px solid var(--ring-bad); border-radius: 12px; background: rgba(240, 82, 82, .1); color: #ffb4b4; }
+#pulseChat .pc-again { display: block; margin-top: 6px; font-weight: 600; color: #fff; text-decoration: underline; }
+#pulseChat .pc-work { margin-bottom: 16px; color: #d7deea; }
+#pulseChat .pc-work::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 9px; border-radius: 50%; background: var(--teal); animation: pc-pulse 1.2s ease-in-out infinite; }
+@keyframes pc-pulse { 50% { opacity: .25; } }
+
+#pulseChat .pc-claude { margin-bottom: 20px; padding: 20px 22px 14px; border: 1px solid var(--bor); border-radius: 16px; background: linear-gradient(180deg, #14161c, #0e1015); font-size: 15.5px; line-height: 1.65; color: #dce3ee; }
+#pulseChat .pc-claude > * { margin: 0 0 14px; }
+/* The answer itself comes first, so it reads a step larger. */
+#pulseChat .pc-claude > p:first-child { font-size: 16.5px; line-height: 1.6; color: #f4f7ff; }
+#pulseChat strong { font-weight: 650; color: #fff; }
+#pulseChat h4 { margin-top: 20px; font-size: 17px; line-height: 1.4; font-weight: 700; color: #fff; }
+#pulseChat ul, #pulseChat ol { padding-left: 21px; }
+#pulseChat li { margin-bottom: 7px; padding-left: 3px; }
+#pulseChat li::marker { color: var(--teal); font-weight: 600; }
+#pulseChat li.l1 { margin-left: 16px; } #pulseChat li.l2 { margin-left: 32px; }
+/* Code marks are mostly campaign and event names, so they keep the reading font. */
+#pulseChat code, #pulseChat pre { border-radius: 6px; background: rgba(255, 255, 255, .08); }
+#pulseChat code { padding: 1px 6px; font: inherit; font-size: .94em; box-decoration-break: clone; -webkit-box-decoration-break: clone; } #pulseChat pre { padding: 12px; overflow-x: auto; font: 14px/1.55 Consolas, monospace; }
+#pulseChat .pc-table { overflow-x: auto; overflow-wrap: normal; border: 1px solid var(--bor); border-radius: 12px; }
+#pulseChat table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.45; }
+#pulseChat th, #pulseChat td { min-width: 84px; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--bor); text-align: left; vertical-align: top; }
+#pulseChat th { background: rgba(0, 229, 195, .07); font-weight: 600; color: #f4f7ff; }
+#pulseChat td:first-child { min-width: 150px; overflow-wrap: anywhere; color: #f4f7ff; }
+#pulseChat tbody tr:hover td { background: rgba(255, 255, 255, .035); }
+#pulseChat tbody tr:last-child td { border-bottom: 0; }
+#pulseChat .num { text-align: right; white-space: nowrap; }
+#pulseChat td.num { font-weight: 600; color: #fff; }
+#pulseChat footer { display: flex; gap: 12px; font-size: 13px; color: #aebbd0; }
+#pulseChat .pc-copy { font-weight: 600; color: #d7deea; } #pulseChat .pc-copy:hover { color: #fff; }
+
+#pulseChat .pc-form { display: flex; align-items: flex-end; gap: 8px; flex: none; margin: 0 16px 16px; padding: 7px 7px 7px 17px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 22px; background: #12141a; }
+#pulseChat .pc-form:focus-within { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(0, 229, 195, .12); }
+#pulseChat textarea { flex: 1; min-width: 0; max-height: 120px; margin: 0; padding: 6px 0; border: 0; outline: 0; box-shadow: none; resize: none; background: none; color: #f4f7ff; font: inherit; }
+#pulseChat textarea:focus-visible { outline: 0; }
+#pulseChat textarea::placeholder { color: #aebbd0; }
+#pulseChat .pc-send { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--brand-gradient); color: var(--on-grad); }
+#pulseChat .pc-send svg { width: 19px; height: 19px; }
+#pulseChat .pc-send:disabled { opacity: .4; cursor: default; }
+#pulseChat .pc-send.stop { background: rgba(255, 255, 255, .14); color: #fff; }
+@media (prefers-reduced-motion: reduce) { #pulseChat .pc-work::before { animation: none; } #pulseChat .pc-bubble { transition: none; } }
+/* The small Alert button uses the same corner, so the chat sits above it while it is there. */
+body:has(#kpiAlerts.small) #pulseChat { bottom: 104px; }
+body:has(#kpiAlerts.small) #pulseChat .pc-panel { height: min(680px, calc(100vh - 202px)); }

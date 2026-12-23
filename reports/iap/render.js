@@ -223,13 +223,18 @@ function product(d, S, week) {
 export function payers(d, S) {
   const { period, now, k } = frame(d, S), week = weekAt(d.payers, period.end), wk = week ? `week of ${day(week)}` : 'no finished week';
   const P = (name) => (week ? panel(d, week, name) : {}), all = (o, k) => Object.values(o).reduce((t, v) => t + v[k], 0);
+  /* these four are measured once a week: their graph has one point per finished week, up to 12 */
+  const weekList = [...new Set(d.payers.map((r) => r[0]))].sort().filter((w) => week && w <= week).slice(-12);
+  const weekly = (f) => weekList.map((w) => ({ day: w, v: f(w) })).map((p) => ({ day: p.day, v: p.v == null || !isFinite(p.v) ? null : +p.v.toPrecision(6) }));
+  const atWeek = (x, scale = 1) => weekly((w) => { const o = panel(d, w, 'percentile')[x]; return o && o.value != null ? o.value * scale : null; });
+  const repeat = weekly((w) => { const m = panel(d, w, 'composition'), t = all(m, 'payers'); return m.new && t ? (t - m.new.payers) / t * 100 : null; });
   const pc = P('percentile'), at = (x) => (pc[x] ? pc[x].value : null), mix = P('composition'), mixAll = all(mix, 'payers'), mixRev = all(mix, 'revenue');
 
   /* 1. payers */
   let h = heading('Payer Analytics', S, period, ' · behaviour, cohorts and lifetime');
   h += kpis([k('Payers', 'payers', num), k('Payer rate', 'rate', rate4, `of ${big(now.dau)} DAU`, 100), k('New payers', 'fresh', num), k('ARPPU', 'arppu', usd2, 'revenue ÷ payers'),
-    kpi('Median spend', usd2(at('median')), { was: `P90 ${usd2(at('p90'))}`, note: wk }), kpi('Time to 1st purchase', at('ttf_days') == null ? NONE : num(at('ttf_days')) + ' d', { was: 'median, install → first pay', note: wk }),
-    kpi('Top 1% share', pct(at('top1_share')), { was: 'top 10% ' + pct(at('top10_share')), note: wk }), kpi('Repeat rate', mix.new ? pct(div(mixAll - mix.new.payers, mixAll)) : NONE, { was: 'paid before this week', note: wk })]);
+    kpi('Median spend', usd2(at('median')), { was: `P90 ${usd2(at('p90'))}`, note: wk, points: atWeek('median') }), kpi('Time to 1st purchase', at('ttf_days') == null ? NONE : num(at('ttf_days')) + ' d', { was: 'median, install → first pay', note: wk, points: atWeek('ttf_days') }),
+    kpi('Top 1% share', pct(at('top1_share')), { was: 'top 10% ' + pct(at('top10_share')), note: wk, points: atWeek('top1_share', 100) }), kpi('Repeat rate', mix.new ? pct(div(mixAll - mix.new.payers, mixAll)) : NONE, { was: 'paid before this week', note: wk, points: repeat })]);
 
   /* 2. composition */
   const kinds = [['new', 'New', C.teal], ['returning', 'Returning', C.blue], ['reactivated', 'Reactivated', C.purple]].filter(([k]) => mix[k]);

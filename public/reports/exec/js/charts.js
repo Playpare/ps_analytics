@@ -51,14 +51,13 @@ function renderKPIs(){
     sparkByDate[r.date].pro+=r.profit;
   });
   const sparkDates=Object.keys(sparkByDate).sort();
-  const sparkRoi=sparkDates.map(d=>sparkByDate[d].spd>0?+(sparkByDate[d].rev/sparkByDate[d].spd).toFixed(3):null).filter(v=>v!==null);
+  const sparkRoi=sparkDates.map(d=>sparkByDate[d].spd>0?+(sparkByDate[d].rev/sparkByDate[d].spd).toFixed(3):null);
   // Draw spark charts with hover tooltips
   requestAnimationFrame(()=>{
-    const accent = id => getComputedStyle(g(id)).getPropertyValue('--kc').trim();
-    spark('spRev', sparkDates.map(d=>sparkByDate[d].rev), sparkDates, accent('spRev'), v=>fmFull(v));
-    spark('spSpd', sparkDates.map(d=>sparkByDate[d].spd), sparkDates, accent('spSpd'), v=>fmFull(v));
-    spark('spPro', sparkDates.map(d=>sparkByDate[d].pro), sparkDates, accent('spPro'), v=>fmFull(v));
-    spark('spRoi', sparkRoi, sparkDates.slice(0,sparkRoi.length), accent('spRoi'), v=>'ROI: '+v.toFixed(3));
+    spark('spRev', sparkDates.map(d=>sparkByDate[d].rev), sparkDates, fmFull);
+    spark('spSpd', sparkDates.map(d=>sparkByDate[d].spd), sparkDates, fmFull);
+    spark('spPro', sparkDates.map(d=>sparkByDate[d].pro), sparkDates, fmFull);
+    spark('spRoi', sparkRoi, sparkDates, v=>v.toFixed(3));
   });
 }
 
@@ -79,8 +78,8 @@ function setROIKPI(curr,prev){
   const valEl=g('kRoiVal'), chgEl=g('kRoiChg'), prevEl=g('kRoiPrev');
   valEl.textContent=curr.toFixed(2);
   if(prev>0){
-    const diff=curr-prev, up=diff>=0;
-    chgEl.textContent=(up?'▲':'▼')+' '+Math.abs(diff).toFixed(3);
+    const pct=(curr-prev)/prev*100, up=pct>=0;
+    chgEl.textContent=(up?'▲':'▼')+' '+Math.abs(pct).toFixed(1)+'%';
     chgEl.className='kpiChg '+(up?'up':'dn');
     prevEl.textContent='vs '+fr2(prev);
   } else {
@@ -91,92 +90,11 @@ function setROIKPI(curr,prev){
 }
 
 // Spark charts store - keyed by canvas id
-const sparkCharts={};
-
-function spark(id,vals,dates,color,labelFmt){
-  const canvas=g(id);if(!canvas||vals.length<2)return;
-  if(sparkCharts[id]){sparkCharts[id].destroy();delete sparkCharts[id];}
-  /* the graph takes its card's own colour (--kc, set by the dashboard design),
-     so a green card always has a green line */
-  const card=canvas.closest('.kpi');
-  const kc=card?getComputedStyle(card).getPropertyValue('--kc').trim():'';
-  if(/^#[0-9a-f]{6}$/i.test(kc))color=kc;
-
-  let dVals=vals, dDates=dates||[];
-  if(vals.length>60){
-    const step=Math.ceil(vals.length/60);
-    dVals=[]; dDates=[];
-    for(let i=0;i<vals.length;i+=step){
-      const chunk=vals.slice(i,i+step);
-      dVals.push(chunk.reduce((a,b)=>a+b,0)/chunk.length);
-      if(dates&&dates[i]) dDates.push(dates[i]);
-    }
-  }
-
-  const hasNeg=dVals.some(v=>v<0);
-  const mn=hasNeg?Math.min(...dVals)*1.1:0;
-
-  const ctx=canvas.getContext('2d');
-  // Use container height for gradient
-  const boxH=canvas.parentElement?.offsetHeight||80;
-  const grad=ctx.createLinearGradient(0,0,0,boxH);
-  grad.addColorStop(0,color+'66');
-  grad.addColorStop(1,color+'00');
-
-  sparkCharts[id]=new Chart(canvas,{
-    type:'line',
-    data:{
-      labels:dDates.length?dDates.map(d=>fmtLbl(d)):dVals.map((_,i)=>i),
-      datasets:[{
-        data:dVals,
-        borderColor:color,
-        backgroundColor:grad,
-        borderWidth:1.8,
-        pointRadius:0,
-        pointHoverRadius:4,
-        pointHoverBackgroundColor:color,
-        pointHoverBorderColor:'#fff',
-        pointHoverBorderWidth:2,
-        fill:true,
-        tension:0.4
-      }]
-    },
-    options:{
-      responsive:true,
-      maintainAspectRatio:false,
-      animation:false,
-      layout:{padding:{left:6,right:6}},
-      interaction:{mode:'index',intersect:false},
-      plugins:{
-        legend:{display:false},
-        tooltip:{
-          enabled:true,
-          backgroundColor:'rgba(10,18,32,0.92)',
-          borderColor:color,
-          borderWidth:1,
-          padding:8,
-          titleFont:{family:'Segoe UI',size:10,weight:'600'},
-          bodyFont:{family:'Segoe UI',size:12},
-          titleColor:'#7a8fad',
-          bodyColor:color,
-          callbacks:{
-            title:items=>{
-              const i=items[0].dataIndex;
-              return dDates[i]?fmtLbl(dDates[i]):'';
-            },
-            label:item=>{
-              const v=item.parsed.y;
-              return labelFmt ? labelFmt(v) : fmFull(v);
-            }
-          }
-        }
-      },
-      scales:{
-        x:{display:false},
-        y:{display:false, min:mn}
-      }
-    }
-  });
+/* the graph along the bottom of a card, drawn as on every other page:
+   design/shared/kpi-wave.js */
+function spark(id,vals,dates,fmt){
+  const canvas=g(id);
+  if(canvas&&window.kpiWave)window.kpiWave.set(canvas.closest('.kpi'),vals,dates,fmt);
 }
 
 /* =========================
@@ -202,7 +120,6 @@ function weekendSpans(dates){
   return spans;
 }
 
-const weekendLabelHeight=22;
 
 const weekendPlugin = {
   id:'weekends',
@@ -211,7 +128,7 @@ const weekendPlugin = {
     const {dates,spans}=options;
     if(!x||!chartArea||!spans.length) return;
     const {left,right,top,bottom}=chartArea;
-    const bandTop=top-weekendLabelHeight;
+    const bandTop=top;
     const bandWidth=(right-left)/dates.length;
     ctx.save();
     ctx.beginPath();
@@ -249,23 +166,6 @@ const weekendPlugin = {
       ctx.fillRect(-1,-1,2,2);
       ctx.restore();
     });
-  },
-  afterDatasetsDraw(chart,_args,{dates,spans}){
-    const {ctx,chartArea,scales:{x}}=chart;
-    if(!x||!chartArea||!spans.length) return;
-    const dayWidth=chartArea.width/dates.length;
-    ctx.save();
-    ctx.font='700 11px "Segoe UI", sans-serif';
-    ctx.letterSpacing='2px';
-    ctx.textAlign='center';
-    ctx.textBaseline='top';
-    ctx.fillStyle='rgba(183,196,214,.76)';
-    spans.forEach(({start,end})=>{
-      const center=(x.getPixelForValue(start)+x.getPixelForValue(end))/2;
-      const maxWidth=Math.max(1,dayWidth*(end-start+1)-8);
-      ctx.fillText('WEEKEND',center,chartArea.top-weekendLabelHeight+6,maxWidth);
-    });
-    ctx.restore();
   }
 };
 
@@ -379,7 +279,7 @@ function renderDaily(){
     options:{
       responsive:true,maintainAspectRatio:false,
       interaction:{mode:'index',intersect:false},
-      layout:{padding:{left:4,right:8,top:weekendLabelHeight+8,bottom:0}},
+      layout:{padding:{left:4,right:8,top:8,bottom:0}},
       plugins:{
         weekends:{dates,spans:weekendSpans(dates),dateShadowColor},
         legend:{display:false,labels:{color:tc(),font:{family:'Segoe UI',size:13},boxWidth:13,padding:16},
