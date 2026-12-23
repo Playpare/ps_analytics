@@ -1,0 +1,114 @@
+/* ============================================================================
+   polish.css - one spacing and one type scale for the dashboard's own pages:
+   Overview, Growth, Retention, Engagement, FTUE Funnel, Progress Events,
+   Stability, Thresholds, User Management, plus the top bar and the sidebar.
+   Reports and Data Health are not touched. Imported last in main.js.
+
+     --gap   the space between any two cards, rows or tiles
+     charts  design/hub/axis.js (axes, legends, bars and lines)
+
+   The run of :not(#_) is only weight: it lets these rules win over the older
+   per-page ones in design.css and pro-theme.css.
+   ========================================================================== */
+:root { --gap: 18px }
+
+
+/* ---- one gap everywhere ---- */
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users).on:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { gap: var(--gap) !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) > *:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin: 0 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) > .growth-section > *:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: 0 !important; margin-bottom: var(--gap) !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) > .growth-section > :last-child:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-bottom: 0 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .growth-section > .card + .card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: 0 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) :is(.kpi-grid, .row, .growth-headline-kpis):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { gap: var(--gap) !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .row > .card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin: 0 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .kpi-grid:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before,
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .kpi-grid:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::after { display: none !important }
+html body .content:has(> .tab-pane.on:not(.report-pane):not(#tab-datahealth)):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 12px 26px 8px !important }
+
+/* ---- KPI cards ---- */
+
+/* ---- section cards ---- */
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 24px 26px 22px !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card-hd:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { align-items: center !important; margin-bottom: 18px !important; min-height: 26px !important; gap: 12px !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card-hd .card-title:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 20px !important; font-weight: 700 !important; letter-spacing: -.01em !important; line-height: 1.3 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card-cta:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 14px !important; font-weight: 600 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card-hd :is(.card-badge, .row-count, .grain-badge):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin: 0 0 0 auto !important; padding: 0 !important; border: 0 !important; background: none !important; font-family: "Segoe UI", system-ui, sans-serif !important; font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; line-height: 1.3 !important; color: var(--text2) !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card-hd .grain-badge:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before { display: none !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card-hd .card-badge ~ .row-count:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: none !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card-hd .grain-badge ~ .row-count:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-left: 0 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card-hd .grain-badge ~ .row-count:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before { content: '·'; margin-right: 12px }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .stat-grid:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { gap: 14px !important; margin-bottom: 18px !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .stat-grid:last-child:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-bottom: 0 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .stat:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 15px 18px !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .stat-lbl:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; margin-bottom: 6px !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .stat-val:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 26px !important; font-weight: 700 !important; letter-spacing: -.02em !important; line-height: 1.2 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .mini-section-label:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-family: "Segoe UI", system-ui, sans-serif !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; margin: 0 0 14px !important; padding: 0 !important }
+
+/* ---- charts: every graph the same height ---- */
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .cv-wrap:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { height: 350px !important; min-height: 0 !important; flex: none !important; margin: 0 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card .row .cv-wrap:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { height: 250px !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card .row:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { gap: 36px !important; margin: 0 !important }
+
+/* ---- section headings and notes ---- */
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .section-label:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-family: "Segoe UI", system-ui, sans-serif !important; font-size: 14px !important; font-weight: 700 !important; letter-spacing: .07em !important; line-height: 20px !important; margin-bottom: var(--gap) !important; padding: 0 !important; border: 0 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .growth-section > .section-label:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: 14px !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .growth-context:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 14px !important; line-height: 20px !important; color: var(--text2) !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .card > .growth-context:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin: 14px 0 0 !important }
+html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .mx-bar:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: 0 !important }
+
+/* ---- Overview ---- */
+html body #alertStrip:not(:has(#alertList > *)):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+html body #ovCohort:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: none !important }
+
+/* ---- six cards become 3 + 3, never 4 + 2, on a laptop ---- */
+@media (min-width: 861px) and (max-width: 1450px) { html body :is(#tab-overview, #tab-growth, #tab-retention, #tab-playtime, #tab-ftue, #tab-events, #tab-stability, #tab-thresholds, #tab-users) .kpi-grid.g6:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important } }
+
+/* ---- FTUE table: the last row shows half, so it is clear there is more to scroll ---- */
+html body #tab-ftue #ftueRows.tbl-scroll:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { max-height: 466px !important }
+
+/* ---- Progress Events: the window control ---- */
+html body #tab-events .prog-bar:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { gap: 12px !important; min-height: 40px !important }
+html body #tab-events .prog-bar .range-lbl:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-family: "Segoe UI", system-ui, sans-serif !important; font-size: 14.5px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important }
+html body #tab-events .prog-bar .dd-btn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { height: 40px !important; padding: 0 16px !important; font-size: 14.5px !important; font-weight: 600 !important; box-shadow: none !important }
+html body #tab-events .prog-bar :is(.grain-badge, .prog-status):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text2) !important; background: none !important; border: 0 !important; padding: 0 !important }
+html body #tab-events .prog-bar .grain-badge:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_)::before { display: none !important }
+
+/* ---- Stability: the limits as two tiles beside the graph ---- */
+html body #tab-stability .row-2a:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { grid-template-columns: minmax(0, 1fr) 340px !important }
+html body #tab-stability #stabLimits:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 14px !important; margin: 0 !important }
+html body #tab-stability #stabLimits .stat-note:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 14px !important; color: var(--text2) !important }
+@media (max-width: 1100px) { html body #tab-stability .row-2a:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { grid-template-columns: minmax(0, 1fr) !important } }
+
+/* ---- User Management and Thresholds: full width, like every other page ---- */
+html body #tab-users:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+html body #tab-users > div:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+html body #tab-thresholds .card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_),
+html body #tab-thresholds .notice:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { max-width: none !important }
+html body #tab-users > div .card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin: 0 0 var(--gap) !important }
+
+/* ---- top bar ---- */
+html body .topbar:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { height: auto !important; min-height: 66px !important; padding: 20px 26px 18px !important; gap: 12px !important }
+html body .topbar .topbar-title:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 24px !important; font-weight: 700 !important; letter-spacing: -.015em !important }
+html body .topbar .dd:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin: 0 !important }
+html body .topbar .dd-btn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { height: 40px !important; min-height: 40px !important; padding: 0 16px !important; font-size: 14.5px !important; font-weight: 600 !important; box-shadow: none !important }
+html body .topbar :is(.ov-filters, .topbar-range):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { gap: 12px !important; margin: 0 !important }
+html body .topbar :is(.range-lbl, .uname):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: none !important }
+html body #rangeLabel:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 14.5px !important; font-weight: 500 !important; margin: 0 4px !important; white-space: nowrap !important }
+html body #syncBtn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { height: 40px !important; padding: 0 16px !important; font-size: 14.5px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important }
+
+/* ---- narrow windows: the filters start at the left on every page ---- */
+@media (max-width: 860px) { html body[data-tab="overview"] .topbar:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { justify-content: flex-start !important } }
+
+/* ---- custom dates (From / To): the same gradient pills as the date range
+   beside them and the reports' date boxes ---- */
+html body .date-inline { gap: 10px }
+html body .date-inline .date-group:not(#_):not(#_) { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0; background: none !important; border: 0 !important; box-shadow: none !important }
+html body .date-inline .date-group label:not(#_):not(#_) { font: 700 13px/1 "Segoe UI", system-ui, Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #8b93a7 }
+html body .date-inline input.date-input:not(#_):not(#_) {
+  box-sizing: border-box; width: 150px; height: 38px; padding: 0 14px; border: 0 !important; border-radius: 999px;
+  background: linear-gradient(135deg, #00e5c3, #4d9fff) !important; color: #001014 !important; color-scheme: light;
+  font: 600 14.5px/1 "Segoe UI", system-ui, Arial, sans-serif !important;
+}
+html body .date-inline input.date-input:not(#_):not(#_):focus-visible { box-shadow: 0 0 0 2px #000, 0 0 0 4px #4d9fff }
+html body .date-inline input.date-input:not(#_)::-webkit-calendar-picker-indicator { filter: none; opacity: .85 }
+html body .date-inline .date-apply:not(#_):not(#_) { height: 38px; padding: 0 18px; border-radius: 999px; font: 600 14.5px/1 "Segoe UI", system-ui, Arial, sans-serif }

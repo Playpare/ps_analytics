@@ -192,7 +192,7 @@ function fmtDate(s){
   const iso = toISODateString(s);
   const d = new Date(iso);
   if(isNaN(d)) return String(s||''); // last-resort: at least show the raw string, not "Invalid Date"
-  return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'2-digit'});
+  return d.getDate()+' '+d.toLocaleDateString('en-US',{month:'short'})+' '+String(d.getFullYear()).slice(2);
 }
 // Format a USD total: millions once it's >= $1M, otherwise thousands.
 function fmtMoney(v){
@@ -361,43 +361,10 @@ const BASE_CFG = {
   }
 };
 
-// Simple least-squares linear regression trend line for a numeric series
-// (nulls/undefined are skipped when fitting, but the line is drawn across
-// the full x-range so it's comparable to the real series).
-function trendLineData(data){
-  const pts=[];
-  data.forEach((v,i)=>{ if(v!==null && v!==undefined && !isNaN(v)) pts.push([i,v]); });
-  if(pts.length<2) return null;
-  const n=pts.length;
-  let sumX=0,sumY=0,sumXY=0,sumXX=0;
-  pts.forEach(([x,y])=>{ sumX+=x; sumY+=y; sumXY+=x*y; sumXX+=x*x; });
-  const denom=(n*sumXX-sumX*sumX);
-  if(denom===0) return null;
-  const slope=(n*sumXY-sumX*sumY)/denom;
-  const intercept=(sumY-slope*sumX)/n;
-  return data.map((_,i)=>slope*i+intercept);
-}
-function withTrendLines(datasets){
-  if(!showTrendLines) return datasets;
-  const extra=[];
-  datasets.forEach(ds=>{
-    const trend=trendLineData(ds.data);
-    if(!trend) return;
-    extra.push({
-      label:ds.label+' (trend)', data:trend,
-      borderColor:rgba(ds.borderColor,0.55), backgroundColor:'transparent',
-      borderWidth:1.5, borderDash:[6,4], pointRadius:0, pointHoverRadius:0,
-      tension:0, fill:false
-    });
-  });
-  return datasets.concat(extra);
-}
-
 function mkChart(id,type,labels,datasets,yFmt,yOpts,logAnnotations){
   const el=document.getElementById(id);
   if(!el)return null;
   if(el._chart)el._chart.destroy();
-  if(type==='line') datasets=withTrendLines(datasets);
   const yAxis={grid:{color:cv('--grid')},ticks:{color:cv('--t2'),font:{family:"'Segoe UI', system-ui, Arial, sans-serif",size:15,weight:'500'},callback:yFmt||undefined},beginAtZero:true};
   if(yOpts)Object.assign(yAxis,yOpts);
   const cfg={
@@ -405,7 +372,9 @@ function mkChart(id,type,labels,datasets,yFmt,yOpts,logAnnotations){
     plugins:{
       legend:{labels:{color:cv('--t2'),font:{family:"'Segoe UI', system-ui, Arial, sans-serif",size:15.5,weight:'500'}}},
       tooltip:{mode:'index',intersect:false,backgroundColor:cv('--card2'),borderColor:cv('--borderB'),borderWidth:1,titleColor:cv('--t1'),bodyColor:cv('--t2'),padding:10,titleFont:{family:"'Segoe UI', system-ui, Arial, sans-serif"},titleFont:{family:"'Segoe UI', system-ui, Arial, sans-serif",size:14.5,weight:'600'},bodyFont:{family:"'Segoe UI', system-ui, Arial, sans-serif",size:14},callbacks:{label:function(ctx){var v=ctx.parsed.y;var s=(v==null)?'\u2014':(yFmt?yFmt(v):v.toLocaleString());return ctx.dataset.label+': '+s;}}},
-      annotation:{annotations:logAnnotations||{}}
+      annotation:{annotations:logAnnotations||{}},
+      /* the page's Trend Lines switch: src/shared/trend-line.js draws them */
+      trendLine:showTrendLines?undefined:false
     },
     interaction:{mode:'index',intersect:false},
     scales:{
@@ -1082,9 +1051,13 @@ function renderNetRev(){
     netRevNetwork = sel.value;
   }
 
+  /* per day: the revenue, and how many networks earned any */
+  const perDay={};
+  rows.forEach(r=>{ const x=perDay[r.date]||(perDay[r.date]={}); x[r.network]=(x[r.network]||0)+(r.revenue||0); });
+  const nDays=Object.keys(perDay).sort(), earned=k=>Object.values(perDay[k]);
   document.getElementById('netrev-kpis').innerHTML=
-    `<div class="kpi-card"><div class="kpi-label">Total Ad Revenue</div><div class="kpi-value">${fmtMoney(grandTotal)}</div><div class="kpi-sub">${netRevPlat==='android'?'Android':'iOS'}, selected period</div></div>`+
-    `<div class="kpi-card"><div class="kpi-label">Networks Active</div><div class="kpi-value">${Object.keys(totals).length}</div><div class="kpi-sub">with revenue &gt; 0</div></div>`;
+    `<div class="kpi-card"${SP(nDays.map(k=>earned(k).reduce((a,v)=>a+v,0)),nDays)}><div class="kpi-label">Total Ad Revenue</div><div class="kpi-value">${fmtMoney(grandTotal)}</div><div class="kpi-sub">${netRevPlat==='android'?'Android':'iOS'}, selected period</div></div>`+
+    `<div class="kpi-card"${SP(nDays.map(k=>earned(k).filter(v=>v>0).length),nDays)}><div class="kpi-label">Networks Active</div><div class="kpi-value">${Object.keys(totals).length}</div><div class="kpi-sub">with revenue &gt; 0</div></div>`;
 
   let entries;
   if(netRevNetwork==='all'){
@@ -1317,9 +1290,13 @@ function renderRevShare(){
   d.forEach(r=>{ totals[r.ad_type]=(totals[r.ad_type]||0)+(r.est_revenue||0); });
   const allTotal=totals['ALL']||0;
 
+  /* each day's share, for the graph on the card */
+  const byDay={};
+  d.forEach(r=>{ const x=byDay[r.date]||(byDay[r.date]={}); x[r.ad_type]=(x[r.ad_type]||0)+(r.est_revenue||0); });
+  const days=Object.keys(byDay).sort().filter(k=>byDay[k].ALL>0);
   const cards=TYPES.map(t=>{
     const share=allTotal? (totals[t]||0)/allTotal*100 : 0;
-    return `<div class="kpi-card"><div class="kpi-label">${t} Revenue Share</div><div class="kpi-value">${share.toFixed(1)}%</div><div class="kpi-sub">${fmtMoney(totals[t]||0)} of ${fmtMoney(allTotal)}</div></div>`;
+    return `<div class="kpi-card"${SP(days.map(k=>(byDay[k][t]||0)/byDay[k].ALL*100),days)}><div class="kpi-label">${t} Revenue Share</div><div class="kpi-value">${share.toFixed(1)}%</div><div class="kpi-sub">${fmtMoney(totals[t]||0)} of ${fmtMoney(allTotal)}</div></div>`;
   }).join('');
   document.getElementById('ads-revshare-kpis').innerHTML=cards;
 }
@@ -1961,7 +1938,7 @@ function weekWindow(weeks, anchor){
   }
   const shortDay = s => {
     const d = new Date(s + 'T00:00:00');
-    return isNaN(d) ? String(s) : d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+    return isNaN(d) ? String(s) : d.getDate()+' '+d.toLocaleDateString('en-US', {month:'short'});
   };
 
   function apply(cfg, value, single, rangeStart, rangeEnd, box){

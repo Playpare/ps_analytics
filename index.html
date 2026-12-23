@@ -128,7 +128,7 @@
     <span class="uname" id="unameEl"></span>
     <button class="icon-btn btn-sync" id="syncBtn" onclick="syncNow()" title="Rebuild every view from the sheet — slow, only needed after a manual sheet sync">
       <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 8A6 6 0 1 1 8 2"/><path d="M14 2v4h-4"/></svg>
-      SYNC
+      Sync
     </button>
   </div>
 
@@ -173,7 +173,7 @@
       </div>
 
       <div class="card clickable" onclick="goToTab('ftue')" style="margin-bottom:16px">
-        <div class="card-hd"><span class="card-title">FTUE funnel <span class="card-sub">users per step + cumulative playtime · amber ring = 10-min milestone</span></span><span class="card-cta">View details →</span></div>
+        <div class="card-hd"><span class="card-title">FTUE Funnel <span class="card-sub">users per step + cumulative playtime · amber ring = 10-min milestone</span></span><span class="card-cta">View details →</span></div>
         <div class="stat-grid" id="ovFtueStats" style="margin-bottom:14px"></div>
         <div class="cv-wrap tall"><canvas id="cvOvFtueChart"></canvas></div>
       </div>
@@ -181,16 +181,16 @@
       <!-- Shop level + day count preview -->
       <div class="card clickable ov-section-card" data-section="events" onclick="goToTab('events')" style="margin-bottom:16px">
         <div class="card-hd">
-          <span class="card-title">Progression events <span class="card-sub">shop level · day count</span></span>
+          <span class="card-title">Progress Events <span class="card-sub">shop level · day count</span></span>
           <span class="card-cta">View details →</span>
         </div>
         <div class="row row-2b" style="margin-bottom:0;gap:14px">
           <div>
-            <div class="mini-section-label">Shop level (L1-L15)</div>
+            <div class="mini-section-label">Players by shop level (L1–L15)</div>
             <div class="cv-wrap" style="height:200px"><canvas id="cvOvShopLevel"></canvas></div>
           </div>
           <div>
-            <div class="mini-section-label">Day count (D1-D15)</div>
+            <div class="mini-section-label">Players by day (D1–D15)</div>
             <div class="cv-wrap" style="height:200px"><canvas id="cvOvDayCount"></canvas></div>
           </div>
         </div>
@@ -203,7 +203,7 @@
       <!-- two halves: this row held three cards until Live Ops was hidden -->
       <div class="row row-2b">
         <div class="card clickable ov-section-card" data-section="stability" onclick="goToTab('stability')">
-          <div class="card-hd"><span class="card-title">Stability <span class="card-sub">Crash & ANR</span></span><span class="card-cta">Details →</span></div>
+          <div class="card-hd"><span class="card-title">Stability <span class="card-sub">Crash & ANR</span></span><span class="card-cta">View details →</span></div>
           <div class="stat-grid" id="ovStab"></div>
         </div>
         <!-- The Player Rating card stood here; the Player Rating page was
@@ -428,7 +428,7 @@
       </div>
       <div class="card">
         <div class="card-hd">
-          <span class="card-title">FTUE funnel <span class="card-sub">engagement vs period new users · amber ring = 10-minute milestone</span></span>
+          <span class="card-title">FTUE Funnel <span class="card-sub">engagement vs period new users · amber ring = 10-minute milestone</span></span>
           <span class="card-badge" id="ftueBadge">—</span>
         </div>
         <div class="tbl-head six"><span>Step</span><span>Users</span><span>Engagement</span><span>Eng. %</span><span>Step drop</span><span>Playtime</span></div>
@@ -456,10 +456,7 @@
         </div>
         <div class="card">
           <div class="card-hd"><span class="card-title">Health limits <span class="card-sub">configured thresholds</span></span></div>
-          <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
-            <div style="font-family:var(--mono);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Configured limits</div>
-            <div id="stabLimits" style="display:flex;gap:14px;font-size:11px;flex-wrap:wrap;font-family:var(--mono)"></div>
-          </div>
+          <div class="stat-grid" id="stabLimits"></div>
         </div>
       </div>
     </div>
@@ -557,15 +554,15 @@
           <div class="card-hd"><span class="card-title">Add user</span></div>
           <div class="um-form">
             <div class="form-group"><label class="form-lbl" for="nuEmail">Email</label>
-              <input class="form-ctrl" id="nuEmail" type="email" placeholder="user@company.com"/></div>
+              <input class="form-ctrl" id="nuEmail" type="email" autocomplete="off" placeholder="user@company.com"/></div>
             <div class="form-group"><label class="form-lbl" for="nuName">Name</label>
-              <input class="form-ctrl" id="nuName" placeholder="Full name"/></div>
+              <input class="form-ctrl" id="nuName" autocomplete="off" placeholder="Full name"/></div>
             <div class="form-group"><label class="form-lbl" for="nuPwd">Password</label>
-              <input class="form-ctrl" id="nuPwd" type="password" placeholder="First password"/></div>
+              <input class="form-ctrl" id="nuPwd" type="password" autocomplete="new-password" placeholder="First password"/></div>
             <div class="form-group"><label class="form-lbl" for="nuTeam">Team</label>
               <select class="form-ctrl" id="nuTeam" data-popup><option value="">No team</option></select></div>
             <div class="form-group"><label class="form-lbl" for="nuGames">Games</label>
-              <input class="form-ctrl" id="nuGames" placeholder="* for all, or mss_android,mss_ios" value="*"/></div>
+              <input class="form-ctrl" id="nuGames" autocomplete="off" placeholder="* for all, or mss_android,mss_ios" value="*"/></div>
           </div>
           <div class="um-actions">
             <button class="btn-primary" id="nuAddBtn" onclick="addUser()">Add user</button>

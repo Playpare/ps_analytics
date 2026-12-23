@@ -282,7 +282,7 @@ const finite=v=>typeof v==='number'&&Number.isFinite(v);
 const num=(v,d=0)=>finite(v)?v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'N/A';
 const money=(v,d=0)=>finite(v)?'$'+v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'N/A';
 const pct=(v,d=1,ratio=true)=>finite(v)?num(ratio?v*100:v,d)+'%':'N/A';
-const shortDate=s=>{if(!s)return 'N/A';const d=new Date(s+'T00:00:00');return Number.isNaN(d.getTime())?s:d.toLocaleDateString('en-US',{month:'short',day:'2-digit'});};
+const shortDate=s=>{if(!s)return 'N/A';const d=new Date(s+'T00:00:00');return Number.isNaN(d.getTime())?s:d.getDate()+' '+d.toLocaleDateString('en-US',{month:'short'});};
 /* Pinned to en-US 12-hour rather than left to toLocaleTimeString()'s default,
    which follows the browser locale and prints 23:52:41 on a 24-hour machine.
    The three reports state the load time identically. */
@@ -290,17 +290,52 @@ const clockTime=d=>new Date(d).toLocaleTimeString('en-US',{hour:'numeric',minute
 const longRange=(a,b)=>a&&b?shortDate(a)+' - '+shortDate(b)+', '+String(b).slice(0,4):'N/A';
 const change=(cur,prev)=>finite(cur)&&finite(prev)&&prev!==0?(cur-prev)/Math.abs(prev):null;
 const deltaText=(cur,prev,suffix='')=>{const d=change(cur,prev);if(!finite(d))return 'Previous comparison unavailable';return (d>=0?'+':'-')+num(Math.abs(d)*100,1)+'%'+suffix;};
-const deltaHTML=(cur,prev,formatter)=>{const d=change(cur,prev);if(!finite(d))return '<span style="color:var(--t3)">Previous comparison unavailable</span>';return '<span class="'+(d>=0?'up':'down')+'">'+(d>=0?'+':'-')+num(Math.abs(d)*100,1)+'% WoW</span> <span style="color:var(--t3);font-family:\'Segoe UI\'">vs '+formatter(prev)+' previous</span>';};
+/* "▲ 2.7% vs $254,812", as on every page. low: a rise is bad news */
+const deltaHTML=(cur,prev,formatter,low)=>{const d=change(cur,prev);if(!finite(d))return 'No previous figure';const up=d>=0;return '<b class="pro-dv '+(up!==!!low?'up':'down')+'">'+(up?'▲ ':'▼ ')+num(Math.abs(d)*100,1)+'%</b><span class="pro-mut"> vs '+formatter(prev)+'</span>';};
 const sum=o=>Object.values(o||{}).reduce((a,v)=>a+(finite(v)?v:0),0);
 
 function slide(title){return [...document.querySelectorAll('.slide')].find(s=>clean(s.querySelector('.h1')?.textContent).includes(title));}
 function kpiBox(s,label){return s&&[...s.querySelectorAll('.kpi')].find(k=>clean(k.querySelector('.l')?.textContent).toLowerCase().startsWith(label.toLowerCase()));}
-function setKpi(s,label,value,cur,prev,formatter,note){
+/* note: more about the number, read by resting the mouse on the card
+   (design/shared/kpi-wave.js). With nothing to compare it is the line itself. */
+function setKpi(s,label,value,cur,prev,formatter,note,low){
   const k=kpiBox(s,label);if(!k)return;
   const v=k.querySelector('.v');if(v)v.textContent=value;
   const ds=[...k.querySelectorAll('.d')];
-  if(ds.length){ds[0].innerHTML=note!==undefined?note:deltaHTML(cur,prev,formatter||num);for(let i=1;i<ds.length;i++)ds[i].textContent='';}
+  if(ds.length){const compare=note===undefined||finite(change(cur,prev));ds[0].className='d';ds[0].innerHTML=compare?deltaHTML(cur,prev,formatter||num,low):note;ds[0].dataset.more=compare&&note||'';for(let i=1;i<ds.length;i++)ds[i].textContent='';}
 }
+/* The graph line along the bottom of a card: the real daily values behind its
+   number, drawn by the shared report design (report-pro.js) as on the UA
+   Report. A card whose figure has no daily source simply gets no line. */
+function setSpark(s,label,values,dates,test){
+  const k=kpiBox(s,label);if(!k)return;
+  const pairs=(values||[]).map((v,i)=>({v,d:(dates||[])[i]})).filter(x=>finite(x.v)&&(!test||test(x.v)));
+  if(pairs.length<2){k.removeAttribute('data-spark');k.removeAttribute('data-spark-dates');return;}
+  k.setAttribute('data-spark-dates',pairs.map(x=>x.d||'').join(','));
+  k.setAttribute('data-spark',pairs.map(x=>+x.v.toPrecision(8)).join(','));
+}
+const positive=v=>v>0;
+/* data.dailyRevenue (last 31 days of the selection) as rows with their date.
+   - Days at the end where ads or IAP have not arrived yet are left out: a half
+     day would draw as a crash.
+   - A backend from before December 2026 puts a whole week of Android IAP on
+     its Monday. Such a Monday (over 3x a usual day) has no usable IAP. */
+function dailyRows(data,platform){
+  const dr=data.dailyRevenue,rows=(dr?.[platform]||[]).map((r,i)=>({...r,date:dr.labels[i]}));
+  const usual=rows.map(r=>r.iap_gross).filter(v=>v>0).sort((a,b)=>a-b),mid=usual[Math.floor(usual.length/2)]||0;
+  rows.forEach(r=>{
+    if(platform==='Android'&&usual.length>3&&r.iap_gross>mid*3&&new Date(r.date+'T00:00:00').getDay()===1)r.iap_gross=r.iap_net=null;
+    r.total=r.iap_gross==null?null:(r.totad||0)+iapRevenue(r,data);
+  });
+  while(rows.length&&!(rows[rows.length-1].totad>0&&rows[rows.length-1].iap_gross!==0))rows.pop();
+  return rows;
+}
+/* one value per day out of the three ad formats, the way the card combines them */
+function perFormat(series,join){
+  const all=['Rewarded','Interstitial','Banner'].map(f=>series?.[f]||[]);
+  return all[0].map((x,i)=>{const v=all.map(a=>a[i]);return v.every(finite)?join(v):null;});
+}
+const percent=a=>(a||[]).map(v=>finite(v)?v*100:null);
 /* .status is hidden in the header bar, so the covered range gets its own
    element beside the picker rather than riding along in the status text. */
 function setRangeSpan(start,end){const e=document.getElementById('weeklyRangeSpan');if(!e)return;e.textContent=(start&&end)?shortDate(start)+' – '+shortDate(end):'';}
@@ -434,6 +469,8 @@ function lineChart(id,labels,series,yFormatter){
   const fitted=fitLineWindow(labels,series);labels=fitted.labels;series=fitted.series;
   const datasets=series.filter(s=>Array.isArray(s.data)).map((s,i)=>({label:s.label,data:s.data.map(v=>finite(v)?v:null),borderColor:s.color||COLORS[i%COLORS.length],backgroundColor:(s.color||COLORS[i%COLORS.length])+'20',borderWidth:s.dash?1.4:1.8,borderDash:s.dash?[6,4]:[],pointRadius:labels.length<=2?3:0,pointHoverRadius:3,tension:.28,spanGaps:true,fill:!!s.fill}));
   const formatter=yFormatter||num,options=commonOptions(formatter,false);options.layout={padding:{right:82}};options.plugins.liveEndLabels={formatter};
+  /* a chart that brings its own Trend series does not need the automatic one as well */
+  if(series.some(s=>s.label==='Trend'))options.plugins.trendLine=false;
   STATE.charts[id]=new Chart(el,{type:'line',data:{labels,datasets},options,plugins:[liveEndLabels]});
 }
 /* Donuts match the UA Report: a ring with gaps between slices, the total in
@@ -616,12 +653,17 @@ function renderOverview(data){
   setKpi(s,'Combined Revenue',money(combined),combined,combinedPrev,money);
   setKpi(s,'iOS Revenue',money(iTot),iTot,ipTot,money);
   setKpi(s,'Android Revenue',money(aTot),aTot,apTot,money);
-  setKpi(s,'Revenue Streams','Ad + IAP',null,null,null,'Live totals from all available ad and IAP sources');
+  setKpi(s,'Revenue Streams','Ad + IAP',null,null,null,'All ad and IAP sources');
+  const iDays=dailyRows(data,'iOS'),aDays=dailyRows(data,'Android'),aBy=new Map(aDays.map(r=>[r.date,r.total]));
+  const both=iDays.map(r=>finite(r.total)&&finite(aBy.get(r.date))?r.total+aBy.get(r.date):null);
+  setSpark(s,'Combined Revenue',both,iDays.map(r=>r.date),positive);
+  setSpark(s,'iOS Revenue',iDays.map(r=>r.total),iDays.map(r=>r.date),positive);
+  setSpark(s,'Android Revenue',aDays.map(r=>r.total),aDays.map(r=>r.date),positive);
   const weekly=data.weeklySeries||[];
-  const barLabels=weekly.map(x=>shortDate(x.meta.curStart)+'-'+shortDate(x.meta.curEnd));
+  const barLabels=weekly.map(x=>shortDate(x.meta.curStart)+' – '+shortDate(x.meta.curEnd));
   const weeklyAd=weekly.map(x=>(x.iOS.W_current.totad||0)+(x.Android.W_current.totad||0));
   const weeklyIap=weekly.map(x=>iapRevenue(x.iOS.W_current,x)+iapRevenue(x.Android.W_current,x));
-  barChart('trendChart',barLabels.length?barLabels:[shortDate(data.meta.curStart)+'-'+shortDate(data.meta.curEnd)],[{label:'Ad Revenue',data:barLabels.length?weeklyAd:[(iw.totad||0)+(aw.totad||0)],color:'#4d9fff'},{label:'IAP Net',data:barLabels.length?weeklyIap:[iIap+aIap],color:'#00e5c3'}]);
+  barChart('trendChart',barLabels.length?barLabels:[shortDate(data.meta.curStart)+' – '+shortDate(data.meta.curEnd)],[{label:'Ad Revenue',data:barLabels.length?weeklyAd:[(iw.totad||0)+(aw.totad||0)],color:'#4d9fff'},{label:'IAP Net',data:barLabels.length?weeklyIap:[iIap+aIap],color:'#00e5c3'}]);
   const iosCols=['#4d9fff','rgba(77,159,255,.42)'],andCols=['#00ad99','rgba(0,126,111,.72)'];
   doughnut('iosSplit',['Ad Revenue','IAP'],[iw.totad,iIap],iosCols,'#fff');
   doughnut('andSplit',['Ad Revenue','IAP'],[aw.totad,aIap],andCols,'#fff');
@@ -690,10 +732,15 @@ function renderPlacementShare(data,platform,s){
 
 function renderAdOverview(data,platform){
   const prefix=platform==='iOS'?'iOS':'Android',s=slide(prefix+' Total Ad Revenue Overview'),w=data[platform].W_current,p=data[platform].W_prev,color=platform==='iOS'?'var(--ios)':'var(--and)';
-  setKpi(s,'Total Ad Revenue',money(w.totad),w.totad,p.totad,money,'Includes standard formats, immersive, and failover | '+deltaHTML(w.totad,p.totad,money));
+  setKpi(s,'Total Ad Revenue',money(w.totad),w.totad,p.totad,money,'Includes standard formats, immersive, and failover');
   setKpi(s,'ARPDAU',money(w.arpdau,4),w.arpdau,p.arpdau,v=>money(v,4));
   setKpi(s,'Ad Viewer Rate',pct(w.avr_all,1,true),w.avr_all,p.avr_all,v=>pct(v,1,true));
   setKpi(s,'Imp / DAU',num(w.impdau_all,1),w.impdau_all,p.impdau_all,v=>num(v,1));
+  const days=dailyRows(data,platform),dd=days.map(r=>r.date),t=data.trend?.[platform],tl=data.trend?.labels;
+  setSpark(s,'Total Ad Revenue',days.map(r=>r.totad),dd,positive);
+  setSpark(s,'ARPDAU',days.map(r=>r.arpdau),dd,positive);
+  setSpark(s,'Ad Viewer Rate',percent(perFormat(t?.avr,v=>(v[0]+v[1]+v[2])/3)),tl,positive);
+  setSpark(s,'Imp / DAU',perFormat(t?.impdau,v=>v[0]+v[1]+v[2]),tl,positive);
   const card=[...s.querySelectorAll('.card')].find(c=>clean(c.querySelector('h2')?.textContent).includes('Ad Revenue by Format'));
   if(card){
     const items=[['Rewarded',w.rewarded],['Interstitial',w.interstitial],['Banner',w.banner],['Failover (AdMob)',w.failover],['Immersive',w.immersive]],den=w.totad||1;
@@ -708,8 +755,12 @@ function renderAdOverview(data,platform){
 function renderImmersive(data,platform){
   const name=platform==='iOS'?'iOS':'Android',s=slide(name+' Immersive Ads'),w=data[platform].W_current,p=data[platform].W_prev,imp=w.gadsme_imp+w.anzu_imp,blend=imp?w.immersive/imp*1000:null,fill=imp?(w.gadsme_fill*w.gadsme_imp+w.anzu_fill*w.anzu_imp)/imp:null;
   setKpi(s,'Total Immersive Rev',money(w.immersive),w.immersive,p.immersive,money);
-  setKpi(s,'Blended eCPM',money(blend,3),null,null,null,'Revenue / impressions x 1000');
-  setKpi(s,'Blended Fill Rate',pct(fill,2,false),null,null,null,'Impression-weighted Gadsme + Anzu');
+  const pimp=p.gadsme_imp+p.anzu_imp,pblend=pimp?p.immersive/pimp*1000:null,pfill=pimp?(p.gadsme_fill*p.gadsme_imp+p.anzu_fill*p.anzu_imp)/pimp:null;
+  setKpi(s,'Blended eCPM',money(blend,3),blend,pblend,v=>money(v,3),'Revenue / impressions x 1000');
+  setKpi(s,'Blended Fill Rate',pct(fill,2,false),fill,pfill,v=>pct(v,2,false),'Impression-weighted Gadsme + Anzu');
+  const days=dailyRows(data,platform),dd=days.map(r=>r.date);
+  [['Total Immersive Rev','immersive'],['Blended eCPM','immersive_ecpm'],['Blended Fill Rate','immersive_fill'],['AdMob Failover','failover_pct']]
+    .forEach(([label,key])=>setSpark(s,label,days.map(r=>r[key]),dd,positive));
   /* AdMob failover is NOT an immersive network, and this slide is a Gadsme
      vs Anzu comparison. Its figure lives in the Ad Overview's revenue mix,
      where it sits beside rewarded, interstitial and banner - which is the
@@ -720,7 +771,7 @@ function renderImmersive(data,platform){
      Immersive slide still carries it and the same argument applies there -
      left alone rather than widened past the request. */
   if(platform!=='iOS')
-    setKpi(s,'AdMob Failover',pct(w.failover_pct,1,false),null,null,null,(finite(w.failover_pct)&&w.failover_pct<=10?'Within':'Above')+' 10% target | '+money(w.failover));
+    setKpi(s,'AdMob Failover',pct(w.failover_pct,1,false),w.failover_pct,p.failover_pct,v=>pct(v,1,false),(finite(w.failover_pct)&&w.failover_pct<=10?'Within':'Above')+' 10% target, '+money(w.failover),true);
   const table=s.querySelector('table'),tbody=table?.querySelector('tbody');if(tbody){const winner=(a,b,low)=>!finite(a)||!finite(b)?'N/A':((low?a<b:a>b)?'Gadsme':'Anzu'),rows=[['Revenue',w.gadsme,w.anzu,money,'139,92,246'],['Impressions',w.gadsme_imp,w.anzu_imp,num,'77,159,255'],['eCPM',w.gadsme_ecpm,w.anzu_ecpm,v=>money(v,3),'236,10,155'],['Fill Rate',w.gadsme_fill,w.anzu_fill,v=>pct(v,2,false),'255,184,0']];tbody.innerHTML=rows.map(r=>{const values=[...new Set([r[1],r[2]].filter(finite).map(v=>Math.abs(v)))].sort((a,b)=>a-b),/* No shading. This table has a Winner column that says outright which of
        the two is bigger, and the tint said the same thing again - backwards,
        since the ramp put the strongest colour on the smaller number. */
@@ -743,9 +794,14 @@ function renderFormatSnapshot(data,platform,format){
   ensureUsHeader_(s);
   setKpi(s,'Revenue',money(w[cfg.field]),w[cfg.field],p[cfg.field],money);
   const bEcpm=benchValue(data,platform,format,'eCPM'),bAvr=benchValue(data,platform,format,'Viewer_Rate');
-  setKpi(s,'eCPM',money(w[cfg.ecpm],2),w[cfg.ecpm],p[cfg.ecpm],v=>money(v,2),(finite(bEcpm)?'vs '+money(bEcpm,2)+' live benchmark | ':'')+deltaHTML(w[cfg.ecpm],p[cfg.ecpm],v=>money(v,2)));
-  setKpi(s,'Viewer Rate',pct(w[cfg.avr],1,true),w[cfg.avr],p[cfg.avr],v=>pct(v,1,true),(finite(bAvr)?'vs '+pct(bAvr,1,true)+' live benchmark | ':'')+deltaHTML(w[cfg.avr],p[cfg.avr],v=>pct(v,1,true)));
+  setKpi(s,'eCPM',money(w[cfg.ecpm],2),w[cfg.ecpm],p[cfg.ecpm],v=>money(v,2),finite(bEcpm)?'Live benchmark '+money(bEcpm,2):'');
+  setKpi(s,'Viewer Rate',pct(w[cfg.avr],1,true),w[cfg.avr],p[cfg.avr],v=>pct(v,1,true),finite(bAvr)?'Live benchmark '+pct(bAvr,1,true):'');
   setKpi(s,'Imp / DAU',num(w[cfg.imp],2),w[cfg.imp],p[cfg.imp],v=>num(v,2));
+  const days=dailyRows(data,platform),t=data.trend?.[platform],tl=data.trend?.labels;
+  setSpark(s,'Revenue',days.map(r=>r[cfg.field]),days.map(r=>r.date),positive);
+  setSpark(s,'eCPM',t?.ecpm?.[format],tl,positive);
+  setSpark(s,'Viewer Rate',percent(t?.avr?.[format]),tl,positive);
+  setSpark(s,'Imp / DAU',t?.impdau?.[format],tl,positive);
   const table=s.querySelector('table.airy'),tbody=table?.querySelector('tbody'),bD0=benchValue(data,platform,format,'D0_IPU');
   const uc=(u.cohort&&u.cohort[format])?u.cohort[format]:{};   // US cumulative Imp/User
   if(tbody)tbody.innerHTML=rowHtml('eCPM',w[cfg.ecpm],u[cfg.ecpm],bEcpm,p[cfg.ecpm],v=>money(v,2))+rowHtml('Viewer Rate',w[cfg.avr],u[cfg.avr],bAvr,p[cfg.avr],v=>pct(v,1,true))+rowHtml('Imp/DAU',w[cfg.imp],u[cfg.imp],null,p[cfg.imp],v=>num(v,2))+rowHtml('Imp/User D0',c.d0,uc.d0,bD0,pc.d0,v=>num(v,2))+rowHtml('Imp/User D7 cumulative'+(c.projected?' | projected':''),c.d7,uc.d7,null,pc.d7,v=>num(v,2))+rowHtml('Imp/User D27 cumulative'+(c.projected?' | projected':''),c.d27,uc.d27,null,pc.d27,v=>num(v,2))+rowHtml('DAU',w.dau,u.dau,null,p.dau,v=>num(v,0))+rowHtml('ARPDAU blended',w.arpdau,u.arpdau,null,p.arpdau,v=>money(v,4));
@@ -807,6 +863,11 @@ function renderIAP(data,platform){
   setKpi(detail,'ARPPU',money(w.arppu,2),w.arppu,p.arppu,v=>money(v,2));
   setKpi(detail,platform==='iOS'?'Paying Users':'Paying Buyers',num(w.payers),w.payers,p.payers,v=>num(v));
   setKpi(detail,'Purchase Rate',pct(w.prate,3,true),w.prate,p.prate,v=>pct(v,3,true));
+  const days=dailyRows(data,platform),dd=days.map(r=>r.date),ti=data.trend?.[platform]?.iap,il=ti?.labels||data.trend?.labels;
+  setSpark(detail,'IAP Sales',days.map(r=>r.iap_gross),dd,positive);
+  setSpark(detail,'ARPPU',ti?.arppu,il,positive);
+  setSpark(detail,platform==='iOS'?'Paying Users':'Paying Buyers',days.map(r=>r.payers),dd,positive);
+  setSpark(detail,'Purchase Rate',percent(ti?.prate),il,positive);
   renderProductTables(detail,w.products||{},p.products||{});
   const productHeading=[...(detail?.querySelectorAll('h2')||[])].find(h=>clean(h.textContent).includes('All IAP Products'));if(productHeading)productHeading.textContent='All IAP Products (Previous to Current | live product values)';
   hideCardByHeading(detail,'Purchase Timing');
@@ -886,6 +947,8 @@ function validAnalyticsSeries(values,test){return (values||[]).map((value,index)
 function renderAnalytics(data,platform){
   const name=platform==='iOS'?'iOS':'Android',pre=platform==='iOS'?'ios':'and',s=slide(name+' Player Analytics Overview'),w=data.analytics[platform].W_current,p=data.analytics[platform].W_prev,t=data.trend?.[platform]?.analytics||{},labels=t.labels||data.trend?.labels||[];
   setKpi(s,'DAU',num(w.dau),w.dau,p.dau,v=>num(v));setKpi(s,'New Installs / Day',num(w.installs),w.installs,p.installs,v=>num(v));setKpi(s,'Sessions / User',num(w.sessions,2),w.sessions,p.sessions,v=>num(v,2));setKpi(s,'Playtime / User',num(w.playtimeAvg,0)+'s',w.playtimeAvg,p.playtimeAvg,v=>num(v,0)+'s');setKpi(s,'D1 Retention',pct(w.d1,1,true),w.d1,p.d1,v=>pct(v,1,true));setKpi(s,'D7 Retention',pct(w.d7,1,true),w.d7,p.d7,v=>pct(v,1,true));setKpi(s,'Data Window',(labels.length||data.meta.trendDays)+' days',null,null,null,(labels[0]?longRange(labels[0],labels[labels.length-1]):'Live trend window'));setKpi(s,'Reporting Week',shortDate(data.meta.curStart)+' - '+shortDate(data.meta.curEnd),null,null,null,'Current selection');
+  [['DAU','dau'],['New Installs / Day','installs'],['Sessions / User','sessions',v=>v>0&&v<=20],['Playtime / User','playtimeAvg'],['D1 Retention','d1'],['D7 Retention','d7']]
+    .forEach(([label,key,test])=>setSpark(s,label,t[key],labels,test||positive));
   // The live analytics endpoint already returns retention in percentage
   // points (for example 0.4114 in Sheets becomes 41.14 here). Keep the
   // returned live values unchanged so Daily and its fitted Trend share units.
@@ -896,6 +959,8 @@ function renderEngagement(data,platform){
   const name=platform==='iOS'?'iOS':'Android',pre=platform==='iOS'?'ios':'and',s=slide(name+' Engagement Depth'),w=data.analytics[platform].W_current,p=data.analytics[platform].W_prev,shop=data.shopDayCount[platform]||{},ft=data.ftue[platform]||{},t=data.trend?.[platform]?.analytics||{},tf=data.trend?.[platform]?.ftue||{},labels=t.labels||data.trend?.labels||[];
   setKpi(s,'Playtime D0',num(w.playtimeD0,0)+'s',w.playtimeD0,p.playtimeD0,v=>num(v,0)+'s');setKpi(s,'Playtime Avg',num(w.playtimeAvg,0)+'s',w.playtimeAvg,p.playtimeAvg,v=>num(v,0)+'s');setKpi(s,'Session Length D0',num(w.sessionLengthD0,0)+'s',w.sessionLengthD0,p.sessionLengthD0,v=>num(v,0)+'s');
   setKpi(s,'Reach Shop Lvl 10',pct(shop.shopLevel?.reachAt10,1,false),shop.shopLevel?.reachAt10,shop.shopLevelPrev?.reachAt10,v=>pct(v,1,false));setKpi(s,'Reach Day 10',pct(shop.dayCount?.reachAt10,1,false),shop.dayCount?.reachAt10,shop.dayCountPrev?.reachAt10,v=>pct(v,1,false));setKpi(s,'FTUE @10 min Engaged',pct(ft.W_current,1,false),ft.W_current,ft.W_prev,v=>pct(v,1,false));
+  [['Playtime D0','playtimeD0'],['Playtime Avg','playtimeAvg'],['Session Length D0','sessionLengthD0']].forEach(([label,key])=>setSpark(s,label,t[key],labels,positive));
+  setSpark(s,'FTUE @10 min Engaged',tf.ftue,tf.labels||labels,positive);
   const color=platform==='iOS'?'#4d9fff':'#00e5c3',withTrend=(values,lineColor,test)=>{values=validAnalyticsSeries(values,test);return [{label:'Trend',data:linearTrend(values),color:'#edf2ff',dash:true},{label:'Daily',data:values,color:lineColor,fill:true}];};lineChart(pre+'PlaytimeD0',labels,withTrend(t.playtimeD0,color,v=>v>0),v=>num(v,0)+'s');lineChart(pre+'PlaytimeAvg',labels,withTrend(t.playtimeAvg,'#00e5c3',v=>v>0),v=>num(v,0)+'s');lineChart(pre+'SessLen',labels,withTrend(t.sessionLengthD0,'#ffb800',v=>v>0),v=>num(v,0)+'s');const ftValues=validAnalyticsSeries(tf.ftue,v=>v>=0&&v<=100),ftHasData=ftValues.some(v=>finite(v));const ftCard=document.getElementById(pre+'Ftue')?.closest('.card');if(ftCard)ftCard.style.display=ftHasData?'':'none';if(ftHasData)lineChart(pre+'Ftue',tf.labels||labels,withTrend(ftValues,'#a78bfa'),v=>num(v,1)+'%');
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}

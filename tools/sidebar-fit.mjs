@@ -27,22 +27,22 @@ try {
       await page.waitForTimeout(1200);
       const r = await page.evaluate((c) => {
         /* without data the nav is never built, so draw the real one's markup:
-           8 groups, 16 pages, as an admin sees it (Data Health is last) */
+           6 groups, 18 pages, as an admin sees it */
         const nav = document.getElementById('sbNav');
         if (nav && !nav.children.length) {
-          const G = [['Dashboard',['Overview','Executive']],['Growth',['Growth']],
-            ['Player Metrics',['Retention','Engagement','FTUE Funnel']],['Gameplay',['Progress Events']],
-            ['App Health',['Stability']],
-            ['Reports',['Negative Spend','UA Report','Monetization','Life Time','ASO','Creative']],
-            ['Config',['Thresholds','User Management']],
-            ['Data',['Data Health']]];
+          const G = [['Overview',['Overview','Executive']],
+            ['Growth',['Growth','UA Report','ASO','Creative','Negative Spend']],
+            ['Player',['Retention','Engagement','FTUE Funnel','Progress Events']],
+            ['Revenue',['IAP','Monetization','Life Time']],
+            ['Health',['Stability','Data Health']],
+            ['Settings',['Thresholds','User Management']]];
           const ico = '<svg width="17" height="17" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/></svg>';
-          nav.innerHTML = G.map(([g, items]) => '<div class="sb-section">' + g + '</div>' +
-            items.map(l => '<div class="nav-item">' + ico + '<span class="nav-lbl">' + l + '</span></div>').join('')).join('');
+          nav.innerHTML = G.map(([g, items]) => '<div class="sb-group"><div class="sb-section">' + g + '</div>' +
+            items.map(l => '<div class="nav-item">' + ico + '<span class="nav-lbl">' + l + '</span></div>').join('') + '</div>').join('');
         }
         if (c) document.body.classList.add('sb-collapsed');
         const sb = document.querySelector('.sidebar');
-        return { client: sb.clientHeight, scroll: sb.scrollHeight,
+        return { client: sb.clientHeight, scroll: sb.scrollHeight + nav.scrollHeight - nav.clientHeight,
                  items: document.querySelectorAll('.sidebar .nav-item').length };
       }, collapsed);
       const ok = r.scroll <= r.client + 1;

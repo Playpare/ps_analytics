@@ -1,0 +1,87 @@
+/* ============================================================================
+   report-polish.css - one spacing and one type scale for the reports: Negative
+   Spend, UA Report, IAP, Monetization, Life Time, ASO. The numbers are the
+   dashboard's own (design/hub/polish.css): 18px between cards, 26px at the
+   sides, 20px card titles, 12px square legend boxes. Loaded last by
+   report-pro.js. Not for Creative (it does not load report-pro.js) nor for
+   Executive (:not(.exec-pro); its own are in exec-pro.css).
+   The run of :not(#_) is only weight, so these win over each report's older
+   rules. Sizes are divided by --mon-zoom because Monetization enlarges its
+   page (1 everywhere else).
+   ========================================================================== */
+
+/* ---- space: the same between any two cards, and at both sides ------------ */
+html.report-pro:not(.exec-pro) body :is(.kpi-row, .kpis, .acts, .stack, .two, .row2, .grid-main, .piegrid, .page-pies, .grid2, .grid3, .sb > div:has(> .card)):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { gap: calc(18px / var(--mon-zoom, 1)) !important }
+html.report-pro:not(.exec-pro) body :is(.kpi-row, .kpis, .acts):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: 0 !important; margin-bottom: calc(18px / var(--mon-zoom, 1)) !important }
+html.report-pro:not(.exec-pro) body :is(.kpi-row, .kpis, .acts):last-child:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-bottom: 0 !important }
+html.report-pro:not(.exec-pro) body .mt:not(.kpi-row):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: calc(18px / var(--mon-zoom, 1)) !important }
+html.report-pro:not(.exec-pro) body :is(.kpi-row, .kpis) + .mt:not(.kpi-row):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: 0 !important }
+html.report-pro:not(.exec-pro) body .mt + :is(.kpi-row, .kpis):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: calc(18px / var(--mon-zoom, 1)) !important }
+html.report-pro:not(.exec-pro) body :is(.sb, .sect) > div:has(> .card) + div:has(> .card):not(.mt):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: calc(18px / var(--mon-zoom, 1)) !important }
+html.report-pro:not(.exec-pro) body .sb > div:has(> .card):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-bottom: 0 !important }
+html.report-pro:not(.exec-pro) body .sb:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: calc(18px / var(--mon-zoom, 1)) calc(26px / var(--mon-zoom, 1)) calc(26px / var(--mon-zoom, 1)) !important }
+html.report-pro:not(.exec-pro) body :is(.top, #tabnav):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding-left: 26px !important; padding-right: 26px !important }
+html.report-pro:not(.exec-pro) body .sf:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding-left: 26px !important; padding-right: 26px !important }
+html.report-pro:not(.exec-pro) body .card > .chartbox:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: 0 !important }
+/* a row of three fills the width */
+html.report-pro:not(.exec-pro) body .kpis:has(> :nth-child(3):last-child):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important }
+/* ASO's framed sections */
+html.report-pro:not(.exec-pro) body .sect:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 18px !important; margin: 0 0 18px !important }
+html.report-pro:not(.exec-pro) body .secth:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-bottom: 18px !important }
+/* IAP: the card above already leaves 18px */
+html.report-pro:not(.exec-pro) body .section-label:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-bottom: 18px !important }
+html.report-pro:not(.exec-pro) body .pair + .section-label:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: 8px !important }
+
+/* ---- type ---------------------------------------------------------------- */
+html.report-pro:not(.exec-pro) body .h1:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: calc(30px / var(--mon-zoom, 1)) !important; margin: calc(4px / var(--mon-zoom, 1)) 0 calc(18px / var(--mon-zoom, 1)) !important }
+html.report-pro:not(.exec-pro) body :is(.card > h2, .card-head h2, .card-title, .chd h2, .chead h2, .dhead h2):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: calc(20px / var(--mon-zoom, 1)) !important; line-height: 1.3 !important }
+html.report-pro:not(.exec-pro) body .card > :is(h2, .card-head):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-top: 0 !important; margin-bottom: calc(16px / var(--mon-zoom, 1)) !important }
+html.report-pro:not(.exec-pro) body .card > .card-head h2:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin: 0 !important }
+html.report-pro:not(.exec-pro) body .card > h2:has(+ .card-sub):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-bottom: 4px !important }
+html.report-pro:not(.exec-pro) body .card h2 em:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 14px !important }
+/* ASO: green = better, red = worse, one arrow */
+html.report-pro:not(.exec-pro) body .kpi .d .tr.down:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #00c47a !important; font-weight: 700 !important }
+html.report-pro:not(.exec-pro) body .kpi .d .tr.up:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #ff4d6d !important; font-weight: 700 !important }
+html.report-pro:not(.exec-pro) body .kpi .d:has(.tr-pl) .tr:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-right: 5px }
+
+/* ---- legends written in HTML: the same square boxes, from the left -------- */
+html.report-pro:not(.exec-pro) body .key:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { gap: 7px !important; font-size: 14px !important; font-weight: 500 !important; color: #d3dae8 !important }
+html.report-pro:not(.exec-pro) body .key i:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { box-sizing: border-box; width: 12px !important; height: 12px !important; border-radius: 3px !important }
+html.report-pro:not(.exec-pro) body .key.key-dash i:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { height: 12px !important; border: 1.5px dashed var(--k) !important; background: none !important }
+html.report-pro:not(.exec-pro) body .keys:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { gap: 8px 20px !important }
+html.report-pro:not(.exec-pro) body .pd-legend:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { justify-content: flex-start !important; margin: 0 0 14px !important }
+html.report-pro:not(.exec-pro) body .pl-sw:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { width: 12px !important; height: 12px !important; border-radius: 3px !important }
+/* ASO repeated some graphs' legends below them */
+html.report-pro:not(.exec-pro) body .chartbox + .legend:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: none !important }
+
+/* ---- the rest ------------------------------------------------------------- */
+/* Negative Spend's table card: the same inner edge as the other cards */
+html.report-pro:not(.exec-pro) body #perfCard .chead:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 22px 26px 18px !important }
+html.report-pro:not(.exec-pro) body #perfCard .detail:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding-left: 26px !important; padding-right: 26px !important }
+html.report-pro:not(.exec-pro) body #perfTable :is(th, td):first-child:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding-left: 26px !important }
+html.report-pro:not(.exec-pro) body #perfTable :is(th, td):last-child:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding-right: 26px !important }
+html.report-pro:not(.exec-pro) body #pdSvg text[fill="var(--tick)"]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: 13.5px !important; font-weight: 500 !important }
+html.report-pro:not(.exec-pro) body .act.neg > .amt:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { color: #ff4d6d !important }
+/* Monetization: graphs fill their card, donut lists at the other reports' size */
+html.report-pro:not(.exec-pro) body .sb > div > .card:has(> .chart-box):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { display: flex !important; flex-direction: column }
+html.report-pro:not(.exec-pro) body .sb > div > .card > .chart-box:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { flex: 1 1 auto !important; min-height: 210px !important }
+html.report-pro:not(.exec-pro) body .dl .dl-lb:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: calc(15px / var(--mon-zoom, 1)) !important }
+html.report-pro:not(.exec-pro) body .dl .dl-chip:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: calc(14px / var(--mon-zoom, 1)) !important; height: calc(26px / var(--mon-zoom, 1)) !important; min-width: calc(56px / var(--mon-zoom, 1)) !important }
+/* IAP: stacked cards beside a tall one */
+html.report-pro:not(.exec-pro) body .fill > .stack > .card:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-bottom: 0 !important }
+html.report-pro:not(.exec-pro) body .fill > .stack:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { margin-bottom: 18px !important }
+/* ASO: small buttons at a readable size, theme table fits its card */
+html.report-pro:not(.exec-pro) body :is(.secth, .morebar) .btn:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { height: 36px !important; padding: 0 16px !important; font-size: 14px !important; font-weight: 500 !important }
+html.report-pro:not(.exec-pro) body :is(#tblAnThemes, #tblIoThemes):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { max-height: none !important }
+html.report-pro:not(.exec-pro) body :is(#tblAnThemes, #tblIoThemes) :is(th, td):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 10px 6px !important; font-size: 14px !important }
+html.report-pro:not(.exec-pro) body :is(#tblAnThemes, #tblIoThemes) td:first-child:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { white-space: normal !important; line-height: 1.3 !important }
+
+/* ---- a laptop beside the 224px sidebar ------------------------------------ */
+@media (max-width: 1300px) {
+html.report-pro:not(.exec-pro) body .two:has(#tblAnThemes, #tblIoThemes):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { grid-template-columns: minmax(0, 1fr) !important }
+html.report-pro:not(.exec-pro) body .tw.dense th:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 12px 4px !important; font-size: 12px !important }
+html.report-pro:not(.exec-pro) body .tw.dense td:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { padding: 14px 4px !important; font-size: 15px !important }
+html.report-pro:not(.exec-pro) body .ad-format-wide .chart-box:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { width: 180px !important; height: 180px !important }
+html.report-pro:not(.exec-pro) body .ad-format-wide .dl .dl-chip:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { min-width: calc(46px / var(--mon-zoom, 1)) !important; padding: 0 calc(6px / var(--mon-zoom, 1)) !important }
+html.report-pro:not(.exec-pro) body .ad-format-wide .dl .dl-lb:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) { font-size: calc(14px / var(--mon-zoom, 1)) !important }
+}

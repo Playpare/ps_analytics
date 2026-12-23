@@ -187,7 +187,7 @@ const uaLegendAxisGap={
   beforeUpdate(chart){
     if(!chart.legend||chart.legend._uaAxisGapApplied)return;
     const fit=chart.legend.fit;
-    chart.legend.fit=function(){fit.call(this);if(this.options.display!==false)this.height+=16;};
+    chart.legend.fit=function(){fit.call(this);if(this.options.display!==false)this.height+=14;};
     chart.legend._uaAxisGapApplied=true;
   }
 };
@@ -594,7 +594,7 @@ function donutCaption(title){
    hole (src/shared/donut.js) and the legend underneath. Shares live in the
    legend chips, so nothing is printed on the slices any more. */
 function pie(id,labels,values,title,opts){opts=opts||{};destroy(id);if(!$(id))return;ensurePieRow(id);charts[id]=new Chart($(id),{type:'doughnut',data:{labels,datasets:[{data:values,backgroundColor:PIE,borderWidth:0,spacing:3,borderRadius:5,hoverOffset:6,radius:'94%',cutout:'66%'}]},options:{maintainAspectRatio:false,layout:{padding:{top:8,right:8,bottom:8,left:8}},animation:{duration:500},plugins:{donutCenter:{label:donutCaption(title)},legend:{display:false},tooltip:{enabled:true,displayColors:true,callbacks:{label:ctx=>{const values=ctx.dataset.data,total=values.reduce((s,v)=>s+(Number(v)||0),0),value=Number(ctx.raw)||0,percentage=total?value/total*100:0;return ` ${percentage.toFixed(2)}%`}}},title:{display:false}}}});renderPieLegend(id,charts[id])}
-function shortDate(v){const d=dateVal(v);return d?d.toLocaleDateString('en-US',{month:'short',day:'numeric'}):String(v)}
+function shortDate(v){const d=dateVal(v);return d?d.toLocaleDateString('en-US',{day:'numeric'})+' '+d.toLocaleDateString('en-US',{month:'short'}):String(v)}
 function channelAgg(rows,valueKey='cost'){const m={};rows.forEach(r=>{const k=r.channel||'Unknown';m[k]=(m[k]||0)+num(r[valueKey])});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 /* The legend displays one decimal place. Drop entries whose dynamic share
    would round to 0.0%, rather than merely checking whether their raw value is
@@ -681,7 +681,7 @@ function analysisTotalsFromRows(rows,platform){
   return{cost,revenue,profit,roi:cost?revenue/cost:0};
 }
 function previousKpiValue(id,value){
-  if(/roi|roas/i.test(id))return value.toFixed(2);
+  if(/(roi|roas)$/i.test(id))return value.toFixed(2);   /* at the end only: "andROId" contains it too */
   if(/install/i.test(id))return compact(value);
   if(/spend|cost|revenue|profit/i.test(id))return money(value);
   return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(value);

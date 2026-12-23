@@ -2,7 +2,7 @@
 import { API_URLS, GAME_API_KEY, BUILD_ID, assertConfigured } from '../src/shared/config.js';
 import { getToken, clearSession, lastUser, login as sessionLogin, rememberUser }
   from '../src/shared/session.js';
-import { kpiAccent } from '../design/shared/kpi-colors.js';
+import { setWave } from '../design/shared/kpi-wave.js';
 import { renderKpiThresholds } from './kpi-thresholds.js';
 import { renderDataHealth, loadDataHealth, hasProblem } from './data-health.js';
 import { startKpiAlerts, refreshKpiAlerts, stopKpiAlerts } from './kpi-alerts.js';
@@ -21,6 +21,10 @@ const SHEET_API_KEY = GAME_API_KEY;
 const g = id => document.getElementById(id);
 let currentGame = 'mss_android';
 let currentTab = 'overview';
+/* The dashboard opens at the top: without this a refresh puts the page back at
+   the height it was left at. */
+history.scrollRestoration = 'manual';
+function toTop(){ window.scrollTo({ top:0, left:0, behavior:'instant' }); }
 let activeRange = 14;
 let dateFrom = '', dateTo = '';
 let DATA = {};
@@ -85,11 +89,12 @@ const NAV_ICONS = {
   uareport:  '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="2" width="12" height="12" rx="1.6"/><line x1="5" y1="10.5" x2="5" y2="7"/><line x1="8" y1="10.5" x2="8" y2="5"/><line x1="11" y1="10.5" x2="11" y2="8.5"/></svg>',
   monetization:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="6"/><path d="M10.5 5.5H7a1.5 1.5 0 100 3h2a1.5 1.5 0 010 3H5.5"/><line x1="8" y1="3.5" x2="8" y2="12.5"/></svg>',
   tilldate:  '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8" cy="8" r="6"/><path d="M8 4.2V8l2.6 1.6"/></svg>',
-  /* Executive (briefcase) and Creative (image), new with those two pages */
-  exec:      '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="1.8" y="4.6" width="12.4" height="9" rx="1.6"/><path d="M5.6 4.6V3.2a1 1 0 0 1 1-1h2.8a1 1 0 0 1 1 1v1.4M1.8 8.6h12.4"/></svg>',
+  iap:       '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2.5 5h11l-.9 8.5H3.4z"/><path d="M5.5 7V4.2a2.5 2.5 0 015 0V7" stroke-linecap="round"/></svg>',
+  /* Executive (laptop) and Creative (image), new with those two pages */
+  exec:      '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2.6" y="3" width="10.8" height="8" rx="1.3"/><path d="M1 13.4h14" stroke-linecap="round"/></svg>',
   creative:  '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="1.8" y="2.4" width="12.4" height="11.2" rx="1.6"/><circle cx="5.6" cy="6" r="1.2"/><path d="M14.2 10.6 10.6 7l-6.8 6.6"/></svg>',
   aso:       '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 1.6l1.9 4 4.3.5-3.2 2.9 .9 4.3L8 11.2 4.1 13.3l.9-4.3L1.8 6.1l4.3-.5z"/></svg>',
-  datahealth:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="3.6" rx="5.4" ry="2"/><path d="M2.6 3.6v8.8c0 1.1 2.4 2 5.4 2s5.4-.9 5.4-2V3.6"/><path d="m5.6 9.2 1.7 1.6 3.1-3.2"/></svg>',
+  datahealth:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="3.6" rx="5.4" ry="2"/><path d="M2.6 3.6v8.8c0 1.1 2.4 2 5.4 2s5.4-.9 5.4-2V3.6"/><path d="M2.6 6.5c0 1.1 2.4 2 5.4 2s5.4-.9 5.4-2M2.6 9.5c0 1.1 2.4 2 5.4 2s5.4-.9 5.4-2"/></svg>',
   users:     '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="6" cy="5" r="3"/><path d="M1 14c0-3 2-5 5-5s5 2 5 5"/><circle cx="12.5" cy="5" r="2"/><path d="M12.5 9c1.5 0 3 1 3 3.5"/></svg>',
 };
 
@@ -110,69 +115,61 @@ const NAV_ICONS = {
  * rather than something this file draws. Those load in an iframe, which is
  * why folding them in costs a registry entry instead of a port.
  */
+/* The sidebar draws one box per `group`, and `order` sets the order of the
+   boxes and of the pages in them, so keep the orders of a group together. */
 const SECTION_META = {
-  overview:   { group:'Dashboard',      label:'Overview',        order:10,  scope:'game' },
-  /* The Executive Dashboard, under Dashboard as "Executive". As in the
+  overview:   { group:'Overview', label:'Overview', order:10, scope:'game' },
+  /* The Executive Dashboard, under Overview as "Executive". As in the
      ps_analytics repo: its own page (reports/exec) and its own Apps Script
      backend (VITE_API_EXEC); it shows the whole portfolio, not one game. */
-  exec:       { group:'Dashboard',      label:'Executive',       order:15,  scope:'portfolio',
+  exec:       { group:'Overview', label:'Executive', order:15, scope:'portfolio',
                 report:'exec',           api:'exec' },
-  growth:     { group:'Growth',         label:'Growth',          order:20,  scope:'game' },
-  retention:  { group:'Player Metrics', label:'Retention',       order:30,  scope:'game' },
-  playtime:   { group:'Player Metrics', label:'Engagement',      order:40,  scope:'game' },
-  ftue:       { group:'Player Metrics', label:'FTUE Funnel',     order:50,  scope:'game' },
-  events:     { group:'Gameplay',       label:'Progress Events', order:80,  scope:'game' },
+  growth:     { group:'Growth', label:'Growth', order:20, scope:'game' },
+  retention:  { group:'Player', label:'Retention', order:30, scope:'game' },
+  playtime:   { group:'Player', label:'Engagement', order:40, scope:'game' },
+  ftue:       { group:'Player', label:'FTUE Funnel', order:50, scope:'game' },
+  events:     { group:'Player', label:'Progress Events', order:60, scope:'game' },
   /* hidden: drawn nowhere and reachable from nowhere, but kept here with
      its render and its markup intact. Live Ops has no data behind it yet;
      deleting the section would mean rebuilding it when it does. One word
      here is the whole switch. */
-  liveops:    { group:'Live Ops',       label:'Live Ops',        order:90,  scope:'game', hidden:true },
-  stability:  { group:'App Health',     label:'Stability',       order:100, scope:'game' },
+  liveops:    { group:'Player', label:'Live Ops', order:65, scope:'game', hidden:true },
+  stability:  { group:'Health', label:'Stability', order:80, scope:'game' },
   /* Player Rating: removed from the dashboard on request. hidden keeps its
      render and markup, so it can come back by deleting one word. */
-  rating:     { group:'App Health',     label:'Player Rating',   order:110, scope:'game', hidden:true },
+  rating:     { group:'Health', label:'Player Rating', order:85, scope:'game', hidden:true },
 
-  /* The reports. Order puts them after the game sections and before Config,
-     which is where a UA manager's eye goes second - the game overview first,
-     then what needs a decision today. */
+  /* The reports, each in the group it belongs to. */
   /* `report` is the directory the page lives in; `api` is its key in
      API_URLS. They are not always the same word - till-date/tilldate and
      negative-spend/negative differ - so the key is written down rather than
      derived from the path. Deriving it would work for three of the five and
      fail silently on the other two. */
-  negative:     { group:'Reports', label:'Negative Spend', order:200, scope:'ua',
+  negative:     { group:'Growth', label:'Negative Spend', order:28, scope:'ua',
                   report:'negative-spend', api:'negative' },
-  uareport:     { group:'Reports', label:'UA Report',      order:210, scope:'ua',
+  uareport:     { group:'Growth', label:'UA Report', order:22, scope:'ua',
                   report:'ua',             api:'ua' },
-  uanetwork:    { group:'Reports', label:'Networks',       order:215, scope:'ua',
-                  report:'ua-network',     api:'game' },
-  /* Sits after Networks on purpose, and will take its place: the Acquisition
-     tab answers the same question over the same Adjust numbers, beside the
-     cohorts and the ROAS Networks could not show. Both are listed while the
-     IAP endpoint is being deployed, so neither page is missing in the
-     meantime. */
-  iap:          { group:'Reports', label:'IAP',            order:217, scope:'ua',
+  /* IAP: Acquisition, Monetization and Payer Analytics on one page. */
+  iap:          { group:'Revenue', label:'IAP', order:70, scope:'ua',
                   report:'iap',            api:'iap' },
-  monetization: { group:'Reports', label:'Monetization',   order:220, scope:'ua',
+  monetization: { group:'Revenue', label:'Monetization', order:72, scope:'ua',
                   report:'weekly',         api:'weekly' },
-  tilldate:     { group:'Reports',   label:'Life Time',      order:230, scope:'all',
+  tilldate:     { group:'Revenue', label:'Life Time', order:74, scope:'all',
                   report:'till-date',      api:'tilldate' },
-  aso:          { group:'Reports',      label:'ASO',            order:240, scope:'aso',
+  aso:          { group:'Growth', label:'ASO', order:24, scope:'aso',
                   report:'aso',            api:'aso' },
-  /* Creative Analytics, under Reports. As in the ps_analytics repo: its own
+  /* Creative Analytics, under Growth. As in the ps_analytics repo: its own
      page (reports/creative) and backend (VITE_API_CREATIVE); its VALIA page
      reads a third deployment, handed over as ?valiaApi= by reportUrl(). */
-  creative:     { group:'Reports',      label:'Creative',       order:250, scope:'ua',
+  creative:     { group:'Growth', label:'Creative', order:26, scope:'ua',
                   report:'creative',       api:'creative' },
 
-  feedback:   { group:'Config',         label:'Feedback',        order:300, scope:'game', hidden:true },
-  thresholds: { group:'Config',         label:'Thresholds',      order:310, scope:'game' },
-  users:      { group:'Config',         label:'User Management', order:320, scope:'game' },
-  /* Last in the sidebar, Data team only (DATA_TEAM_PAGES): every page and
+  feedback:   { group:'Settings', label:'Feedback', order:300, scope:'game', hidden:true },
+  thresholds: { group:'Settings', label:'Thresholds', order:310, scope:'game' },
+  users:      { group:'Settings', label:'User Management', order:320, scope:'game' },
+  /* Data team only (DATA_TEAM_PAGES): every page and
      report, and the KPI cards and charts on it that have no data points. */
-  /* order is far past anything else, so it stays last even when the sheet's
-     Config tab gives other pages orders of its own */
-  datahealth: { group:'Data',           label:'Data Health',     order:99999, scope:'portfolio' },
+  datahealth: { group:'Health', label:'Data Health', order:90, scope:'portfolio' },
 };
 
 /**
@@ -283,7 +280,7 @@ const DEFAULT_ENABLED_SECTIONS = [
  * of the dashboard. Appending them, the way ADMIN_ONLY_SECTIONS already was,
  * is what makes that true in the code and not only in a comment.
  */
-const REPORT_SECTIONS = ['exec', 'negative', 'uareport', 'uanetwork', 'iap',
+const REPORT_SECTIONS = ['exec', 'negative', 'uareport', 'iap',
                          'monetization', 'tilldate', 'aso', 'creative'];
 // Users section is always available but only shown to admins (filtered in getEnabledSections)
 const ADMIN_ONLY_SECTIONS = ['users'];
@@ -304,7 +301,8 @@ function getEnabledSections(){
         return {
           id:    s.section,
           label: s.section === 'playtime' ? 'Engagement' : (s.label || meta.label || s.section),
-          order: +s.order || meta.order || 999,
+          /* the menu's own order, so a group is never split by the sheet's */
+          order: meta.order || +s.order || 999,
           group: meta.group || 'Other',
           scope: meta.scope || 'game',
           report:meta.report || null,
@@ -518,12 +516,12 @@ function buildNav(){
   });
 
   nav.innerHTML = groupOrder.map(function(groupName){
-    return '<div class="sb-section">'+groupName+'</div>' +
+    return '<div class="sb-group"><div class="sb-section">'+groupName+'</div>' +
       groups[groupName].map(function(s){
         return '<div class="nav-item'+(currentTab===s.id?' active':'')+'" data-tab="'+s.id+'" onclick="goTab(\''+s.id+'\',this)">' +
           s.icon + '<span class="nav-lbl">' + s.label + '</span>' +
           '</div>';
-      }).join('');
+      }).join('') + '</div>';
   }).join('');
 
   // The nav was just replaced; if the rail is collapsed the new items need
@@ -550,8 +548,18 @@ const fmtKn   = n => !isNum(n) ? '—'
                    : Math.round(n).toString();
 const fmtPct  = n => isNum(n) ? (+n).toFixed(1)+'%' : '—';
 const fmtPct2 = n => isNum(n) ? (+n).toFixed(2)+'%' : '—';
-const fmtSec  = n => isNum(n) ? Math.round(n)+'s' : '—';
-const fmtPlaytime = n => isNum(n) ? Math.round(+n)+'s' : '—';
+/* 45 -> "45s", 955 -> "15m 55s", 600 -> "10m", 5400 -> "1h 30m". */
+const fmtSec  = n => {
+  if (!isNum(n)) return '—';
+  const s = Math.round(+n), a = Math.abs(s), sign = s < 0 ? '-' : '';
+  if (a < 60) return s + 's';
+  if (a >= 3600) {
+    const m = Math.round(a / 60), rest = m % 60;
+    return sign + Math.floor(m / 60) + 'h' + (rest ? ' ' + String(rest).padStart(2, '0') + 'm' : '');
+  }
+  return sign + Math.floor(a / 60) + 'm' + (a % 60 ? ' ' + String(a % 60).padStart(2, '0') + 's' : '');
+};
+const fmtPlaytime = fmtSec;
 
 // Money, in one place. Sixteen call sites used to write '$'+something
 // themselves, which is how a negative figure came out as "$-1.2K" - the sign
@@ -590,14 +598,15 @@ function deltaHtml(cur, prev, goodUp=true){
 }
 /* Compare the same metric across two equal calendar windows. */
 function kpiTrendHtml(k){
-  if(k.noTrend || k.val === '—' || !isNum(k.cur) || !isNum(k.prev)) return '';
+  /* nothing to compare with: the line says what the number is instead */
+  if(k.noTrend || k.val === '—' || !isNum(k.cur) || !isNum(k.prev)) return k.sub ? '<div class="kpi-trend flat"><span>' + k.sub + '</span></div>' : '';
   const formatter = k.fmt || (String(k.val).includes('%') ? fmtPct
     : String(k.val).includes('$') ? fmtMoney : fmtKn);
   const baseline = '<span>vs ' + formatter(+k.prev) + '</span>';
   const delta = +k.cur - +k.prev;
-  if(!delta) return '<div class="kpi-trend flat">● no change ' + baseline + '</div>';
+  if(!delta) return '<div class="kpi-trend flat">● No change ' + baseline + '</div>';
   const pct = +k.prev ? Math.abs(delta / +k.prev * 100) : null;
-  if(pct !== null && pct < 0.05) return '<div class="kpi-trend flat">● no change ' + baseline + '</div>';
+  if(pct !== null && pct < 0.05) return '<div class="kpi-trend flat">● No change ' + baseline + '</div>';
   const up = delta > 0;
   const good = (k.better || 'up') === 'up' ? up : !up;
   const move = pct === null ? (up ? 'Up' : 'Down') : (up ? '▲ ' : '▼ ') + pct.toFixed(1) + '%';
@@ -1142,18 +1151,6 @@ function emptyDataShell(){
 }
 
 // ── Empty-state helper for cards with no source yet ──
-const sparkCharts = {};
-function getSparkTip(){
-  let tip = document.getElementById('sparkTip');
-  if(!tip){
-    tip = document.createElement('div');
-    tip.id = 'sparkTip';
-    tip.style.cssText = 'position:fixed;z-index:9999;pointer-events:none;background:rgba(7,11,20,0.97);border-radius:8px;padding:8px 12px;font-family:var(--sans);font-size:11px;color:#E8ECFF;box-shadow:0 6px 24px rgba(0,0,0,0.5);opacity:0;transition:opacity .08s;white-space:nowrap';
-    document.body.appendChild(tip);
-  }
-  return tip;
-}
-
 /* ---- draw a series on the RANGE, not on the rows that exist ------------
    getWindow() filters the daily rows into the selected window, so a day the
    backend never reported is simply ABSENT from the array rather than null.
@@ -1186,190 +1183,21 @@ function sparkOnRange(vals, dates, from, to){
   return { vals: out, dates: days };
 }
 
+/* the graph along the bottom of a card (design/shared/kpi-wave.js). A day with
+   no figure stays a gap in the line. The colour is the card's own (--kc). */
 function drawSpark(id, data, color, fmt, dates){
-  const c = g(id); if(!c) return;
-  const label = c.closest('.kpi')?.querySelector('.kpi-label')?.textContent.trim();
-  if(label) color = kpiAccent(label);
-  if(sparkCharts[id]){ try{sparkCharts[id].destroy();}catch(e){} delete sparkCharts[id]; }
-
+  const c = g(id), card = c && c.closest('.kpi'); if(!card) return;
   let vals = (data || []).map(v => (v == null || v === '') ? null : +v);
-  if(vals.filter(v => v != null).length < 2) return;
 
   /* The card's heading names a range, so the graph must cover that range.
-
-     dateFrom/dateTo are normally set before any data arrives, because
-     fetchFromSheet() refuses to send a half-specified range and fills them
-     in first. But a payload restored from the local cache is drawn without
-     going through that path, and then both are still empty - which is the
-     one case where getWindow() falls back to a COUNT of rows and the graph
-     cannot tell which days it is missing. That is the state the card was
-     caught in: the fix was live and correct, and this path walked past it.
-
-     So derive the same window the fallback implies rather than giving up:
-     activeRange days ending at the last finished day. */
+     dateFrom/dateTo are empty when a payload restored from the local cache is
+     drawn before fetchFromSheet() fills them in; the range is then the one
+     getWindow() falls back to: activeRange days ending at the last finished
+     day. */
   const sparkTo   = dateTo || dataThrough();
   const sparkFrom = dateFrom || (sparkTo ? isoShift(sparkTo, -((activeRange || 14) - 1)) : '');
   ({ vals, dates } = sparkOnRange(vals, dates, sparkFrom, sparkTo));
-
-  const formatter = fmt || fmtKn;
-
-  const fmtDate = (iso) => {
-    if(!iso) return '';
-    const d = new Date(iso + 'T00:00:00');
-    if(isNaN(d)) return iso;
-    return d.toLocaleDateString('en-GB', { weekday:'short', day:'2-digit', month:'short' });
-  };
-
-  const ctx = c.getContext('2d');
-  const h = c.offsetHeight || 28;
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, color + '66');
-  grad.addColorStop(1, color + '00');
-
-  // Put the series crest on the same horizontal line as the card's headline
-  // value. Since the scale begins at zero, extending its ceiling moves the
-  // peak down without distorting the series or changing the filled baseline.
-  const nums = vals.filter(v => v != null && isFinite(v));
-  const peak = nums.length ? Math.max.apply(null, nums) : 0;
-  const card = c.closest('.kpi.has-spark');
-  const value = card && card.querySelector('.kpi-val');
-  const canvasRect = c.getBoundingClientRect();
-  const valueRect = value && value.getBoundingClientRect();
-  const valueMid = valueRect && canvasRect.height
-    ? ((valueRect.top + valueRect.height / 2) - canvasRect.top) / canvasRect.height
-    : 0.55;
-  const peakLine = Math.max(0.35, Math.min(0.72, valueMid));
-  const sparkMax = peak > 0 ? peak / (1 - peakLine) : undefined;
-
-  /* Dashboard design (design/hub/pro-theme.js sets html.pro-theme): the graph
-     is a band along the bottom of the card. It starts from 0 at the
-     bottom-left corner and rises into the series, which fills the band
-     (lowest point near the bottom edge). */
-  const pro = document.documentElement.classList.contains('pro-theme');
-  const lo = nums.length ? Math.min.apply(null, nums) : 0;
-  const span = (peak - lo) || Math.abs(peak) * 0.1 || 1;
-  const proMin = lo - span * 0.12;
-  const proMax = peak + span * 0.2;
-  /* There used to be a synthetic point at the start, so the curve rose from
-     zero in the bottom-left corner. On a category scale that point takes a
-     WHOLE SLOT: with a 14-day range it spent 1/15th of the card - about
-     18px - on a value that was never measured. That is the lopsided look,
-     a wide empty margin at the left and the newest point jammed into the
-     right edge. The series now starts at its own first value, and both
-     ends get the same clearance from layout.padding below.
-
-     To put the rise-from-zero back, set off to 1 and prepend proMin again;
-     nothing else depends on it. */
-  const off = 0;
-  const plotted = vals;
-
-  sparkCharts[id] = new Chart(c, {
-    type: 'line',
-    data: {
-      labels: vals.map((_, i) => (dates && dates[i]) ? dates[i] : i),
-      datasets: [{
-        data: plotted,
-        borderColor: color,
-        backgroundColor: grad,
-        borderWidth: 1.8,
-        pointRadius: 0,
-        pointHoverRadius: 3.5,
-        pointHoverBackgroundColor: color,
-        pointHoverBorderColor: '#fff',
-        pointHoverBorderWidth: 1.5,
-        fill: true,
-        tension: 0.4,
-        /* false on purpose: bridging a gap redraws an unreported day as a
-           straight line through it, which is the exact illusion above. */
-        spanGaps: false,
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          enabled: false,
-          external: (context) => {
-            const tip = getSparkTip();
-            const tt = context.tooltip;
-            if(tt.opacity === 0){ tip.style.opacity = '0'; return; }
-            if(!tt.dataPoints || !tt.dataPoints.length){ tip.style.opacity = '0'; return; }
-
-            const i = tt.dataPoints[0].dataIndex - off;
-            if(i < 0){ tip.style.opacity = '0'; return; }   // the 0 anchor, not data
-            const cur = vals[i];
-            const dateLbl = (dates && dates[i]) ? fmtDate(dates[i]) : '';
-
-            // Find previous non-null value
-            let prev = null;
-            for(let j = i - 1; j >= 0; j--){ if(vals[j] != null){ prev = vals[j]; break; } }
-            let diffLine = '';
-            if(cur != null && prev != null){
-              const diff = cur - prev;
-              const pct = prev !== 0 ? (diff / Math.abs(prev) * 100) : 0;
-              const arrow = diff > 0 ? '▲' : (diff < 0 ? '▼' : '•');
-              const sign = diff > 0 ? '+' : '';
-              /* Was three literals from the old palette, and dark-mode ones at
-                 that - so in light mode this tooltip drew neon on white. Reading
-                 chartColors() fixes the hue and the theme in one go. */
-              const cc = chartColors();
-              const col = diff > 0 ? cc.lime : (diff < 0 ? cc.coral : cc.text);
-              diffLine = `<div style="font-size:10px;color:${col};margin-top:3px">vs prev: ${arrow} ${sign}${formatter(diff)} (${sign}${pct.toFixed(1)}%)</div>`;
-            }
-
-            tip.innerHTML =
-              (dateLbl ? `<div style="font-weight:600;color:#E8ECFF;margin-bottom:3px">${dateLbl}</div>` : '')
-              + `<div style="font-family:var(--mono);font-size:13px;color:${color};font-weight:600">${formatter(cur)}</div>`
-              + diffLine;
-
-            // Position above the canvas, escaping the card bounds
-            const rect = context.chart.canvas.getBoundingClientRect();
-            tip.style.opacity = '1';
-            // Wait for layout to get size
-            const tipRect = tip.getBoundingClientRect();
-            let left = rect.left + tt.caretX - tipRect.width / 2;
-            let top = rect.top - tipRect.height - 8;
-            // Keep within viewport
-            if(left < 6) left = 6;
-            if(left + tipRect.width > window.innerWidth - 6) left = window.innerWidth - tipRect.width - 6;
-            if(top < 6) top = rect.bottom + 8; // if no room above, show below
-            tip.style.left = left + 'px';
-            tip.style.top = top + 'px';
-          }
-        }
-      },
-      // The fill still sits flush against the bottom and the left, so the band
-      // reads as part of the card rather than a box floating inside it. Only
-      // the right gets a few pixels, so the newest point and its hover dot are
-      // not drawn half-merged into the card's own edge.
-      // Equal on both sides: the oldest and the newest point each clear the
-      // card's edge by the same amount, so neither reads as cut off. The fill
-      // still reaches the bottom, so the band stays part of the card.
-      layout: { padding: { top: 0, left: 6, bottom: 0, right: 6 } },
-      scales: {
-        x: { display: false, offset: false,
-             bounds: 'data', grid: { display: false }, border: { display: false } },
-        // Anchored at zero so bar height is proportional to value — a series
-        // that only moves between 900 and 1000 must not look like it triples.
-        // The dynamic ceiling places the crest level with this card's value.
-        y: {
-          display: false, beginAtZero: !pro, min: pro ? proMin : 0, grid: { display: false },
-          border: { display: false },
-          max: pro ? proMax : sparkMax
-        }
-      }
-    }
-  });
-
-  // Hide tooltip when mouse leaves the card
-  c.addEventListener('mouseleave', () => {
-    const tip = document.getElementById('sparkTip');
-    if(tip) tip.style.opacity = '0';
-  });
+  setWave(card, vals, dates, fmt || fmtKn);
 }
 
 
@@ -1826,6 +1654,7 @@ async function init(){
     restoreSidebarState();
     renderAll();
     goTab(currentTab);
+    toTop();
     updateRangeLabel();
     // Only when access is actually known: a failed request is an error, not "no pages".
     showNoAccess(!!(CU && CU.access) && !getEnabledSections().length);
@@ -2356,11 +2185,11 @@ function renderOverview(){
 
   const kpis2 = [
     { cls:'lm', lbl:'Revenue',    val:fmtMoney(revTot), data:cur.map(x=>+x.revenue||0), cur:revTot, prev:revPrev, sub:revSub, color:'#34D399' },
-    { cls:'cy', lbl:'ARPDAU',     val:arpdau!=null?fmtMoney(arpdau, 4):'\u2014', data:cur.map(x=>+x.arpdau||0), cur:arpdau, prev:arpdauP, sub:'revenue \u00f7 active users', color:'#A3E635' },
+    { cls:'cy', lbl:'ARPDAU',     val:arpdau!=null?fmtMoney(arpdau, 4):'\u2014', data:cur.map(x=>+x.arpdau||0), cur:arpdau, prev:arpdauP, sub:'revenue \u00f7 active users', color:'#A3E635', fmt:v=>fmtMoney(v, 4) },
     /* The one gross figure on the page, and the subtitle says so. What a
        payer is worth is what they spent, not what survived the store cut. */
-    { cls:'vl', lbl:'ARPPU',      val:arppu!=null?fmtMoney(arppu, 2):'\u2014', data:cur.map(x=>+x.arppu||0), cur:arppu, prev:arppuP, sub:'gross sales \u00f7 paying users', color:'#FACC15' },
-    { cls:'mg', lbl:'Payer Conv.', val:payerPctV!=null?payerPctV.toFixed(3)+'%':'\u2014', data:cur.map(x=>+x.payerRate||0), cur:payerPctV, prev:payerPrvV, sub:'payers \u00f7 active users', color:'#FB923C' },
+    { cls:'vl', lbl:'ARPPU',      val:arppu!=null?fmtMoney(arppu, 2):'\u2014', data:cur.map(x=>+x.arppu||0), cur:arppu, prev:arppuP, sub:'gross sales \u00f7 paying users', color:'#FACC15', fmt:v=>fmtMoney(v, 2) },
+    { cls:'mg', lbl:'Payer Conv.', val:payerPctV!=null?payerPctV.toFixed(3)+'%':'\u2014', data:cur.map(x=>+x.payerRate||0), cur:payerPctV, prev:payerPrvV, sub:'payers \u00f7 active users', color:'#FB923C', fmt:v=>(+v).toFixed(3)+'%' },
     /* One card, both halves. Two cards for two numbers that always add to 100
        spends the space twice and still makes the reader do the subtraction. */
     { cls:'am', lbl:'Ad / IAP Share',
@@ -2370,7 +2199,7 @@ function renderOverview(){
         const a = +x.adRevenue || 0, ip = (+x.iapRevenue || 0) * (ovNettable ? 1 - ovCut : 1);
         return (a + ip) > 0 ? a / (a + ip) * 100 : null;
       }) : [],
-      cur:splitTot > 0 ? adShare * 100 : null,
+      cur:splitTot > 0 ? adShare : null,
       prev:priorSplit > 0 ? priorAd / priorSplit * 100 : null,
       fmt:v => Math.round(v) + '% / ' + Math.round(100 - v) + '%',
       /* Both halves net, so the split is of money we keep rather than money
@@ -2401,7 +2230,9 @@ function renderOverview(){
     kpis2.forEach((k,i)=>{
       if(!k.data.length) return;
       const color = k.color;
-      drawSpark('sq'+i, k.data, color, v=>(+v).toFixed(2), curDates);
+      /* the hover pop-up reads in the card's own units, on the card's own days */
+      const split = k.lbl === 'Ad / IAP Share';
+      drawSpark('sq'+i, k.data, color, split ? v=>(+v).toFixed(1)+'% ads' : k.fmt || fmtMoney, k.dates || curDates);
     });
   }
 
@@ -2424,9 +2255,9 @@ function renderOverview(){
 
   // ── Retention mini ──
   g('ovRetStats').innerHTML = [
-    {k:'D1',  v:retSum.d1  != null ? retSum.d1  : null},
-    {k:'D7',  v:retSum.d7  != null ? retSum.d7  : null},
-    {k:'D14', v:retSum.d14 != null ? retSum.d14 : null},
+    {k:'D1 Retention', v:retSum.d1  != null ? retSum.d1  : null},
+    {k:'D7 Retention', v:retSum.d7  != null ? retSum.d7  : null},
+    {k:'D14 Retention', v:retSum.d14 != null ? retSum.d14 : null},
   ].map(x=>`<div class="stat"><div class="stat-lbl">${x.k}</div><div class="stat-val">${x.v?fmtPct(x.v):'—'}</div></div>`).join('');
 
   makeChart('cvOvRet','line',{
@@ -2436,7 +2267,8 @@ function renderOverview(){
       {label:'D7', data:cohortsCur.map(x=>x.d7), borderColor:cc.violet, backgroundColor:'transparent',tension:.35,borderWidth:2,pointRadius:0,spanGaps:true},
       {label:'D14',data:cohortsCur.map(x=>x.d14),borderColor:cc.magenta,backgroundColor:'transparent',tension:.35,borderWidth:2,pointRadius:0,spanGaps:true},
     ]
-  }, { plugins:{legend:{display:true,labels:{color:cc.text,font:{family:CHART_FONT,size:10},boxWidth:10}}} });
+  }, { plugins:{legend:{display:true,labels:{color:cc.text,font:{family:CHART_FONT,size:10},boxWidth:10}}},
+       scales:{y:{grid:{color:cc.grid},ticks:{color:cc.text,callback:v=>v+'%'}}} });
 
   // ── Playtime mini ──
   // D0 playtime stays; the second slot now reports sessions per active user
@@ -2448,23 +2280,24 @@ function renderOverview(){
   // units and made the pair impossible to read against each other.
   g('ovPlayStats').innerHTML = [
     {k:'D0 Playtime', v:fmtSec(d0Play)},
-    {k:'Sessions',    v:fmtSec(avgNN(cur.map(x=>x.sessionLenD0)))},
+    {k:'Session Length', v:fmtSec(avgNN(cur.map(x=>x.sessionLenD0)))},
   ].map(x=>`<div class="stat"><div class="stat-lbl">${x.k}</div><div class="stat-val">${x.v}</div></div>`).join('');
 
   makeChart('cvOvPlaytime','line',{
     labels: cur.map(x=>x.date.slice(5)),
     datasets:[
-      {label:'D0',data:cur.map(x=>x.d0Playtime),borderColor:cc.lime,backgroundColor:cc.lime+'22',fill:true,tension:.35,borderWidth:2,pointRadius:0},
+      {label:'D0 playtime',data:cur.map(x=>x.d0Playtime),borderColor:cc.lime,backgroundColor:cc.lime+'22',fill:true,tension:.35,borderWidth:2,pointRadius:0},
       {label:'D0 session length',data:cur.map(x=>x.sessionLenD0),borderColor:cc.cyan,backgroundColor:'transparent',tension:.35,borderWidth:2,pointRadius:0},
     ]
-  }, { plugins:{legend:{display:true,labels:{color:cc.text,font:{family:CHART_FONT,size:10},boxWidth:10}}} });
+  }, { plugins:{legend:{display:true,labels:{color:cc.text,font:{family:CHART_FONT,size:10},boxWidth:10}}},
+       scales:{y:{grid:{color:cc.grid},ticks:{color:cc.text,callback:v=>fmtSec(v)}}} });
 
   // ── FTUE mini ──
   const fs = ftueSteps;
   g('ovFtueStats').innerHTML = [
     {k:'Steps',    v:fs.length},
-    {k:'Base',     v:fmtKn(d.ftueBase||0)},
-    {k:'Complete', v:ftueComplete?fmtPct(ftueComplete):'—'},
+    {k:'Funnel Base', v:fmtKn(d.ftueBase||0)},
+    {k:'Completion', v:ftueComplete?fmtPct(ftueComplete):'—'},
   ].map(x=>`<div class="stat"><div class="stat-lbl">${x.k}</div><div class="stat-val">${x.v}</div></div>`).join('');
 
   if(fs.length){
@@ -2496,7 +2329,7 @@ function renderOverview(){
   g('ovStab').innerHTML = [
     {k:'Crash Rate', v:crashAvg?crashAvg.toFixed(2)+'%':'—', bad:crashAvg>thresholds.crash.val},
     {k:'ANR Rate',   v:anrAvg?anrAvg.toFixed(2)+'%':'—',     bad:anrAvg>thresholds.anr.val},
-    {k:'Crash-Free', v:crashFree?crashFree.toFixed(2)+'%':'—', bad:false},
+    {k:'Crash-Free Users', v:crashFree?crashFree.toFixed(2)+'%':'—', bad:false},
   ].map(x=>`<div class="stat"><div class="stat-lbl">${x.k}</div><div class="stat-val" style="${x.bad?'color:var(--coral)':''}">${x.v}</div></div>`).join('');
 
   // ── Rating mini ──
@@ -2830,12 +2663,12 @@ function renderGrowth(){
   const trendHtml = kpiTrendHtml;
   const kpiHtml = (k, i, pfx) => {
     const hasData = (k.data||[]).filter(v=>v!=null && v!=='' && isFinite(v)).length >= 2;
-    const bottom = trendHtml(k);
+    const bottom = k.note ? '<div class="kpi-trend flat"><span style="margin-left:0!important">'+k.sub+'</span></div>' : trendHtml(k);
     const label = '<div class="kpi-label" title="'+umEsc(k.sub || k.lbl)+'">'+k.lbl+'</div>';
     if(!hasData){
-      return '<div class="kpi '+k.cls+'">'+label
+      return '<div class="kpi has-spark '+k.cls+'"><div class="kpi-text">'+label
         + '<div class="kpi-val'+(String(k.val).length>6?' small':'')+'">'+k.val+'</div>'
-        + bottom + '</div>';
+        + bottom + '</div></div>';
     }
     return '<div class="kpi has-spark '+k.cls+'">'
       + '<div class="kpi-text">'+label
@@ -3190,7 +3023,8 @@ function renderGrowth(){
       sub:(adPct!=null?adPct.toFixed(1)+'% of revenue':'—')+' · from ads',
       data: useShRev ? shSeries('adTotal') : [],
       dates: useShRev ? curDatesG : [], col:'--coral' },
-    { cls:'cy', lbl:'LTV D0 / D7 / D28', val:ltvRows.length?fmtMoney(ltvD0, 3):'—', sub:ltvRows.length?'D7 '+fmtMoney(ltvD7, 3)+' · D28 '+fmtMoney(ltvD28, 3):'no LTV rows' },
+    { cls:'cy', lbl:'LTV D0 / D7 / D28', val:ltvRows.length?fmtMoney(ltvD0, 3):'—', sub:ltvRows.length?'D7 '+fmtMoney(ltvD7, 3)+' · D28 '+fmtMoney(ltvD28, 3):'no LTV rows',
+      note:true, noTrend:true, data:[ltvD0, ltvD7, ltvD28], dates:['D0','D7','D28'], fmt:v=>fmtMoney(v, 3) },
     { cls:'lm', lbl:'ARPU', val:fmtMoney(arpu, 4), sub:'per active user',
       data: cur.map(x=>{ const dv=+x.dau||0; return dv>0 ? (+x.revenue||0)/dv : null; }),
       dates:curDatesG, col:'--lime' },
@@ -4093,14 +3927,13 @@ function renderRetention(){
 
 
   // ── Cohort heatmap ──
-  // Row labels read "4th Nov", "5th Nov" rather than "11-04".
+  // Row labels read "4 Nov", "5 Nov" rather than "11-04", like the graphs.
   const HM_MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const hmDay = function(s){
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
     if(!m) return String(s || '');
-    const dd = +m[3], t = dd % 100;
-    const suf = (t >= 11 && t <= 13) ? 'th' : ({1:'st',2:'nd',3:'rd'}[dd % 10] || 'th');
-    return dd + suf + ' ' + HM_MON[+m[2] - 1];
+    const dd = +m[3];
+    return dd + ' ' + HM_MON[+m[2] - 1];
   };
   const hm = g('retHeatmap');
   if(hm){
@@ -4114,8 +3947,8 @@ function renderRetention(){
         + keys.map(k=>'<div class="hm-cell hm-hd">'+k.toUpperCase()+'</div>').join('')
         + rows.slice(-14).map(r=>'<div class="hm-cell hm-lbl">'+hmDay(r.date)+'</div>'
             + keys.map(k=>{
-                const v = +r[k];
-                if(!v && v!==0) return '<div class="hm-cell hm-na">—</div>';
+                const v = num(r[k]);
+                if(v == null) return '<div class="hm-cell hm-na">—</div>';
                 const op = Math.min(1, v/maxV);
                 // Inverted scale: the strongest retention is the darkest cell.
                 const shade = ((1-op)*0.72+0.08).toFixed(2);
@@ -4134,7 +3967,7 @@ function renderRetention(){
   // Drop series with no values at all — D14 is empty until cohorts mature, and
   // an all-null series made the chart look broken on platform views.
   const trendKeys = allKeys.filter(k => trendRows.some(r => r[k] != null && !isNaN(r[k])));
-  const palette = [cc.cyan,cc.magenta,cc.violet,cc.lime,cc.amber,cc.coral,cc.text];
+  const palette = [cc.cyan,cc.magenta,cc.violet,cc.lime,cc.amber,cc.coral,'#e879f9','#94a3b8'];
   // Retention needs the cohort to mature, so recent dates are null. With
   // pointRadius 0 a sparse series renders as nothing at all — which is why the
   // platform trends looked like they never plotted. Show markers whenever a
@@ -4298,7 +4131,7 @@ function renderPlaytime(){
   });
 
   const xAx = {grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9}}};
-  const ySec= {grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9},callback:v=>Math.round(v)+'s'}};
+  const ySec= {grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9},callback:v=>fmtSec(v)}};
 
   makeChart('cvD0Play','line',{ labels:lbls,
     datasets:[{label:'D0 Playtime',data:cur.map(x=>x.d0Playtime),borderColor:cc.magenta,spanGaps:true,backgroundColor:cc.magenta+'22',fill:true,tension:.35,borderWidth:2,pointRadius:2}]
@@ -4406,7 +4239,7 @@ function renderFtue(){
     labels: f.map(s=>'S'+s.id),
     datasets:[
       { type:'bar',  label:'Engagement %', data:f.map(s=>s.engagement), backgroundColor:cc.cyan+'cc', borderColor:cc.cyan, borderWidth:1, borderRadius:3, order:2 },
-      { type:'line', label:'Playtime (s)', data:f.map(s=>s.playtimeSec), borderColor:cc.amber, backgroundColor:'transparent', borderWidth:2, pointRadius:2, tension:.3, yAxisID:'y2', order:1, spanGaps:true },
+      { type:'line', label:'Playtime', data:f.map(s=>s.playtimeSec), borderColor:cc.amber, backgroundColor:'transparent', borderWidth:2, pointRadius:2, tension:.3, yAxisID:'y2', order:1, spanGaps:true },
     ]
   }, {
     plugins:{ legend:{display:true,labels:{color:cc.text,font:{family:CHART_FONT,size:10},boxWidth:10}},
@@ -4414,7 +4247,7 @@ function renderFtue(){
         afterBody:c=>{ const s=f[c[0].dataIndex]; return '  users: '+fmtKn(s.users)+'\n  events/user: '+(s.eventsPerUser||'—'); } }} },
     scales:{ x:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9}}},
       y:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9},callback:v=>v+'%'}},
-      y2:{position:'right',grid:{display:false},ticks:{color:cc.amber,font:{family:CHART_FONT,size:9},callback:v=>Math.round(v)+'s'}} }
+      y2:{position:'right',grid:{display:false},ticks:{color:cc.amber,font:{family:CHART_FONT,size:9},callback:v=>fmtSec(v)}} }
   });
 
   if(g('ftueRows')){
@@ -4438,12 +4271,12 @@ function renderFtue(){
         labels: tenMin.map(x=>x.date.slice(5)),
         datasets:[
           {label:'10-min completion %',data:tenMin.map(x=>x.pct),borderColor:cc.magenta,backgroundColor:cc.magenta+'22',fill:true,tension:.35,borderWidth:2,pointRadius:2},
-          {label:'Avg playtime at 10min (s)',data:tenMin.map(x=>x.playtime),borderColor:cc.amber,backgroundColor:'transparent',tension:.35,borderWidth:2,pointRadius:0,yAxisID:'y2'},
+          {label:'Avg playtime at 10 min',data:tenMin.map(x=>x.playtime),borderColor:cc.amber,backgroundColor:'transparent',tension:.35,borderWidth:2,pointRadius:0,yAxisID:'y2'},
         ]
       }, { plugins:{legend:{display:true,labels:{color:cc.text,font:{family:CHART_FONT,size:10},boxWidth:10}}},
            scales:{x:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9}}},
              y:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9},callback:v=>v+'%'}},
-             y2:{position:'right',grid:{display:false},ticks:{color:cc.amber,font:{family:CHART_FONT,size:9},callback:v=>Math.round(v)+'s'}}} });
+             y2:{position:'right',grid:{display:false},ticks:{color:cc.amber,font:{family:CHART_FONT,size:9},callback:v=>fmtSec(v)}}} });
     } else { wrapEmpty('cvTutorialTime','No FTUE steps within the 10-minute mark in range'); }
   }
 }
@@ -4518,9 +4351,9 @@ function renderStability(){
   });
 
   if(g('stabLimits')) g('stabLimits').innerHTML =
-    '<span style="color:var(--text2)">Crash: <b style="color:var(--coral)">'+thresholds.crash.val+'%</b></span>'
-  + '<span style="color:var(--text2)">ANR: <b style="color:var(--amber)">'+thresholds.anr.val+'%</b></span>'
-  + (ios.length ? '' : '<span style="color:var(--text3)">iOS feed connected, awaiting data</span>');
+    '<div class="stat"><div class="stat-lbl">Crash rate limit</div><div class="stat-val">'+thresholds.crash.val+'%</div></div>'
+  + '<div class="stat"><div class="stat-lbl">ANR rate limit</div><div class="stat-val">'+thresholds.anr.val+'%</div></div>'
+  + (ios.length ? '' : '<div class="stat-note">iOS feed connected, awaiting data</div>');
 
 }
 
@@ -4844,7 +4677,7 @@ function renderEvents(){
     // Counts are a per-week average across the combined windows, so say how
     // many weeks are in the mix rather than implying one continuous total.
     g('eventsWindow').textContent = win
-      ? ('window ' + win.start + ' → ' + win.end + (win.windows > 1 ? ' · ' + win.windows + ' weeks averaged' : ''))
+      ? (formatRangeDate(win.start) + ' – ' + formatRangeDate(win.end) + (win.windows > 1 ? ' · ' + win.windows + ' weeks averaged' : ''))
       : '';
   }
 
@@ -5056,6 +4889,13 @@ function umDialog(o){
 /** Alert with one button. */
 function umAlert(title, message){ return umDialog({ title:title, message:message, ok:'OK', cancel:false }); }
 
+/** The games a person may see, in words. The sheet holds codes: "*" or "mss_android,mss_ios". */
+const UM_GAMES = { '*': 'All games', mss: 'MSS', mss_android: 'MSS Android', mss_ios: 'MSS iOS' };
+function umGames(codes){
+  return String(codes || '*').split(',').map(g => g.trim()).filter(Boolean)
+    .map(g => '<span class="um-game">' + umEsc(UM_GAMES[g] || g.toUpperCase()) + '</span>').join('');
+}
+
 /* Status shown on a row while its change is being written to the sheet. */
 function umStatus(text){
   const done = text.charAt(0) === '✓';
@@ -5174,7 +5014,7 @@ function renderUsersList(users){
       return '<div class="users-row um-grid' + (busy ? ' um-busy' : '') + '">'
         + '<div><div class="um-name">' + umEsc(u.name || '—') + '</div><div class="um-email">' + e + '</div></div>'
         + '<div><select class="um-sel" data-popup' + lock + ' onchange="umUpdate(\'' + e + '\',{team:this.value})"' + (u.role !== 'member' ? ' title="Ignored for Full access and Admin"' : '') + '>' + teamOpts(u.team) + '</select></div>'
-        + '<div class="um-games">' + umEsc(u.games || '*') + '</div>'
+        + '<div class="um-games">' + umGames(u.games) + '</div>'
         + '<div><button type="button" class="um-pill ' + (u.active ? 'on' : 'off') + '"' + (me ? ' disabled' : lock)
         +   ' onclick="umUpdate(\'' + e + '\',{active:' + (!u.active) + '})">' + (u.active ? 'Active' : 'Disabled') + '</button></div>'
         + '<div class="um-right">' + (busy ? umStatus(busy) : me ? '<span class="um-you">You</span>'
@@ -5447,6 +5287,11 @@ function makeChart(id, type, data, extra={}){
   }
   if(extra.interaction) opts.interaction = {...base.interaction, ...extra.interaction};
 
+  // Two or more series need a legend to be told apart.
+  if((data.datasets || []).length > 1 && !(extra.plugins && extra.plugins.legend)){
+    opts.plugins = {...opts.plugins, legend:{display:true, labels:{}}};
+  }
+
   // Every quantitative axis uses a true zero baseline. Chart.js otherwise
   // auto-crops line charts around their smallest value (for example, the
   // Engagement chart started near 1,000), which visually exaggerates changes.
@@ -5585,6 +5430,7 @@ function goTab(id, el){
     id = isEnabled('overview') ? 'overview' : (first ? first.id : 'overview');
   }
   currentTab = id;
+  if(document.body.dataset.tab !== id) toTop();       // each page starts at its top
   document.body.dataset.tab = id;
   if(id === 'datahealth') staleSections.add(id);      // read again on every visit
   updateOverviewDataStatus();
@@ -5599,7 +5445,7 @@ function goTab(id, el){
   if(pane) pane.classList.add('on');
   if(el) el.classList.add('active');
   else {
-    const navEl = document.querySelector('[data-tab="'+id+'"]');
+    const navEl = document.querySelector('.nav-item[data-tab="'+id+'"]');
     if(navEl) navEl.classList.add('active');
   }
 
@@ -5901,9 +5747,8 @@ function formatRangeDate(iso){
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if(!match) return iso || '';
   const day = Number(match[3]);
-  const suffix = day >= 11 && day <= 13 ? 'th' : ({1:'st', 2:'nd', 3:'rd'}[day % 10] || 'th');
   const month = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(match[2]) - 1];
-  return day + suffix + ' ' + month;
+  return day + ' ' + month;
 }
 
 function updateRangeLabel(){
@@ -5920,7 +5765,7 @@ function updateRangeLabel(){
   if(el){
     el.textContent = (dateFrom === dateTo)
       ? formatRangeDate(dateFrom)
-      : formatRangeDate(dateFrom) + ' - ' + formatRangeDate(dateTo);
+      : formatRangeDate(dateFrom) + ' – ' + formatRangeDate(dateTo);
   }
   renderFreshness(d);
 }

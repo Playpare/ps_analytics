@@ -139,7 +139,7 @@ const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov',
 function shortDate(iso){
   if(!iso)return '—';
   const m=String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m?MONTHS[+m[2]-1]+' '+(+m[3]):String(iso);
+  return m?(+m[3])+' '+MONTHS[+m[2]-1]:String(iso);
 }
 
 function localISO(d){
@@ -370,7 +370,7 @@ function reviewCards(RV,negT,prior){
       sub:vsMetric(RV.positiveSharePct,prior?.positiveSharePct,v=>pc(v,1))}),
     kpiSingle({dates:negSeries.dates,series:negSeries.values,label:'Negative Share',accent:'coral',tone:(RV.negativeSharePct>35?'neg':''),value:pc(RV.negativeSharePct,1),
       sub:vsMetric(RV.negativeSharePct,prior?.negativeSharePct,v=>pc(v,1),'down')}),
-    kpiSingle({dates:topSeries.dates,series:topSeries.values,label:'Top Complaint',accent:'amber',
+    kpiSingle({dates:topSeries.dates,series:topSeries.values,word:!!t.top,label:'Top Complaint',accent:'amber',
       value:t.top?esc(t.top.label):'—',
       sub:t.top?topMove
         :(t.uncategorised?'no 1★–2★ review matched a theme':'—')})];
@@ -410,9 +410,17 @@ function conversionSeries(C,ios){
   const dates=dayKeys(C.rows||[]),numv=byDay(C.rows||[],ios?r=>r.converters||0:r=>r.acquisition||0),den=byDay(C.rows||[],ios?r=>r.impressions||0:r=>r.visitors||0);
   return{dates,values:numv.map((v,i)=>den[i]?v/den[i]*100:null)};
 }
+/* the daily series behind three cards: the rating's distance from the first
+   rated day, one star's share of a day's ratings, and one source's conversion */
+const ratingMoves=days=>({dates:days.map(x=>x.date),series:days.map(x=>+(x.rating-days[0].rating).toFixed(4))});
+const starDays=(rows,star)=>({dates:rows.map(r=>r.date),series:rows.map(r=>{const n=sum([1,2,3,4,5].map(s=>r['star'+s]||0));return n?(r['star'+star]||0)/n*100:null})});
+function sourceDays(C,source,ios){
+  const s=conversionSeries({rows:(C.rows||[]).filter(r=>(r.source||'(unattributed)')===source)},ios);
+  return{dates:s.dates,series:s.values,word:true};
+}
 function kpiSingle(o){
   return '<div class="kpi a-'+o.accent+'"'+sparkAttr(o.series,o.dates)+'><div class="l">'+o.label+'</div>'+
-    '<div class="v'+(o.tone?' '+o.tone:'')+'">'+o.value+'</div>'+
+    '<div class="v'+(o.tone?' '+o.tone:'')+(o.word?' word':'')+'">'+o.value+'</div>'+
     (o.sub?'<div class="d mut">'+o.sub+'</div>':'')+(o.note?'<div class="p">'+o.note+'</div>':'')+'</div>';
 }
 /* value with a day-over-day delta underneath */
@@ -697,51 +705,6 @@ function scopedStability(raw,ios,include=inWindow){
  * reported separately as what it is - coverage, not a complaint. If nothing
  * but 'other' exists the card says so plainly rather than inventing a theme.
  */
-/* ------------------------------------------------------------------
-   REVIEWS, READABLE WHERE THEY ARE DISCUSSED
-
-   The Reviews page has the full set with every filter. It is a page away,
-   and somebody looking at "26.60% are 1-star" wants to read a few of those
-   WITHOUT leaving. So each platform's Reviews section carries a short list
-   with one filter - the star - and a button to the full page for anything
-   more.
-
-   It renders from reviews.recent, which is in the core payload already, so
-   this costs no extra request. That list is capped by the backend, so the
-   count is stated rather than implied: "showing 12 of 50 newest" is honest
-   about being a sample; a bare list is not.
-   ------------------------------------------------------------------ */
-const RVQUICK={android:'',ios:''};
-
-function quickReviews(platform,hostId,chipId,rows){
-  const star=RVQUICK[platform];
-  const all=(rows||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
-  const shown=star?all.filter(r=>Math.round(r.rating||0)===+star):all;
-
-  if($(chipId)){
-    const counts={};
-    all.forEach(r=>{const k=Math.round(r.rating||0);if(k>=1&&k<=5)counts[k]=(counts[k]||0)+1});
-    const chip=(v,label,n)=>'<button type="button" class="btn'+(String(star)===String(v)?' primary':'')+
-      '" data-qr="'+platform+'" data-qr-star="'+v+'">'+label+(n===undefined?'':' ('+n+')')+'</button>';
-    $(chipId).innerHTML=chip('','All',all.length)+
-      [5,4,3,2,1].map(k=>chip(k,k+'\u2605',counts[k]||0)).join('');
-    $(chipId).querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>{
-      RVQUICK[b.dataset.qr]=b.dataset.qrStar;
-      /* Re-render only this block. A full re-render would rebuild every
-         chart on the page to change one list. */
-      quickReviews(b.dataset.qr,hostId,chipId,rows);
-    });
-  }
-
-  table(hostId,[{label:'Rating',w:'12%'},{label:'Date',w:'12%'},{label:'Review',txt:true}],
-    shown.slice(0,40).map(r=>[
-      /* one compact badge - "5 ★" - toned by the rating (green 4-5, amber 3,
-       red 1-2) instead of a row of five small stars */
-    {v:'<span class="rv-rate r'+Math.round(r.rating||0)+'" title="'+STARS(r.rating)+'">'+Math.round(r.rating||0)+' ★</span>'},
-      '<span class="rv-number">'+shortDate(r.date)+'</span>',
-      esc(r.textEnglish||r.text||'')]));
-}
-
 /**
  * Why the rating cards are empty, when they are.
  *
@@ -910,7 +873,7 @@ function renderAndroid(){
       value:latestRating?n3(latestRating.rating):'—',
       sub:latestRating?vsMetric(latestRating.rating,priorASO('android')?.ratings?.series?.at(-1)?.rating,n3):'no rated day in this period',
       note:'the newest day the sheet holds'}),
-    kpiSingle({label:'Change Across Period',accent:'blue',
+    kpiSingle({...ratingMoves(ratingDays),label:'Change Across Period',accent:'blue',
       value:R.changePts==null?'—':(R.changePts>0?'+':'')+n3(R.changePts),
       sub:R.changePts==null?'':moveArrow(R.changePts,'up',R.changePts>0?'rating rose':R.changePts<0?'rating fell':'no change'),
       /* How many days actually carried a rating used to be a card of its own.
@@ -927,7 +890,7 @@ function renderAndroid(){
     if(starHost)starHost.className='kpi-row five';
     row('anRow3',[5,4,3,2,1].map(star=>{
       const previous = priorStarShare('android',star);
-      return kpiSingle({
+      return kpiSingle({...starDays(R.perDay||[],star),
         label:star+'★ Share',accent:ratingColors[star],value:pc(ratingShare(star),2),
         sub:vsMetric(ratingShare(star),previous,v=>pc(v,2),STAR_BETTER[star])
       });
@@ -954,7 +917,6 @@ function renderAndroid(){
       title:{display:true,text:'Avg rating',color:cssVar('--t3','#7589a8')},ticks:{color:cssVar('--t2','#a6b8d4'),callback:v=>nf(v,1)}}});
 
   drawThemes('anThemes','tblAnThemes',themes,negT,posT);
-  quickReviews('android','tblAnQuickRv','anQuickRvChips',RV.recent);
 
   const perDay=R.perDay||[];
   const star5=align(perDay,'star5',D), star4=align(perDay,'star4',D),
@@ -985,8 +947,8 @@ function renderAndroid(){
       sub:vsMetric(tot.visitors,prior.visitors,cp)}),
     kpiSingle({dates:dayKeys(C.rows),series:byDay(C.rows,r=>r.acquisition),label:'Acquisitions',accent:'green',value:cp(tot.acquisition),
       sub:vsMetric(tot.acquisition,prior.acquisition,cp)}),
-    kpiSingle({label:'Best Converting Source',accent:'teal',
-      value:best?('<span style="font-size:19px">'+esc(best.source)+'</span>'):'—',
+    kpiSingle({...(best?sourceDays(C,best.source,false):{}),label:'Best Converting Source',accent:'teal',
+      value:best?esc(best.source):'—',
       sub:best?(vsMetric(best.conversionRate,priorSource?.conversionRate,v=>pc(v,2))||pc(best.conversionRate,2)+' CVR'):'—'})]);
 
   drawConversionCharts(C);
@@ -1204,7 +1166,7 @@ function renderIos(){
       value:ioLatest?n3(ioLatest.rating):'—',
       sub:ioLatest?vsMetric(ioLatest.rating,priorASO('ios')?.ratings?.series?.at(-1)?.rating,n3):(ioGap?ioGap.sub:'no rated day in this period'),
       note:'the newest day the sheet holds'}),
-    kpiSingle({label:'Change Across Period',accent:'blue',
+    kpiSingle({...ratingMoves(ioRatingDays),label:'Change Across Period',accent:'blue',
       value:R.changePts==null?'—':(R.changePts>0?'+':'')+n3(R.changePts),
       sub:R.changePts==null?'':moveArrow(R.changePts,'up',R.changePts>0?'rating rose':R.changePts<0?'rating fell':'no change'),
       note:n0(ioRatingDays.length)+' of '+D.length+' selected days had a rating'})]);
@@ -1218,7 +1180,8 @@ function renderIos(){
     if(ioStarHost)ioStarHost.className='kpi-row five';
     row('ioRow3',[5,4,3,2,1].map(star=>{
       const previous = priorStarShare('ios',star);
-      return kpiSingle({
+      const byStar=dailyReviewSeries(RV,x=>x.rating?+(Math.round(x.rating)===star):null,'share');
+      return kpiSingle({dates:byStar.dates,series:byStar.values,
         label:star+'★ Share',accent:ratingColors[star],value:pc(share(star),2),
         sub:vsMetric(share(star),previous,v=>pc(v,2),STAR_BETTER[star])
       });
@@ -1259,7 +1222,6 @@ function renderIos(){
       title:{display:true,text:'Avg rating',color:cssVar('--t3','#7589a8')},ticks:{color:cssVar('--t2','#a6b8d4'),callback:v=>nf(v,1)}}});
 
   drawThemes('ioThemes','tblIoThemes',themes,negT,posT);
-  quickReviews('ios','tblIoQuickRv','ioQuickRvChips',RV.recent);
 
   /* ---------------- CONVERSION ---------------- */
   const cTot=C.totals||{}, rec=C.recent||{}, best=C.bestSource;
@@ -1274,8 +1236,8 @@ function renderIos(){
       sub:vsMetric(cTot.impressions,prior.impressions,cp)}),
     kpiSingle({dates:dayKeys(C.rows),series:byDay(C.rows,r=>r.converters),label:'Converters',accent:'green',value:cp(cTot.converters),
       sub:vsMetric(cTot.converters,prior.converters,cp)}),
-    kpiSingle({label:'Best Converting Source',accent:'teal',
-      value:best?('<span style="font-size:19px">'+esc(best.source)+'</span>'):'—',
+    kpiSingle({...(best?sourceDays(C,best.source,true):{}),label:'Best Converting Source',accent:'teal',
+      value:best?esc(best.source):'—',
       sub:best?(vsMetric(best.conversionRate,priorSource?.conversionRate,v=>pc(v,2))||pc(best.conversionRate,2)+' CVR'):'—'})]);
 
   drawIosConversionCharts(C);

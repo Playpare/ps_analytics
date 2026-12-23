@@ -80,8 +80,57 @@ function cardIcons() {
   });
 }
 
+/* The two big graphs in the hub's chart look (design/hub/axis.js): same axis
+   text, faint horizontal lines, no slanted dates, square legend boxes from the
+   left. This page has its own Chart.js, so it is registered there. */
+function chartLook() {
+  const Chart = window.Chart;
+  if (!Chart || !Chart.register) return;
+  const font = { family: "'Segoe UI', system-ui, sans-serif", size: 13.5, weight: '500' };
+  const look = (chart) => {
+    if (!['dailyChart', 'targetChart'].includes(chart.canvas && chart.canvas.id)) return;
+    const o = chart.config.options || {};
+    Object.entries(o.scales || {}).forEach(([id, s]) => {
+      s.ticks = Object.assign({}, s.ticks, { font, color: '#d3dae8' }, id === 'x'
+        ? { padding: 8, maxRotation: 0, minRotation: 0, autoSkip: true, autoSkipPadding: 18 } : { padding: 10, maxTicksLimit: 6 });
+      s.grid = id === 'y' ? { color: 'rgba(255,255,255,.06)', drawTicks: false } : { display: false };
+      s.border = { display: false };
+      const cb = s.ticks.callback;
+      if (id === 'y' && typeof cb === 'function' && !cb.$trimmed) {
+        s.ticks.callback = function (...a) { const t = cb.apply(this, a); return typeof t === 'string' ? t.replace(/(\d)\.0+(?=[KMB])/, '$1') : t; };
+        s.ticks.callback.$trimmed = true;
+      }
+    });
+    const l = o.plugins && o.plugins.legend;
+    if (l && l.display !== false) {
+      l.align = 'start';
+      l.labels = Object.assign({}, l.labels, { boxWidth: 12, boxHeight: 12, padding: 20, usePointStyle: false, color: '#d3dae8', font: Object.assign({}, font, { size: 14 }) });
+    }
+  };
+  /* bars coloured month by month have no single colour, so their legend box
+     was blank when the first month was empty: use the first real colour */
+  const boxes = (chart) => {
+    if (!chart.canvas || chart.canvas.id !== 'targetChart' || !chart.legend) return;
+    (chart.legend.legendItems || []).forEach((it) => {
+      const d = chart.data.datasets[it.datasetIndex];
+      const c = d && Array.isArray(d.backgroundColor) && d.backgroundColor.find((x) => x && x !== 'transparent');
+      if (c) it.fillStyle = c;
+    });
+  };
+  /* room between the legend and the graph */
+  const room = (chart) => {
+    const l = chart.legend;
+    if (!l || l.$room || !chart.canvas || chart.canvas.id !== 'targetChart') return;
+    const fit = l.fit;
+    l.fit = function () { fit.call(this); this.height += 14; };
+    l.$room = true;
+  };
+  Chart.register({ id: 'execLook', beforeInit: look, beforeUpdate: (c) => { look(c); room(c); }, afterUpdate: boxes });
+}
+
 {
   document.documentElement.classList.add('exec-pro');
+  chartLook();
   /* inside the hub, the hub's own top bar already has the user, sign-out and
      theme switch; this page's copies are hidden there */
   if (window.parent && window.parent !== window) document.documentElement.classList.add('exec-embedded');

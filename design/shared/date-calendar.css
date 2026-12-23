@@ -1,0 +1,55 @@
+/* ---------------------------------------------------------------------------
+ * date-calendar.css - the calendar of every date box (see
+ * src/shared/date-calendar.js), in the look of the date-filter menu
+ * (date-popup.css). The :not(#_) and !important are weight: some reports style
+ * every <button> and <input> near their date filter.
+ * ------------------------------------------------------------------------- */
+.date-cal {
+  position: fixed; z-index: 100000; box-sizing: border-box; width: 308px; padding: 14px;
+  background: var(--sur, var(--card, #0b0c0f)); color: #e8ebfa;
+  border: 1px solid var(--bor, var(--border, rgba(255, 255, 255, .08))); border-radius: 18px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .55), 0 0 0 1px rgba(77, 159, 255, .06);
+  font-family: "Segoe UI", "Segoe UI Variable", system-ui, Arial, sans-serif;
+  animation: date-cal-in .16s ease; user-select: none;
+}
+@keyframes date-cal-in { from { opacity: 0; transform: translateY(-6px) scale(.98) } }
+
+html body .date-cal button:not(#_):not(#_) {
+  display: flex !important; align-items: center; justify-content: center; box-sizing: border-box !important;
+  width: auto !important; min-width: 0 !important; height: 38px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; outline: 0; cursor: pointer;
+  font: 500 14.5px/1 "Segoe UI", "Segoe UI Variable", system-ui, Arial, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important;
+  color: #e8ebfa !important; filter: none !important; transform: none !important;
+}
+html body .date-cal button:not(#_):not(#_):hover { background: rgba(255, 255, 255, .07) !important }
+html body .date-cal button:not(#_):not(#_):focus-visible { box-shadow: 0 0 0 2px #4d9fff !important }
+html body .date-cal button:not(#_):not(#_):disabled { opacity: .28; cursor: default; background: transparent !important }
+
+.dc-head { display: grid; grid-template-columns: 38px 1fr 38px; gap: 4px; margin-bottom: 8px }
+.dc-head svg { width: 12px; height: 12px }
+html body .date-cal .dc-title:not(#_):not(#_):not(#_) { gap: 8px; font-size: 16px !important; font-weight: 600 !important }
+.dc-title svg { opacity: .6 }
+
+.dc-week, .dc-days { display: grid; grid-template-columns: repeat(7, 1fr) }
+.dc-week span { padding: 6px 0 8px; text-align: center; font-size: 12.5px; font-weight: 600; color: #8b93a7 }
+.dc-days { row-gap: 2px }
+.dc-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 6px 0 4px }
+html body .date-cal .dc-m:not(#_):not(#_):not(#_) { height: 52px !important }
+
+.dc-d i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; font-style: normal }
+html body .date-cal .dc-d:not(#_):not(#_):not(#_):hover { background: transparent !important }
+.dc-d:not(:disabled):hover i { background: rgba(255, 255, 255, .08) }
+html body .date-cal .dc-d.out:not(#_):not(#_):not(#_) { color: #5f687c !important }
+/* the days between From and To: one band, rounded at both ends and rows */
+html body .date-cal .dc-d.in:not(#_):not(#_):not(#_) { background: rgba(0, 229, 195, .12) !important; border-radius: 0 !important }
+html body .date-cal .dc-d.in:is(.from, :nth-child(7n + 1)):not(#_):not(#_):not(#_) { border-top-left-radius: 10px !important; border-bottom-left-radius: 10px !important }
+html body .date-cal .dc-d.in:is(.to, :nth-child(7n)):not(#_):not(#_):not(#_) { border-top-right-radius: 10px !important; border-bottom-right-radius: 10px !important }
+html body .date-cal :is(.dc-d, .dc-m).now:not(#_):not(#_):not(#_) { color: #00e5c3 !important; font-weight: 700 !important }
+.dc-d:is(.from, .to) i { box-shadow: inset 0 0 0 1.5px #00e5c3 }
+.dc-d.on i, .dc-d.on:not(:disabled):hover i { background: linear-gradient(135deg, #00e5c3, #4d9fff); box-shadow: none }
+html body .date-cal .dc-m.on:not(#_):not(#_):not(#_) { background: linear-gradient(135deg, #00e5c3, #4d9fff) !important }
+html body .date-cal :is(.dc-d, .dc-m).on:not(#_):not(#_):not(#_) { color: #001014 !important; font-weight: 700 !important }
+
+.dc-foot { display: flex; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .08) }
+html body .date-cal .dc-foot button:not(#_):not(#_):not(#_) { height: 34px !important; padding: 0 14px !important; color: #00e5c3 !important; font-weight: 600 !important }
+@media (prefers-reduced-motion: reduce) { .date-cal { animation: none } }

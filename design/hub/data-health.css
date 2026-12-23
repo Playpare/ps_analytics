@@ -17,12 +17,8 @@ html body #tab-datahealth .card:not(#_):not(#_) { max-width: none !important; ma
 #tab-datahealth .dh-btn i { width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: umSpin .7s linear infinite }
 #tab-datahealth :is(.dh-btn, summary):focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px }
 
-/* The cards are the Overview's (shared/kpi-cards.css), without room for a graph */
-html body #tab-datahealth .kpi.has-spark:not(#_):not(#_):not(#_):not(#_):not(#_) { min-height: 0 }
-html body #tab-datahealth .kpi.has-spark .kpi-text:not(#_):not(#_):not(#_):not(#_) { padding-bottom: 20px !important }
+/* The cards are the Overview's (shared/kpi-card.css); they count tabs, so there is no graph */
 html body #tab-datahealth .kpi-grid:not(#_):not(#_):not(#_) { margin-bottom: 0 !important }
-#tab-datahealth .kpi-trend { white-space: normal }
-html body #tab-datahealth .kpi-trend span:not(#_) { margin-left: 0 }
 
 /* The two charts */
 #tab-datahealth .dh-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px }

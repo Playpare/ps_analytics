@@ -529,7 +529,7 @@ const compact=v=>new Intl.NumberFormat('en-US',{notation:'compact',maximumFracti
 const pctOf=v=>(v==null||!isFinite(v))?'—':(v*100).toFixed(1)+'%';
 const x2=v=>(v==null||!isFinite(v))?'—':v.toFixed(2)+'x';
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const shortDate=iso=>{const d=isoToDate(iso);return d?d.toLocaleDateString('en-US',{month:'short',day:'numeric'}):String(iso)};
+const shortDate=iso=>{const d=isoToDate(iso);return d?d.getDate()+' '+d.toLocaleDateString('en-US',{month:'short'}):String(iso)};
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function isoToDate(iso){if(!iso)return null;const p=String(iso).split('-');const d=new Date(+p[0],+p[1]-1,+p[2]);return isNaN(d)?null:d}
 /* isoToDate returns null for a blank or unparseable date, so this has to cope

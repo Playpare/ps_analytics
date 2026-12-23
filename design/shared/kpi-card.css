@@ -1,0 +1,88 @@
+/* ============================================================================
+   kpi-card.css - THE KPI card. One size, one layout and one type for every
+   page: the dashboard's own pages, Executive and all reports (not Creative).
+   Taken from the ASO report, by request. Change a card here and nowhere else.
+
+     icon 32px + name     16px / 600
+     the number           34px / 700 at a normal desktop width
+     ▲ 4.2% vs 0.64%      14.5px, the change in green or red, the rest grey
+     the graph            58px, across the whole bottom edge (kpi-wave.js)
+
+   A card is 207px high, with or without a graph. The run of :not(#_) is only
+   weight, so this wins over every page's older card rules. Sizes are divided
+   by --mon-zoom because Monetization enlarges its page (1 everywhere else).
+   ========================================================================== */
+html:is(.pro-theme, .report-pro) body :is(.kpi, .kpi-card, .acts > .act):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) {
+  --z: var(--mon-zoom, 1);
+  display: block !important; position: relative !important; box-sizing: border-box !important; overflow: hidden !important;
+  height: calc(207px / var(--z)) !important; min-height: 0 !important; max-height: none !important; min-width: 0; margin: 0 !important;
+  padding: calc(20px / var(--z)) calc(20px / var(--z)) 0 calc(22px / var(--z)) !important;
+  border-width: 1px !important; border-radius: calc(18px / var(--z)) !important;
+
+  /* Android beside iOS (ASO's Overview) holds two numbers, so it may grow */
+  &:has(.duo) { height: auto !important; min-height: calc(207px / var(--z)) !important; padding-bottom: calc(70px / var(--z)) !important }
+
+  & .kpi-text { display: block !important; position: static !important; width: auto !important; max-width: none !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important }
+  & .kpi-details { display: block !important; margin: 0 !important; padding: 0 !important }
+
+  /* name, with its icon */
+  & :is(.l, .kpi-label, .hd) {
+    display: flex !important; position: relative !important; align-items: center !important; justify-content: flex-start !important;
+    gap: calc(12px / var(--z)) !important; box-sizing: border-box !important; width: auto !important;
+    height: calc(32px / var(--z)) !important; min-height: 0 !important; margin: 0 0 calc(14px / var(--z)) !important; padding: 0 !important;
+    font: 600 calc(16px / var(--z))/1.15 "Segoe UI", "Segoe UI Variable", system-ui, sans-serif !important;
+    letter-spacing: 0 !important; text-transform: none !important; white-space: normal !important; color: #dfe4ee !important;
+  }
+  & :is(.l, .kpi-label, .hd)::before { width: calc(32px / var(--z)) !important; height: calc(32px / var(--z)) !important; border-radius: calc(9px / var(--z)) !important }
+  & :is(.l, .kpi-label, .hd)::after { left: calc(8px / var(--z)) !important; width: calc(16px / var(--z)) !important; height: calc(16px / var(--z)) !important; margin-top: calc(-8px / var(--z)) !important }
+
+  /* the number. A report's window is 224px (the sidebar) narrower than the
+     dashboard's, hence the 4.6px: both come out the same size */
+  & > .v, & > .kpi-value, & > .amt, & .kpi-val {
+    display: block !important; margin: 0 0 calc(10px / var(--z)) !important; padding: 0 !important;
+    font: 700 calc(clamp(26px, 2.05vw + var(--kv, 4.6px), 38px) / var(--z))/1.1 "Segoe UI", "Segoe UI Variable", system-ui, sans-serif !important;
+    letter-spacing: -.03em !important; white-space: nowrap !important; overflow-x: clip !important; text-overflow: ellipsis !important;
+  }
+  /* a name in place of a number (Top Complaint, Best Converting Source): smaller, on the same line */
+  & > .v.word { font-size: calc(24px / var(--z)) !important; line-height: calc(clamp(26px, 2.05vw + 4.6px, 38px) * 1.1 / var(--z)) !important }
+  /* minutes (15M 55s): the same capital M as in 2.17M, by request */
+  & .unit { font: inherit !important; letter-spacing: 0 !important; color: inherit !important }
+  & .unit.m { text-transform: uppercase !important }
+  & .gp-sign { display: none !important }
+
+  /* the line under it */
+  & > .d, & .kpi-trend, & > .kpi-sub, & > .g-why {
+    display: block !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important;
+    font: 500 calc(14.5px / var(--z))/1.45 "Segoe UI", "Segoe UI Variable", system-ui, sans-serif !important;
+    letter-spacing: 0 !important; white-space: nowrap !important; overflow-x: clip !important; text-overflow: ellipsis !important; color: #8b93a7 !important;
+  }
+  & .kpi-trend:is(.good, .bad) { font-weight: 700 !important }
+  & .kpi-trend.good { color: #00c47a !important }
+  & .kpi-trend.bad { color: #ff4d6d !important }
+  & .kpi-trend.warn { color: #ffb800 !important }
+  & > .d :is(.pro-mut, .flat), & .kpi-trend span, & > .g-why b { margin: 0 !important; padding: 0 !important; font: inherit !important; font-weight: 500 !important; letter-spacing: 0 !important; color: #8b93a7 !important }
+  & :is(.pro-dv, .kpiChg, .tr) { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; font: inherit !important; font-weight: 700 !important }
+  & > .d:is(.delta-up, .up) .pro-dv, & .pro-dv.up, & .kpiChg.up { color: #00c47a !important }
+  & > .d:is(.delta-down, .down, .dn) .pro-dv, & .pro-dv.down, & .kpiChg.dn { color: #ff4d6d !important }
+
+  & .kpi-trend .kpiChg { margin-right: 4px !important }
+
+  /* more text than one line: read by resting the mouse on the card (kpi-wave.js) */
+  & .p, & .sub2, & .kpi-bottom, & .kpiFoot, & .d ~ .d, & .kpi-spark-box { display: none !important }
+
+  /* two platforms, two changes: they wrap instead of being cut */
+  &:has(.duo) > .d { white-space: normal !important }
+
+  /* the graph */
+  & > .pro-spark {
+    display: block !important; position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important;
+    height: calc(58px / var(--z)) !important; border-radius: 0 0 calc(18px / var(--z)) calc(18px / var(--z)) !important; overflow: hidden !important;
+    pointer-events: auto !important; cursor: default !important;
+  }
+  & > .pro-spark svg { display: block; width: 100%; height: 100% }
+  & .pro-dot {
+    position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border: 1.5px solid #fff; border-radius: 50%; box-sizing: border-box;
+    background: var(--kc); opacity: 0; pointer-events: none;
+  }
+}
+html.pro-theme { --kv: 0px }

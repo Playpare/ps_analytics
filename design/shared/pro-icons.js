@@ -48,7 +48,7 @@ const RULES = [
   [/arppu|arpu|buyer/, 'user'],
   [/share/, 'pie'],
   [/spend|cpi/, 'card'],
-  [/roas|roi|ltv/, 'target'],
+  [/roas|\broi\b|ltv/, 'target'],
   [/conv|purchase|rate/, 'funnel'],
   [/arpdau/, 'coin'],
   [/revenue|\$/, 'dollar'],
