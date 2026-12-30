@@ -33,7 +33,7 @@ html body #tab-datahealth .kpi-grid:not(#_):not(#_):not(#_) { margin-bottom: 0 !
 #tab-datahealth .dh-bar em { font-style: normal; white-space: nowrap; color: var(--text2); font-variant-numeric: tabular-nums }
 #tab-datahealth .dh-chart i.ok { background: var(--lime) }
 #tab-datahealth .dh-chart i.bad { background: var(--coral) }
-#tab-datahealth .dh-chart i.off { background: #5b6478 }
+#tab-datahealth .dh-chart i.wait { background: var(--amber) }
 #tab-datahealth .dh-key { display: flex; flex-wrap: wrap; align-items: center; margin-top: 12px; font-size: 14px; color: var(--text2) }
 #tab-datahealth .dh-key i { width: 10px; height: 10px; margin: 0 6px 0 16px; border-radius: 3px }
 #tab-datahealth .dh-key i:first-child { margin-left: 0 }
@@ -53,17 +53,16 @@ html body #tab-datahealth .kpi-grid:not(#_):not(#_):not(#_) { margin-bottom: 0 !
 #tab-datahealth th { padding: 15px 14px; text-align: left; font-size: 15px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
   color: var(--cyan); background: rgba(0, 229, 255, .07); border-bottom: 2px solid rgba(0, 229, 255, .35) }
 #tab-datahealth th:nth-child(1) { width: 21% }
-#tab-datahealth th:nth-child(2) { width: 9% }
-#tab-datahealth th:nth-child(3) { width: 21% }
-#tab-datahealth th:nth-child(4) { width: 13% }
-#tab-datahealth th:nth-child(5) { width: 10% }
+#tab-datahealth th:nth-child(2), #tab-datahealth th:nth-child(3) { width: 13.5% }
+#tab-datahealth th:nth-child(4) { width: 9% }
+#tab-datahealth th:nth-child(5) { width: 11% }
+#tab-datahealth th:nth-child(6) { width: 18% }
 #tab-datahealth td { padding: 16px 14px; vertical-align: top; border-bottom: 1px solid var(--border); overflow-wrap: anywhere }
 html body #tab-datahealth td:not(#_):not(#_):not(#_) { font-size: 17px !important }
 html body #tab-datahealth th:not(#_):not(#_):not(#_) { font-size: 15.5px !important }
 #tab-datahealth .num { text-align: right; padding-right: 26px; font-variant-numeric: tabular-nums }
 #tab-datahealth tr:last-child td { border-bottom: 0 }
-#tab-datahealth tr.bad td { background: rgba(255, 77, 109, .05) }
-#tab-datahealth tr.warn td { background: rgba(255, 194, 61, .06) }
+#tab-datahealth td small.bad { color: var(--coral) }
 #tab-datahealth td b { font-weight: 600 }
 #tab-datahealth td small { display: block; margin-top: 3px; font-size: 14.5px; color: var(--text2) }
 #tab-datahealth .dh-pill { display: inline-block; padding: 4px 13px; border-radius: 999px; font-size: 15px; font-weight: 600 }
@@ -73,6 +72,10 @@ html body #tab-datahealth th:not(#_):not(#_):not(#_) { font-size: 15.5px !import
 #tab-datahealth ul { margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; color: var(--text2) }
 #tab-datahealth li { margin-top: 3px }
 #tab-datahealth summary { margin-top: 6px; width: max-content; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--cyan) }
+
+/* The closed sections */
+#tab-datahealth .dh-more > summary { margin: 0; width: auto; font-size: 17px; color: var(--text) }
+#tab-datahealth .dh-more > summary small { margin-left: 8px; font-size: 14.5px; font-weight: 400; color: var(--text2) }
 
 @media (max-width: 560px) {
   html body #tab-datahealth .card:not(#_):not(#_) { padding: 18px !important }
