@@ -13,7 +13,7 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { needsAttention, attentionCount, gaps, behind, checkNotes } from '../game-analytics/data-health.js';
+import { needsAttention, notChecked, attentionCount, gaps, behind, checkNotes } from '../game-analytics/data-health.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), DIST = join(ROOT, 'dist-health-test');
 const arg = (name) => { const i = process.argv.indexOf(name); return i < 0 ? '' : process.argv[i + 1]; };
@@ -49,7 +49,7 @@ eq('did not run today', notes(at('2026-12-28T09:00')), ['The morning check has n
 eq('failed', notes(at('2026-12-30T09:00', { finished: '', error: 'Service error' })), ['The morning check of 30 Dec 2026, 9:00 AM failed: Service error']);
 eq('cut off', notes(at('2026-12-30T09:00', { finished: '' })), ['The morning check of 30 Dec 2026, 9:00 AM started but did not finish.']);
 eq('at work now: not called cut off', notes(at('2026-12-30T09:00', { finished: '' }), null, true), []);
-eq('a tab it could not read, and an email it could not send', notes(at('2026-12-30T09:00', { unread: [['a', 'RAW', 'No permission']], mail: 'The email could not be sent: x' })), ['Could not be read: RAW (No permission).', 'The email could not be sent: x']);
+eq('an email it could not send; a tab it could not read has its own section instead', notes(at('2026-12-30T09:00', { unread: [['a', 'RAW', 'No permission']], mail: 'The email could not be sent: x' })), ['The email could not be sent: x']);
 
 /* ── The page ── */
 const STUB = 'https://script.google.com/macros/s/TEST_ONLY_NOT_A_REAL_DEPLOYMENT/exec', names = [...new Set(['AUTH', 'GAME', ...(readFileSync(join(ROOT, 'src/shared/config.js'), 'utf8').match(/VITE_API_[A-Z_]+/g) || []).map((x) => x.slice(9))])];
@@ -111,6 +111,24 @@ async function open(report) {
 {
   const { badge, page } = await open({ tabs: TABS.map(({ state, by, ...t }) => t), days: 2, weeks: 2, running: false });
   eq('an older backend: no number on the badge, and the page says why', [badge, (await page.locator('#dhRoot').innerText()).includes('Deploy the backend')], [null, true]);
+}
+{
+  const dark = tab('unread_one', 'not checked', { Android: one('2026-12-29', 'ok'), iOS: one('2026-12-29', 'ok') }, { unread: 'No permission' });
+  eq('not checked is not late or empty', [needsAttention(dark), notChecked(dark)], [false, true]);
+  const { badge, page } = await open({ ...REPORT, tabs: [...TABS, dark] });
+  const seen = await page.evaluate(() => {
+    const root = document.getElementById('dhRoot'), text = (e) => e.innerText.replace(/\s+/g, ' ').trim(), parts = [...root.children].map((e) => e.className);
+    return { above: parts.findIndex((c) => c.includes('dh-dark')) < parts.findIndex((c) => c.includes('kpi-grid')) && parts.some((c) => c.includes('dh-dark')), row: text(root.querySelector('.dh-dark tbody tr td')),
+      loading: text(root.querySelector('.kpi-text')), adjust: text(root.querySelector('[data-ico-for="Adjust Load"] .kpi-trend')), source: text(root.querySelector('.sources .dh-bar em')), okRows: root.querySelectorAll('details[data-state=ok] tbody tr').length };
+  });
+  eq('not checked: at the top of the page, with the reason', [seen.above, seen.row], [true, 'unread_one Book No permission']);
+  eq('and in no ok count: the cards, the chart, the closed section', [seen.loading, seen.adjust, seen.source, seen.okRows], ['Tabs Loading 3 of 7 3 late or empty', '3 of 6 tabs ok', '2 of 6 ok', 1]);
+  eq('the badge still counts late and empty only', badge, '3 sheets need attention');
+  if (arg('--shot')) { await page.screenshot({ path: join(arg('--shot'), 'data-health-not-checked-sample.png') }); }
+  const only = await open({ ...REPORT, tabs: [TABS[0], dark] });
+  eq('nothing late but one tab unknown: the badge does not say all is well', [only.badge, await only.page.evaluate(() => document.getElementById('overviewDataStatus').classList.contains('is-ok'))], ['1 sheet not checked', false]);
+  const none = await open({ ...REPORT, tabs: [{ ...dark, checked: '', last: {}, by: {} }] });
+  eq('no tab could be read at all: shown, not "no report yet"', await none.page.evaluate(() => [document.querySelectorAll('.dh-dark tbody tr').length, document.getElementById('dhRoot').innerText.includes('no report yet')]), [1, false]);
 }
 if (arg('--shot') && arg('--report')) {
   const { page } = await open(JSON.parse(readFileSync(arg('--report'), 'utf8')));

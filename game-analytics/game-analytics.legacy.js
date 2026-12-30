@@ -4,7 +4,7 @@ import { getToken, clearSession, lastUser, login as sessionLogin, rememberUser }
   from '../src/shared/session.js';
 import { setWave } from '../design/shared/kpi-wave.js';
 import { renderKpiThresholds } from './kpi-thresholds.js';
-import { renderDataHealth, loadDataHealth, attentionCount } from './data-health.js';
+import { renderDataHealth, loadDataHealth, attentionCount, notChecked } from './data-health.js';
 import { startKpiAlerts, refreshKpiAlerts, stopKpiAlerts } from './kpi-alerts.js';
 /* --- from game_analytics.html · block 1f1f70eae8 --- */
 // ═════════════════════════════════════════
@@ -1902,8 +1902,9 @@ function updateOverviewDataStatus(){
   pill.hidden = !_dataStatus || currentTab !== 'overview' || !isEnabled('datahealth') ||
     String(CU?.team || '').trim().toLowerCase() !== 'data';
   if(pill.hidden) return;
-  pill.classList.toggle('is-ok', !_dataStatus.bad);
-  g('overviewDataStatusLabel').textContent = !_dataStatus.bad ? 'No sheet needs attention'
+  const dark = _dataStatus.dark;                      // never read, so "No sheet needs attention" would be a guess
+  pill.classList.toggle('is-ok', !_dataStatus.bad && !dark);
+  g('overviewDataStatusLabel').textContent = !_dataStatus.bad ? (dark ? dark + (dark === 1 ? ' sheet' : ' sheets') + ' not checked' : 'No sheet needs attention')
     : _dataStatus.bad + (_dataStatus.bad === 1 ? ' sheet needs' : ' sheets need') + ' attention';
 }
 async function loadOverviewDataStatus(){
@@ -1911,7 +1912,7 @@ async function loadOverviewDataStatus(){
   try {
     const r = await loadDataHealth(adminApi);
     const bad = attentionCount(r);
-    _dataStatus = bad === null ? null : { bad:bad };
+    _dataStatus = bad === null ? null : { bad:bad, dark:r.tabs.filter(notChecked).length };
   } catch(e){ _dataStatus = null; console.warn('[data health]', e.message); }
   updateOverviewDataStatus();
 }

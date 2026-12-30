@@ -17,6 +17,8 @@ let report = null, error = '', busy = false, ctx = null, root = null, timer = nu
 const n = (v, one, many = one + 's') => `${v.toLocaleString('en-US')} ${v === 1 ? one : many}`;
 /** Late or empty. The table, the cards and the Overview's badge all count with this. */
 export const needsAttention = (t) => t.state === 'late' || t.state === 'empty';
+/** The last check could not read it, so nothing is known: not ok, and not late either. */
+export const notChecked = (t) => t.state === 'not checked';
 /** How many tabs need attention; null when there is no report with states to count. */
 export const attentionCount = (r) => (r && r.tabs.some((t) => t.state) ? r.tabs.filter(needsAttention).length : null);
 
@@ -100,15 +102,15 @@ const short = (iso) => day(iso).split(' ').slice(0, 2).join(' ');
 
 /** The six cards, drawn like the Overview's: [label, value, good | bad | flat, line below, its grey part, colour, icon]. */
 function cards(tabs) {
-  const used = tabs.filter((t) => t.state !== 'not used'), bad = used.filter(needsAttention).length, rows = tabs.reduce((a, t) => a + (t.rows || 0), 0);
+  const used = tabs.filter((t) => t.state !== 'not used'), bad = used.filter(needsAttention).length, dark = used.filter(notChecked).length, rows = tabs.reduce((a, t) => a + (t.rows || 0), 0);
   const of = (source) => used.filter((t) => t.source === source), sources = [...new Set(tabs.map((t) => t.source))];
   const feed = (label, source, colour, icon) => {
-    const all = of(source), good = all.filter((t) => !needsAttention(t)).length, latest = all.map((t) => t.latest).sort().pop();
+    const all = of(source), good = all.filter((t) => !needsAttention(t) && !notChecked(t)).length, latest = all.map((t) => t.latest).sort().pop();
     return [label, latest ? short(latest) : '—', good === all.length ? 'good' : 'bad', `${good} of ${all.length}`, 'tabs ok', colour, icon];
   };
   const { loaded, revenue } = report.iap || {}, age = loaded ? Math.floor((Date.now() - new Date(loaded + '+05:00')) / 864e5) : 0;
   return [
-    ['Tabs Loading', `${used.length - bad} of ${used.length}`, bad ? 'bad' : 'good', bad ? `${bad} late or empty` : 'none is late', '', '#2dd4a7', 'level'],
+    ['Tabs Loading', `${used.length - bad - dark} of ${used.length}`, bad || dark ? 'bad' : 'good', bad ? `${bad} late or empty` : dark ? `${dark} not checked` : 'none is late', '', '#2dd4a7', 'level'],
     ['Total Rows', !rows ? '—' : rows >= 1e6 ? (rows / 1e6).toFixed(2) + 'M' : rows >= 1e4 ? (rows / 1e3).toFixed(1) + 'K' : num(rows), 'flat', rows ? n(sources.length, 'source') : 'press Check now', '', '#22d3ee', 'sessions'],
     ['Raw Load', loaded ? short(loaded) : '—', loaded && age < 2 ? 'good' : 'bad', !loaded ? 'no load found' : age < 1 ? 'today' : n(age, 'day') + ' ago', loaded ? when(loaded).split(', ')[1] : '', '#38bdf8', 'playtime'],
     feed('Adjust Load', 'Adjust', '#60a5fa', 'roas'),
@@ -147,11 +149,11 @@ const bar = (name, parts, rest, label, tip) => `<div class="dh-bar" data-tip="${
 
 function sourceChart(all) {
   const tabs = all.filter((t) => t.state !== 'not used'), rows = [...new Set(tabs.map((t) => t.source))].map((source) => {
-    const of = tabs.filter((t) => t.source === source), bad = of.filter(needsAttention).length, wait = of.filter((t) => t.state === 'waiting').length;
-    return { source, of: of.length, ok: of.length - bad - wait, wait, bad };
+    const of = tabs.filter((t) => t.source === source), bad = of.filter(needsAttention).length, wait = of.filter((t) => t.state === 'waiting').length, dark = of.filter(notChecked).length;
+    return { source, of: of.length, ok: of.length - bad - wait - dark, wait, bad, dark };
   }).sort((a, b) => b.of - a.of), most = rows.length ? rows[0].of : 1;
-  return chart('sources', 'Health by source', 'Tabs in each state', rows.map((s) => bar(s.source, [[s.ok, 'ok'], [s.wait, 'wait'], [s.bad, 'bad']], most - s.of, `${s.ok} of ${s.of} ok`,
-    tipOf(s.source, `ok:${s.ok} ok`, s.wait && `off:${s.wait} waiting`, s.bad && `bad:${s.bad} late or empty`))).join('') + '<div class="dh-key"><i class="ok"></i>ok<i class="wait"></i>waiting<i class="bad"></i>late or empty</div>');
+  return chart('sources', 'Health by source', 'Tabs in each state', rows.map((s) => bar(s.source, [[s.ok, 'ok'], [s.wait, 'wait'], [s.bad, 'bad'], [s.dark, 'dark']], most - s.of, `${s.ok} of ${s.of} ok`,
+    tipOf(s.source, `ok:${s.ok} ok`, s.wait && `off:${s.wait} waiting`, s.bad && `bad:${s.bad} late or empty`, s.dark && `off:${s.dark} not checked`))).join('') + '<div class="dh-key"><i class="ok"></i>ok<i class="wait"></i>waiting<i class="bad"></i>late or empty<i class="dark"></i>not checked</div>');
 }
 
 function behindChart(tabs) {
@@ -175,7 +177,6 @@ export function checkNotes(r, now = Date.now()) {
     if (!run || (run === page && daily && page.started < daily.started) || (run === daily && page && page.started > daily.started && page.finished)) return;
     if (run.error) out.push(['bad', `${name} of ${when(run.started)} failed: ${run.error}`]);
     else if (!run.finished && !r.running) out.push(['bad', `${name} of ${when(run.started)} started but did not finish.`]);
-    if (run.unread && run.unread.length) out.push(['warn', `Could not be read: ${run.unread.map((u) => `${u[1]} (${u[2]})`).join(', ')}.`]);
   });
   if (daily && daily.mail && daily.mail !== 'sent') out.push(['bad', daily.mail]);
   return out;
@@ -190,7 +191,7 @@ const SECTIONS = [
 ];
 
 function draw() {
-  const esc = ctx.esc, tabs = report ? report.tabs : [], bad = tabs.filter(needsAttention).sort((a, b) => b.days - a.days);
+  const esc = ctx.esc, tabs = report ? report.tabs : [], bad = tabs.filter(needsAttention).sort((a, b) => b.days - a.days), dark = tabs.filter(notChecked);
   const checking = busy || !!(report && report.running), stated = attentionCount(report) !== null;
   const last = tabs.map((t) => t.checked).sort().pop(), open = new Set([...root.querySelectorAll('details[data-state][open]')].map((d) => d.dataset.state));
 
@@ -201,12 +202,16 @@ function draw() {
         <p>${last ? `Last checked ${when(last)}. ` : ''}Every tab is checked every morning at 9.</p>
         ${report && stated ? checkNotes(report).map(([tone, text]) => `<p class="${tone}">${esc(text)}</p>`).join('') : ''}
         ${error ? `<p class="bad" role="alert">${esc(error)}</p>` : ''}
-        ${report && last && !stated ? '<p class="warn">The live backend is older than this page and gives no states. Deploy the backend, then press Check now.</p>' : ''}
-        ${report && !last && !checking ? '<p class="warn">There is no report yet. Press Check now.</p>' : ''}
+        ${report && tabs.length && !stated ? '<p class="warn">The live backend is older than this page and gives no states. Deploy the backend, then press Check now.</p>' : ''}
+        ${report && !tabs.length && !checking ? '<p class="warn">There is no report yet. Press Check now.</p>' : ''}
       </div>
       ${report ? `<button type="button" class="dh-btn" data-dh="check" ${checking ? 'disabled' : ''}>${checking ? '<i></i>Checking, this takes a few minutes' : 'Check now'}</button>` : ''}
     </div>
-    ${last && stated ? `<div class="kpi-grid g6">${cards(tabs).map(([label, value, tone, sub, grey, colour, icon]) => `
+    ${stated ? `${dark.length ? `<section class="card dh-dark">
+      <h2 class="card-title">Not checked <small>${n(dark.length, 'tab')} the last check could not read. Not counted as ok. The dates are from the last time it could.</small></h2>
+      ${table(dark)}
+    </section>` : ''}
+    <div class="kpi-grid g6">${cards(tabs).map(([label, value, tone, sub, grey, colour, icon]) => `
       <div class="kpi has-spark" data-ico-for="${label}" style="--kc:${colour};--ico:${esc(iconFor(icon))}"><div class="kpi-text">
         <div class="kpi-label">${label}</div><div class="kpi-val">${esc(value)}</div>
         <div class="kpi-trend ${tone}">${esc(sub)}${grey ? ` <span>${esc(grey)}</span>` : ''}</div></div></div>`).join('')}</div>
@@ -234,7 +239,7 @@ function lastDay(t, os) {
 }
 
 function row(t) {
-  const esc = ctx.esc, lines = gaps(t).map((x) => `<li>${esc(x)}</li>`), more = lines.slice(SHOWN), problem = t.unread ? 'Could not be read: ' + t.unread : t.error;
+  const esc = ctx.esc, lines = gaps(t).map((x) => `<li>${esc(x)}</li>`), more = lines.slice(SHOWN), problem = t.unread || t.error;
   const how = t.how === 'not known' ? 'Not known' : t.how === 'by hand' ? 'By hand' : t.how === 'automatic' ? 'Automatic' : t.how;
   return `<tr data-tab="${esc(t.id)}">
     <td><b>${esc(t.tab)}</b><small>${esc(t.book)}</small>${problem ? `<small class="bad">${esc(problem)}</small>` : ''}${

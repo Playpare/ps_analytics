@@ -34,6 +34,7 @@ html body #tab-datahealth .kpi-grid:not(#_):not(#_):not(#_) { margin-bottom: 0 !
 #tab-datahealth .dh-chart i.ok { background: var(--lime) }
 #tab-datahealth .dh-chart i.bad { background: var(--coral) }
 #tab-datahealth .dh-chart i.wait { background: var(--amber) }
+#tab-datahealth .dh-chart i.dark { background: var(--muted, #8a94a6) }
 #tab-datahealth .dh-key { display: flex; flex-wrap: wrap; align-items: center; margin-top: 12px; font-size: 14px; color: var(--text2) }
 #tab-datahealth .dh-key i { width: 10px; height: 10px; margin: 0 6px 0 16px; border-radius: 3px }
 #tab-datahealth .dh-key i:first-child { margin-left: 0 }
