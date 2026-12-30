@@ -858,11 +858,23 @@ function renderRetention(){
   const effPlat = retPlat==='us_ios' ? 'ios' : retPlat==='us_android' ? 'android' : retPlat;
   const rows=weeklyPlatFilter(src||[], effPlat);
   // payer-weighted average across platforms per week
+  /* A blank cell in the tab means that week has not reached day N yet, but
+     rowsToRecords hands it over as 0. Each metric therefore keeps its own
+     payer weight and leaves those cells out: the line stops at the last
+     finished week instead of dropping to 0%. */
   const byWeek={};
-  rows.forEach(r=>{const b=byWeek[r.week]||(byWeek[r.week]={p:0,d1:0,d3:0,d7:0,d30:0,rd7:0,rd30:0});const w=r.payers||0;b.p+=w;b.d1+=r.d1*w;b.d3+=r.d3*w;b.d7+=r.d7*w;b.d30+=r.d30*w;b.rd7+=r.ret_d7||0;b.rd30+=r.ret_d30||0;});
+  rows.forEach(r=>{
+    const b=byWeek[r.week]||(byWeek[r.week]={w:{},s:{},rd7:0,rd30:0});
+    const p=r.payers||0;
+    ['d1','d3','d7','d30'].forEach(k=>{
+      if(!(r[k]>0)) return;
+      b.w[k]=(b.w[k]||0)+p; b.s[k]=(b.s[k]||0)+r[k]*p;
+    });
+    if(r.ret_d7>0&&r.ret_d30>0){ b.rd7+=r.ret_d7; b.rd30+=r.ret_d30; }
+  });
   const weeks=Object.keys(byWeek).sort();
   const labels=weeks.map(fmtDate);
-  const ser=(k)=>weeks.map(w=>byWeek[w].p? byWeek[w][k]/byWeek[w].p : null);
+  const ser=(k)=>weeks.map(w=>byWeek[w].w[k]? byWeek[w].s[k]/byWeek[w].w[k] : null);
   const d7d30=weeks.map(w=>{const b=byWeek[w];return b.rd7>0? (b.rd30/b.rd7)*100 : null;});
   const METS=[['d1','D1',COLORS.cyan],['d3','D3',COLORS.yellow],['d7','D7',COLORS.ios],['d30','D30',COLORS.purple]];
   let ds;
