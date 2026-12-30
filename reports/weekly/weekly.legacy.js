@@ -304,6 +304,16 @@ function setKpi(s,label,value,cur,prev,formatter,note,low){
   const ds=[...k.querySelectorAll('.d')];
   if(ds.length){const compare=note===undefined||finite(change(cur,prev));ds[0].className='d';ds[0].innerHTML=compare?deltaHTML(cur,prev,formatter||num,low):note;ds[0].dataset.more=compare&&note||'';for(let i=1;i<ds.length;i++)ds[i].textContent='';}
 }
+/* Shop level and day count come as whole weeks, so the card names the weeks it
+   shows. A window outside the selected dates is not their figure: it is a gap. */
+function reachKpi(s,label,cur,prev,meta){
+  const inside=(x,from,to)=>x&&finite(x.reachAt10)&&x.windowStart>=from&&x.windowEnd<=to?x.reachAt10:null;
+  const now=inside(cur,meta.curStart,meta.curEnd),before=inside(prev,meta.prevStart,meta.prevEnd);
+  const note=now===null?'No weekly data for these dates':cur.weeks<cur.weeksWanted?cur.weeks+' of '+cur.weeksWanted+' weeks have data':'Share of players in an average week';
+  setKpi(s,label,pct(now,1,false),now,before,v=>pct(v,1,false),note);
+  const l=kpiBox(s,label)?.querySelector('.l');
+  if(l)l.textContent=label+(now===null?'':' \u00b7 '+shortDate(cur.windowStart)+' \u2013 '+shortDate(cur.windowEnd));
+}
 /* The graph line along the bottom of a card: the real daily values behind its
    number, drawn by the shared report design (report-pro.js) as on the UA
    Report. A card whose figure has no daily source simply gets no line. */
@@ -958,7 +968,7 @@ function renderAnalytics(data,platform){
 function renderEngagement(data,platform){
   const name=platform==='iOS'?'iOS':'Android',pre=platform==='iOS'?'ios':'and',s=slide(name+' Engagement Depth'),w=data.analytics[platform].W_current,p=data.analytics[platform].W_prev,shop=data.shopDayCount[platform]||{},ft=data.ftue[platform]||{},t=data.trend?.[platform]?.analytics||{},tf=data.trend?.[platform]?.ftue||{},labels=t.labels||data.trend?.labels||[];
   setKpi(s,'Playtime D0',num(w.playtimeD0,0)+'s',w.playtimeD0,p.playtimeD0,v=>num(v,0)+'s');setKpi(s,'Playtime Avg',num(w.playtimeAvg,0)+'s',w.playtimeAvg,p.playtimeAvg,v=>num(v,0)+'s');setKpi(s,'Session Length D0',num(w.sessionLengthD0,0)+'s',w.sessionLengthD0,p.sessionLengthD0,v=>num(v,0)+'s');
-  setKpi(s,'Reach Shop Lvl 10',pct(shop.shopLevel?.reachAt10,1,false),shop.shopLevel?.reachAt10,shop.shopLevelPrev?.reachAt10,v=>pct(v,1,false));setKpi(s,'Reach Day 10',pct(shop.dayCount?.reachAt10,1,false),shop.dayCount?.reachAt10,shop.dayCountPrev?.reachAt10,v=>pct(v,1,false));setKpi(s,'FTUE @10 min Engaged',pct(ft.W_current,1,false),ft.W_current,ft.W_prev,v=>pct(v,1,false));
+  reachKpi(s,'Reach Shop Lvl 10',shop.shopLevel,shop.shopLevelPrev,data.meta);reachKpi(s,'Reach Day 10',shop.dayCount,shop.dayCountPrev,data.meta);setKpi(s,'FTUE @10 min Engaged',pct(ft.W_current,1,false),ft.W_current,ft.W_prev,v=>pct(v,1,false));
   [['Playtime D0','playtimeD0'],['Playtime Avg','playtimeAvg'],['Session Length D0','sessionLengthD0']].forEach(([label,key])=>setSpark(s,label,t[key],labels,positive));
   setSpark(s,'FTUE @10 min Engaged',tf.ftue,tf.labels||labels,positive);
   const color=platform==='iOS'?'#4d9fff':'#00e5c3',withTrend=(values,lineColor,test)=>{values=validAnalyticsSeries(values,test);return [{label:'Trend',data:linearTrend(values),color:'#edf2ff',dash:true},{label:'Daily',data:values,color:lineColor,fill:true}];};lineChart(pre+'PlaytimeD0',labels,withTrend(t.playtimeD0,color,v=>v>0),v=>num(v,0)+'s');lineChart(pre+'PlaytimeAvg',labels,withTrend(t.playtimeAvg,'#00e5c3',v=>v>0),v=>num(v,0)+'s');lineChart(pre+'SessLen',labels,withTrend(t.sessionLengthD0,'#ffb800',v=>v>0),v=>num(v,0)+'s');const ftValues=validAnalyticsSeries(tf.ftue,v=>v>=0&&v<=100),ftHasData=ftValues.some(v=>finite(v));const ftCard=document.getElementById(pre+'Ftue')?.closest('.card');if(ftCard)ftCard.style.display=ftHasData?'':'none';if(ftHasData)lineChart(pre+'Ftue',tf.labels||labels,withTrend(ftValues,'#a78bfa'),v=>num(v,1)+'%');

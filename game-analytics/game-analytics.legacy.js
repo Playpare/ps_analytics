@@ -855,7 +855,7 @@ const LS_PREFIX  = 'mssdash.v3.';
 const LOCAL_CACHE_ENABLED = true;
 // Bump this whenever the payload shape changes — it invalidates every stored
 // copy. Must be bumped alongside PAYLOAD_VERSION in Code.gs.
-const LS_SCHEMA  = '2026-09-02-v31';   // v31: Sheet1 bundled in fetchAll
+const LS_SCHEMA  = '2026-12-30-v32';   // v32: Progress Events only for the weeks asked for
 // A stored copy is dropped after this even if the version still matches, so a
 // forgotten tab cannot show week-old figures indefinitely.
 const LS_MAX_AGE = 12 * 60 * 60 * 1000;
@@ -4533,10 +4533,12 @@ function renderProgressionMinis(){
     labels: shop.map(x=>'L'+x.value),
     datasets:[{label:'Users',data:shop.map(x=>x.users),backgroundColor:cc.cyan+'cc',borderColor:cc.cyan,borderWidth:1,borderRadius:3}]
   }, {scales:{x:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:8}}},y:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9},callback:v=>fmtKn(v)}}}});
+  else wrapEmpty('cvOvShopLevel','No weekly data for these dates');   // or the last chart stays up
   if(days.length) makeChart('cvOvDayCount','bar',{
     labels: days.map(x=>'D'+x.value),
     datasets:[{label:'Users',data:days.map(x=>x.users),backgroundColor:cc.violet+'cc',borderColor:cc.violet,borderWidth:1,borderRadius:3}]
   }, {scales:{x:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:8}}},y:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9},callback:v=>fmtKn(v)}}}});
+  else wrapEmpty('cvOvDayCount','No weekly data for these dates');
 }
 
 // ── Progression window ──────────────────────────────────────────
@@ -4681,7 +4683,7 @@ function renderEvents(){
       : '';
   }
 
-  const totalActive = shop.length ? shop[0].totalActive : (days.length ? days[0].totalActive : 0);
+  const totalActive = shop.length ? shop[0].totalActive : (days.length ? days[0].totalActive : null);
   const medLevel = weightedMid(shop);
   const medDay   = weightedMid(days);
   const lvlReach = shop.length ? shop[shop.length-1].value : null;
@@ -4692,7 +4694,7 @@ function renderEvents(){
   const shopT = shop.length ? trimProgressionTail(shop).rows : [];
   const dayT  = days.length ? trimProgressionTail(days).rows : [];
   const ek = [
-    { cls:'cy', col:'--cyan',    noTrend:true, lbl:'Active Players', val:fmtKn(totalActive),        sub:'in progression window',
+    { cls:'cy', col:'--cyan',    noTrend:true, lbl:'Active Players', val:totalActive!=null?fmtKn(totalActive):'—', sub:'in progression window',
       data:shopT.map(x=>nn(x.users)), dates:shopT.map(x=>'Level '+x.value), fmt:fmtKn },
     { cls:'mg', col:'--magenta', noTrend:true, lbl:'Median Shop Lvl',val:medLevel!=null?medLevel:'—',sub:'50% of players reach',
       data:shopT.map(x=>nn(x.countPct)), dates:shopT.map(x=>'Level '+x.value), fmt:fmtPct },
