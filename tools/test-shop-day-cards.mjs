@@ -35,20 +35,20 @@ eq('some weeks missing: says how many', attempt(() => card({ ...two, windowEnd: 
 console.log('\n  Game dashboard: Progress Events and the Overview charts');
 function minis(p) {
   const calls = [];
-  new Function('g', 'chartColors', 'currentProgression', 'makeChart', 'wrapEmpty', 'fmtKn', 'CHART_FONT', fn(GAME, 'renderProgressionMinis') + '; renderProgressionMinis();')(
-    () => ({}), () => ({}), () => p, (id) => calls.push('draw ' + id), (id) => calls.push('empty ' + id), String, '');
+  new Function('g', 'chartColors', 'currentProgression', 'makeChart', 'wrapEmpty', 'fmtKn', 'CHART_FONT', fn(GAME, 'shopLevelsShown') + fn(GAME, 'renderProgressionMinis') + '; renderProgressionMinis();')(
+    () => ({}), () => ({}), () => p, (id, type, data) => calls.push('draw ' + id + ' ' + data.labels.join()), (id) => calls.push('empty ' + id), String, '');
   return calls;
 }
 eq('no data clears the last chart', attempt(() => minis({ shopLevels: [], dayCounts: [] })), ['empty cvOvShopLevel', 'empty cvOvDayCount']);
-eq('data draws both', attempt(() => minis({ shopLevels: [{ value: 1, users: 1 }], dayCounts: [{ value: 1, users: 1 }] })), ['draw cvOvShopLevel', 'draw cvOvDayCount']);
+eq('data draws both; shop levels start at 2, days at 1', attempt(() => minis({ shopLevels: [1, 2, 3].map((value) => ({ value, users: 1 })), dayCounts: [{ value: 1, users: 1 }] })), ['draw cvOvShopLevel L2,L3', 'draw cvOvDayCount D1']);
 function activePlayers(shop) {
   const box = {}, noop = () => {};
-  new Function('g', 'chartColors', 'currentProgression', 'progRangeDays', 'weightedMid', 'trimProgressionTail', 'fmtKn', 'fmtPct', 'fmtSec', 'kpiTrendHtml', 'drawSpark', 'getComputedStyle', 'document', 'buildProgressionChart', 'makeChart', 'wrapEmpty', 'CHART_FONT', 'formatRangeDate', fn(GAME, 'renderEvents') + '; renderEvents();')(
+  new Function('g', 'chartColors', 'currentProgression', 'progRangeDays', 'weightedMid', 'trimProgressionTail', 'fmtKn', 'fmtPct', 'fmtSec', 'kpiTrendHtml', 'drawSpark', 'getComputedStyle', 'document', 'buildProgressionChart', 'makeChart', 'wrapEmpty', 'CHART_FONT', 'formatRangeDate', fn(GAME, 'shopLevelsShown') + fn(GAME, 'renderEvents') + '; renderEvents();')(
     (id) => (id === 'eventsKpis' ? box : null), () => ({}), () => ({ shopLevels: shop, dayCounts: [] }), 14, () => null, (r) => ({ rows: r }), String, String, String, () => '', noop, () => ({ getPropertyValue: () => '' }), {}, noop, noop, noop, '', String);
   return /Active Players<\/div><div class="kpi-val">([^<]*)</.exec(box.innerHTML)[1];
 }
 eq('no data is a dash, not 0 players', attempt(() => activePlayers([])), '—');
-eq('and a real count still shows', attempt(() => activePlayers([{ value: 1, users: 5, totalActive: 2000 }])), '2000');
+eq('and a real count still shows', attempt(() => activePlayers([{ value: 2, users: 5, totalActive: 2000 }])), '2000');
 
 console.log(`\n  shop level / day count cards: ${pass}/${pass + fail} passed\n`);
 process.exit(fail ? 1 : 0);

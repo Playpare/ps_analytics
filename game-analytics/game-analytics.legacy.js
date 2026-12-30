@@ -1215,7 +1215,7 @@ function fbHtml(f){
 function noData(reason){
   return '<div class="notice" style="text-align:center;padding:26px 16px">'
     + '<div style="font-size:20px;margin-bottom:8px;opacity:.5">◔</div>'
-    + '<div style="font-weight:600;color:var(--text2);margin-bottom:4px">No data source connected</div>'
+    + '<div style="font-weight:600;color:var(--text2);margin-bottom:4px">' + (reason ? 'No data to show' : 'No data source connected') + '</div>'
     + '<div style="font-size:11px;color:var(--text3)">' + (reason || 'Pending Cellar integration') + '</div>'
     + '</div>';
 }
@@ -4519,6 +4519,10 @@ function renderLiveOps(){
   }
 }
 
+/* Every player starts at shop level 1, so ByteBrew hardly records reaching it
+   (23 players against 1.15M at level 2). Shown, it reads as a broken bar. */
+function shopLevelsShown(p){ return (p.shopLevels || []).filter(x=>+x.value >= 2); }
+
 /**
  * Overview tiles stay a preview — the full set is on Progress Events. They read
  * the same window as that tab so the two never disagree.
@@ -4527,7 +4531,7 @@ function renderProgressionMinis(){
   if(!g('cvOvShopLevel') && !g('cvOvDayCount')) return;
   const cc   = chartColors();
   const p    = currentProgression();
-  const shop = (p.shopLevels || []).slice(0,15);
+  const shop = shopLevelsShown(p).slice(0,15);
   const days = (p.dayCounts  || []).slice(0,15);
   if(shop.length) makeChart('cvOvShopLevel','bar',{
     labels: shop.map(x=>'L'+x.value),
@@ -4670,7 +4674,7 @@ function onProgRangeChange(){
 function renderEvents(){
   const cc = chartColors();
   const p    = currentProgression();
-  const shop = p.shopLevels || [];
+  const shop = shopLevelsShown(p);
   const days = p.dayCounts  || [];
   const win  = p.window;
 
