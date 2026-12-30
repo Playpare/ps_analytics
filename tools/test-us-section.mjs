@@ -14,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 
 const SRC = readFileSync(
-  'C:/Users/PS/Documents/ps-analytics/game-analytics/game-analytics.legacy.js', 'utf8');
+  new URL('../game-analytics/game-analytics.legacy.js', import.meta.url), 'utf8');
 
 let bad = 0, n = 0;
 const ok = (l, c, d) => {
@@ -108,7 +108,7 @@ ok('"no section" and "no rows" are told apart',
 
 /* ── the markup the renderer writes into ─────────────────────────────── */
 {
-  const HTML = readFileSync('C:/Users/PS/Documents/ps-analytics/index.html', 'utf8');
+  const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   ['growthUsNote', 'growthUsKpis', 'cvGrowthUsRev', 'cvGrowthUsBuyers'].forEach(id => {
     ok('index.html has #' + id, HTML.includes('id="' + id + '"'));
   });

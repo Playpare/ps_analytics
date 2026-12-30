@@ -464,7 +464,7 @@ function purRateFilter(v,btn){
    (src/shared/report-pro.js); without it the attribute is inert. */
 function SP(a,d){
   const v=[],ds=[];
-  (a||[]).forEach((x,i)=>{ x=Number(x); if(x!==null&&isFinite(x)){ v.push(+x.toPrecision(6)); ds.push((d&&d[i])||''); } });
+  (a||[]).forEach((x,i)=>{ if(x==null)return; x=Number(x); /* Number(null) is 0: a missing day is not a zero day */ if(x!==null&&isFinite(x)){ v.push(+x.toPrecision(6)); ds.push((d&&d[i])||''); } });
   return v.length>1 ? ' data-spark="'+v.join(',')+'"'+(d?' data-spark-dates="'+ds.join(',')+'"':'') : '';
 }
 
@@ -611,46 +611,98 @@ function ovSeries(sel, dates){
   const dauByDate={};
   Object.keys(dauByApp).forEach(dt=>{ dauByDate[dt]=Object.values(dauByApp[dt]).reduce((s,v)=>s+v,0); });
 
+  /* Where each source reports, per platform. A day with no row is MISSING, not
+     zero: ads and IAP come from different places and stop on different days. */
+  const has={};
+  if(wantIos) has['iOS IAP']=dateFlags(RAW.ios_iap);
+  if(wantAnd) has['Android IAP']=dateFlags(RAW.android_iap);
+  const adRows=RAW.user_activity.filter(r=>r.ad_type==='ALL'&&r.app);
+  if(wantIos) has['iOS ads']=dateFlags(adRows.filter(r=>r.app.includes('iOS')));
+  if(wantAnd) has['Android ads']=dateFlags(adRows.filter(r=>!r.app.includes('iOS')));
+  const iapKeys=Object.keys(has).filter(k=>/IAP$/.test(k)), adKeys=Object.keys(has).filter(k=>/ads$/.test(k));
+  const hasIap=dt=>iapKeys.every(k=>has[k][dt]), hasAd=dt=>adKeys.every(k=>has[k][dt]);
+
+  /* Only days with ads, IAP and DAU. IAP alone over DAU is not ARPDAU. */
   const arpdau=dates.map(dt=>{
     const dau=dauByDate[dt]||0;
-    if(!dau)return null;
+    if(!dau||!hasIap(dt)||!hasAd(dt))return null;
     return ((iapByDate[dt]||0)+(adRevByDate[dt]||0))/dau;
   });
   const totIap=dates.reduce((s,dt)=>s+(iapByDate[dt]||0),0);
   const totAd=dates.reduce((s,dt)=>s+(adRevByDate[dt]||0),0);
-  return {arpdau, totIap, totAd, dauByDate, iapByDate, adRevByDate};
+  /* Per-day values for the card graphs: null where the source has no row. */
+  const iapDays=dates.map(dt=>hasIap(dt)?(iapByDate[dt]||0):null);
+  const adDays=dates.map(dt=>hasAd(dt)?(adRevByDate[dt]||0):null);
+  return {arpdau, totIap, totAd, iapDays, adDays, revDays:addDays(iapDays,adDays),
+    iapNote:ovGapNote(has,iapKeys,dates), adNote:ovGapNote(has,adKeys,dates)};
+}
+
+/* The gap note goes first: a card shows one line and cuts off the end of it. */
+function ovSub(note,text){ return note ? note+' &middot; '+text : text; }
+/* iOS and Android notes as one, without saying the same thing twice. */
+function ovBoth(i,a){ return i===a ? i : [i&&'iOS '+i,a&&'Android '+a].filter(Boolean).join(', '); }
+
+function dateFlags(rows){ const o={}; (rows||[]).forEach(r=>{ if(r.date) o[r.date]=1; }); return o; }
+function addDays(a,b){ return a.map((v,i)=>v==null||b[i]==null?null:v+b[i]); }
+function sumDays(a){ return a.reduce((s,v)=>s+(v||0),0); }
+
+/* "ads to 9 Dec": says which source does not cover the whole axis, so a short
+   total is never read as a complete one. Empty when every source covers it. */
+function ovGapNote(has,keys,dates){
+  const shortDate=d=>{ const x=new Date(d+'T00:00:00'); return x.getDate()+' '+x.toLocaleDateString('en-US',{month:'short'}); };
+  return keys.map(k=>{
+    const on=dates.filter(d=>has[k][d]);
+    const name=keys.length>1 ? k : k.replace(/^(iOS|Android) /,'');
+    if(!dates.length||on.length===dates.length) return '';
+    if(!on.length) return 'no '+name;
+    const first=on[0], last=on[on.length-1];
+    if(last!==dates[dates.length-1]) return (first!==dates[0]?name+' '+shortDate(first)+' to ':name+' to ')+shortDate(last);
+    if(first!==dates[0]) return name+' from '+shortDate(first);
+    return name+' missing '+(dates.length-on.length)+' days';
+  }).filter(Boolean).join(', ');
 }
 
 function renderOverview(){
   // Build the full date axis (union across platforms) for the chosen period.
   const dateSet={};
-  RAW.user_activity.forEach(r=>{ if(dateInPeriod(r.date,ovPer)) dateSet[r.date]=1; });
+  /* Every source counts, not user_activity alone: when that tab stopped on
+     9 Dec, all IAP revenue after it vanished from the totals with no warning. */
+  const inAxis=r=>{ if(r.date&&dateInPeriod(r.date,ovPer)) dateSet[r.date]=1; };
+  RAW.user_activity.forEach(inAxis);
+  if(ovPlat!=='android') RAW.ios_iap.forEach(inAxis);
+  if(ovPlat!=='ios') RAW.android_iap.forEach(inAxis);
   const dates=Object.keys(dateSet).sort();
   const labels=dates.map(fmtDate);
 
   if(ovPlat==='compare'){
     const ios=ovSeries('ios',dates), and=ovSeries('android',dates);
     const totIap=ios.totIap+and.totIap, totAd=ios.totAd+and.totAd, totRev=totIap+totAd;
-    const iapShare=totRev? (totIap/totRev)*100 : 0;
-    const adShare=totRev? (totAd/totRev)*100 : 0;
+    const iapDays=addDays(ios.iapDays,and.iapDays), adDays=addDays(ios.adDays,and.adDays), revDays=addDays(iapDays,adDays);
+    /* Shares only from days every source reports, or the source that stopped
+       first would look small. */
+    const both=sumDays(revDays), share=arr=>both? sumDays(arr.map((v,i)=>revDays[i]==null?0:v))/both*100 : 0;
+    const iapShare=share(iapDays), adShare=share(adDays);
     /* Compare pairs every other measure by platform, but revenue was only ever
        shown combined - so the one question this view exists to answer, which
        platform the money came from, had no card. The IAP tab splits it, but
        that is IAP alone; this is IAP + Ad, the same total the card above it
        reports. */
     const iosRev=ios.totIap+ios.totAd, andRev=and.totIap+and.totAd;
-    const iosShare=totRev? (iosRev/totRev)*100 : 0;
-    const andShare=totRev? (andRev/totRev)*100 : 0;
+    const iosShare=share(ios.revDays), andShare=share(and.revDays);
+    const join=(...n)=>n.filter(Boolean).join(', ');
+    const iosNote=join(ios.adNote,ios.iapNote), andNote=join(and.adNote,and.iapNote);
+    const iapNote=ovBoth(ios.iapNote,and.iapNote), adNote=ovBoth(ios.adNote,and.adNote);
+    const of=iosNote||andNote ? '% on shared days' : '% of total';
     const v=arr=>arr.filter(x=>x!=null&&isFinite(x));
     const mean=arr=>{const f=v(arr);return f.reduce((s,x)=>s+x,0)/(f.length||1);};
     document.getElementById('ov-kpis').innerHTML=`
       <div class="kpi-card"${SP(ios.arpdau,dates)}><div class="kpi-label">Avg ARPDAU &mdash; iOS</div><div class="kpi-value">$${mean(ios.arpdau).toFixed(4)}</div><div class="kpi-sub">(IAP + Ad) / DAU</div></div>
       <div class="kpi-card"${SP(and.arpdau,dates)}><div class="kpi-label">Avg ARPDAU &mdash; Android</div><div class="kpi-value">$${mean(and.arpdau).toFixed(4)}</div><div class="kpi-sub">(IAP + Ad) / DAU</div></div>
-      <div class="kpi-card"${SP(dates.map(d=>(ios.iapByDate[d]||0)+(ios.adRevByDate[d]||0)),dates)}><div class="kpi-label">Total Revenue &mdash; iOS</div><div class="kpi-value">${fmtMoney(iosRev)}</div><div class="kpi-sub">IAP + Ad &middot; ${iosShare.toFixed(1)}% of total</div></div>
-      <div class="kpi-card"${SP(dates.map(d=>(and.iapByDate[d]||0)+(and.adRevByDate[d]||0)),dates)}><div class="kpi-label">Total Revenue &mdash; Android</div><div class="kpi-value">${fmtMoney(andRev)}</div><div class="kpi-sub">IAP + Ad &middot; ${andShare.toFixed(1)}% of total</div></div>
-      <div class="kpi-card"${SP(dates.map(d=>(ios.iapByDate[d]||0)+(ios.adRevByDate[d]||0)+(and.iapByDate[d]||0)+(and.adRevByDate[d]||0)),dates)}><div class="kpi-label">Total Revenue</div><div class="kpi-value">${fmtMoney(totRev)}</div><div class="kpi-sub">iOS + Android, period</div></div>
-      <div class="kpi-card"${SP(dates.map(d=>(ios.iapByDate[d]||0)+(and.iapByDate[d]||0)),dates)}><div class="kpi-label">Total IAP Revenue</div><div class="kpi-value">${fmtMoney(totIap)}</div><div class="kpi-sub">iOS + Android &middot; ${iapShare.toFixed(1)}% of total</div></div>
-      <div class="kpi-card"${SP(dates.map(d=>(ios.adRevByDate[d]||0)+(and.adRevByDate[d]||0)),dates)}><div class="kpi-label">Total Ad Revenue</div><div class="kpi-value">${fmtMoney(totAd)}</div><div class="kpi-sub">iOS + Android &middot; ${adShare.toFixed(1)}% of total</div></div>`;
+      <div class="kpi-card"${SP(ios.revDays,dates)}><div class="kpi-label">Total Revenue &mdash; iOS</div><div class="kpi-value">${fmtMoney(iosRev)}</div><div class="kpi-sub">${ovSub(iosNote,'IAP + Ad &middot; '+iosShare.toFixed(1)+of)}</div></div>
+      <div class="kpi-card"${SP(and.revDays,dates)}><div class="kpi-label">Total Revenue &mdash; Android</div><div class="kpi-value">${fmtMoney(andRev)}</div><div class="kpi-sub">${ovSub(andNote,'IAP + Ad &middot; '+andShare.toFixed(1)+of)}</div></div>
+      <div class="kpi-card"${SP(revDays,dates)}><div class="kpi-label">Total Revenue</div><div class="kpi-value">${fmtMoney(totRev)}</div><div class="kpi-sub">${ovSub(join(adNote,iapNote),'iOS + Android, period')}</div></div>
+      <div class="kpi-card"${SP(iapDays,dates)}><div class="kpi-label">Total IAP Revenue</div><div class="kpi-value">${fmtMoney(totIap)}</div><div class="kpi-sub">${ovSub(iapNote,'iOS + Android &middot; '+iapShare.toFixed(1)+of)}</div></div>
+      <div class="kpi-card"${SP(adDays,dates)}><div class="kpi-label">Total Ad Revenue</div><div class="kpi-value">${fmtMoney(totAd)}</div><div class="kpi-sub">${ovSub(adNote,'iOS + Android &middot; '+adShare.toFixed(1)+of)}</div></div>`;
     mkChart('c-ov-arpdau','line',labels,[
       dsLine('ARPDAU \u2014 iOS', ios.arpdau, COLORS.ios),
       dsLine('ARPDAU \u2014 Android', and.arpdau, COLORS.android),
@@ -666,22 +718,28 @@ function renderOverview(){
      line and the average. This was hardcoded to 2026-07-06 back when that was
      the newest day; once the data ran past it, the exclusion stopped trimming
      a partial tail and instead punched a hole through the middle of the chart.
-     Keying it to the last index keeps the original intent at any date. */
-  const lastIdx=dates.length-1;
+     It is the newest day of user_activity, which can be earlier than the end
+     of the axis now that IAP days count too. */
+  const uaDays=dateFlags(RAW.user_activity);
+  let lastIdx=dates.length-1;
+  while(lastIdx>=0&&!uaDays[dates[lastIdx]]) lastIdx--;
   const arpdau=s.arpdau.map((v,i)=> i===lastIdx ? null : v);
 
   // KPIs
   const valid=arpdau.filter(v=>v!=null&&isFinite(v));
   const avgArpdau=valid.reduce((s,v)=>s+v,0)/(valid.length||1);
   const totIap=s.totIap, totAd=s.totAd, totRev=totIap+totAd;
-  const iapShare=totRev? (totIap/totRev)*100 : 0;
-  const adShare=totRev? (totAd/totRev)*100 : 0;
+  /* Shares only from days both sources report, see Compare above. */
+  const both=sumDays(s.revDays), share=arr=>both? sumDays(arr.map((v,i)=>s.revDays[i]==null?0:v))/both*100 : 0;
+  const iapShare=share(s.iapDays), adShare=share(s.adDays);
+  const gaps=[s.adNote,s.iapNote].filter(Boolean).join(', ');
+  const of=gaps ? '% on shared days' : '% of total';
   const platLbl=ovPlat==='both'?'iOS + Android':ovPlat==='ios'?'iOS':'Android';
   document.getElementById('ov-kpis').innerHTML=`
     <div class="kpi-card"${SP(arpdau,dates)}><div class="kpi-label">Avg Blended ARPDAU</div><div class="kpi-value">$${avgArpdau.toFixed(4)}</div><div class="kpi-sub">(IAP + Ad) / DAU</div></div>
-    <div class="kpi-card"${SP(dates.map(d=>(s.iapByDate[d]||0)+(s.adRevByDate[d]||0)),dates)}><div class="kpi-label">Total Revenue</div><div class="kpi-value">${fmtMoney(totRev)}</div><div class="kpi-sub">IAP + Ad, period</div></div>
-    <div class="kpi-card"${SP(dates.map(d=>s.iapByDate[d]||0),dates)}><div class="kpi-label">Total IAP Revenue</div><div class="kpi-value">${fmtMoney(totIap)}</div><div class="kpi-sub">${platLbl} &middot; ${iapShare.toFixed(1)}% of total</div></div>
-    <div class="kpi-card"${SP(dates.map(d=>s.adRevByDate[d]||0),dates)}><div class="kpi-label">Total Ad Revenue</div><div class="kpi-value">${fmtMoney(totAd)}</div><div class="kpi-sub">all ad types, est. &middot; ${adShare.toFixed(1)}% of total</div></div>`;
+    <div class="kpi-card"${SP(s.revDays,dates)}><div class="kpi-label">Total Revenue</div><div class="kpi-value">${fmtMoney(totRev)}</div><div class="kpi-sub">${ovSub(gaps,'IAP + Ad, period')}</div></div>
+    <div class="kpi-card"${SP(s.iapDays,dates)}><div class="kpi-label">Total IAP Revenue</div><div class="kpi-value">${fmtMoney(totIap)}</div><div class="kpi-sub">${ovSub(s.iapNote,platLbl+' &middot; '+iapShare.toFixed(1)+of)}</div></div>
+    <div class="kpi-card"${SP(s.adDays,dates)}><div class="kpi-label">Total Ad Revenue</div><div class="kpi-value">${fmtMoney(totAd)}</div><div class="kpi-sub">${ovSub(s.adNote,'all ad types, est. &middot; '+adShare.toFixed(1)+of)}</div></div>`;
 
   mkChart('c-ov-arpdau','line',labels,[dsLine('Blended ARPDAU',arpdau,COLORS.cyan)],v=>'$'+v.toFixed(4),null,buildLogAnnotations(dates,ovPlat));
 

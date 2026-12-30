@@ -7,7 +7,7 @@
  * told either apart from a real fall in organic.
  */
 import { readFileSync } from 'node:fs';
-const SRC = readFileSync('C:/Users/PS/Documents/ps-analytics/game-analytics/game-analytics.legacy.js','utf8');
+const SRC = readFileSync(new URL('../game-analytics/game-analytics.legacy.js', import.meta.url),'utf8');
 let bad=0,n=0;
 const ok=(l,c,d)=>{n++;if(!c){bad++;console.log('  FAIL '+l+(d?': '+d:''));}};
 console.log('\n  Growth — the installs card');
