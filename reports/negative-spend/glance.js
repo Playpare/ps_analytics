@@ -537,6 +537,11 @@ window.__nsBridge.onRender = function (W) {
   drawDetail(MODEL);
 };
 
+/* A saved copy is painted before this file has run, so the cards and the table
+   were missing from it: the loading screen went, and the page stayed empty
+   until the fresh data arrived. Paint it again now. Does nothing without data. */
+window.__nsBridge.repaint();
+
 /* Both charts size their viewBox from the container, so a resize has to redraw
    them or the type ends up scaled after all - which is the bug the viewBox
    change was made to fix. */

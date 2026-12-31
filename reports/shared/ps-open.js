@@ -7,15 +7,20 @@
  * moment to draw. A page still loading its data then shows its own loader,
  * which looks the same (ps-loader.css), so the two read as one.
  */
-import '../../design/shared/ps-loader.css';
+import { watchLoading, runningFor } from '../../design/shared/ps-loader.js';
 
-const MIN_MS = 900;
+const MIN_MS = 400;
 const t0 = Date.now();
 const el = document.createElement('div');
 el.id = 'bootOverlay';
 el.setAttribute('role', 'status');
 el.setAttribute('aria-label', 'Loading');
-(document.body || document.documentElement).appendChild(el);
+document.body.appendChild(el);
+
+/* inside the dashboard, its cover over this report has been counting already */
+let before = 0;
+try { before = runningFor(window.frameElement && window.frameElement.parentElement.querySelector('.frame-loader')) || 0; } catch (e) {}
+watchLoading(before);
 
 const done = () => setTimeout(() => el.remove(), Math.max(0, MIN_MS - (Date.now() - t0)));
 if (document.readyState === 'complete') done();

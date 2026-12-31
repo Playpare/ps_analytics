@@ -688,11 +688,18 @@ function renderOverview(data){
   });
 }
 
+/* The reason in plain words. The full error is in the console. */
+function plainReason(err){
+  const m=String((err&&err.message)||err||'');
+  if(/sign.?in|signed in|session|unauthori[sz]ed|authentication/i.test(m))return 'Your session has ended. Reload the dashboard and sign in again.';
+  if((err&&err.name==='AbortError')||/failed to fetch|networkerror|load failed|abort/i.test(m))return 'Could not reach the data. Check your internet connection, then press Refresh.';
+  return 'Something went wrong while loading the data. Please press Refresh in a minute.';
+}
 function showLiveError(err){
   let box=document.getElementById('liveErrorBox');
   if(!box){box=document.createElement('div');box.id='liveErrorBox';document.body.appendChild(box);}
-  const stack=(err&&err.stack)?String(err.stack).split('\n').slice(0,4).join('\n'):'';
-  box.textContent='Live load failed\n'+(err&&err.message?err.message:String(err))+(stack?'\n\n'+stack:'');
+  box.setAttribute('role','alert');
+  box.textContent=plainReason(err);
 }
 function clearLiveError(){
   const box=document.getElementById('liveErrorBox');
@@ -1172,6 +1179,9 @@ async function loadSnapshot(){
  * stays on screen and readable for the whole rebuild.
  */
 async function weeklyRefresh(){
+  /* Nothing loaded last time: just load again. The path below rebuilds the
+     sheet's snapshot and waits for it, which is slow and may be turned down. */
+  if(document.getElementById('liveErrorBox'))return loadLive(true);
   const button=document.getElementById('weeklyRefresh');
   if(button)button.disabled=true;
   try{
@@ -1280,7 +1290,7 @@ async function loadLive(auto,force){
       setStatus('Weekly data is still being prepared — press Apply again in a minute.',true);
     }else{
       document.body.classList.add('live-error');
-      setStatus('Error: '+(err.message||String(err)),true);
+      setStatus('Could not load',true);
       showLiveError(err);
     }
   }

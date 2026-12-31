@@ -134,6 +134,15 @@ html body .top .date-controls select.date option:checked { background: #00e5c3 !
   color: var(--mut); font-size: 14px; font-weight: 600; line-height: 1.7; margin: 14px 18px;
 }
 
+/* ---------- could not load ---------- */
+.load-note {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  margin: 14px 0; padding: 16px 20px; background: var(--sur2);
+  border: 1px solid color-mix(in srgb, var(--red) 45%, transparent); border-radius: 14px;
+}
+.load-note[hidden] { display: none }
+.load-note p { margin: 0; color: var(--text); font-size: 16px; font-weight: 600; line-height: 1.5 }
+
 /* ---------- modal (campaign settings) ---------- */
 .modal { background: var(--backdrop) }
 .modal-card { background: var(--sur); border: 1px solid var(--bor); border-radius: 14px; box-shadow: var(--card-shadow) }

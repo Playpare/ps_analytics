@@ -45,9 +45,8 @@ html:is(.pro-theme, .report-pro) body :is(.kpi, .kpi-card, .acts > .act):not(#_)
   }
   /* a name in place of a number (Top Complaint, Best Converting Source): smaller, on the same line */
   & > .v.word { font-size: calc(24px / var(--z)) !important; line-height: calc(clamp(26px, 2.05vw + 4.6px, 38px) * 1.1 / var(--z)) !important }
-  /* minutes (15M 55s): the same capital M as in 2.17M, by request */
+  /* the letters of a time (15m 55s) look like its numbers: small letters, by request */
   & .unit { font: inherit !important; letter-spacing: 0 !important; color: inherit !important }
-  & .unit.m { text-transform: uppercase !important }
   & .gp-sign { display: none !important }
 
   /* the line under it */
@@ -86,3 +85,6 @@ html:is(.pro-theme, .report-pro) body :is(.kpi, .kpi-card, .acts > .act):not(#_)
   }
 }
 html.pro-theme { --kv: 0px }
+/* two numbers in one card (Ad / IAP Share): a touch smaller when six cards share
+   a row, or the second number is cut off */
+@media (min-width: 1451px) { html.pro-theme .kpi-two .kpi-val { --kv: -.2vw } }

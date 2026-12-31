@@ -159,30 +159,30 @@
       <div class="kpi-grid g6" id="heroKpis2"></div>
 
       <div class="row row-2b">
-        <div class="card clickable" onclick="goToTab('retention')">
-          <div class="card-hd"><span class="card-title">Retention <span class="card-sub">D1 · D7 · D14 · cohort-weighted</span></span><span class="card-cta">View details →</span></div>
+        <div class="card">
+          <div class="card-hd"><span class="card-title">Retention <span class="card-sub">D1 · D7 · D14 · cohort-weighted</span></span><button type="button" class="card-cta" onclick="goToTab('retention')">View details →</button></div>
           <div class="stat-grid" id="ovRetStats"></div>
           <div class="cv-wrap tall" style="margin-top:14px"><canvas id="cvOvRet"></canvas></div>
           <div class="cohort-grid" id="ovCohort" style="margin-top:14px"></div>
         </div>
-        <div class="card clickable" onclick="goToTab('playtime')" style="display:flex;flex-direction:column">
-          <div class="card-hd"><span class="card-title">Engagement <span class="card-sub">D0 & avg playtime trend</span></span><span class="card-cta">View details →</span></div>
+        <div class="card" style="display:flex;flex-direction:column">
+          <div class="card-hd"><span class="card-title">Engagement <span class="card-sub">D0 & avg playtime trend</span></span><button type="button" class="card-cta" onclick="goToTab('playtime')">View details →</button></div>
           <div class="stat-grid" id="ovPlayStats" style="grid-template-columns:repeat(2,1fr);margin-bottom:14px"></div>
           <div class="cv-wrap" style="flex:1;min-height:280px"><canvas id="cvOvPlaytime"></canvas></div>
         </div>
       </div>
 
-      <div class="card clickable" onclick="goToTab('ftue')" style="margin-bottom:16px">
-        <div class="card-hd"><span class="card-title">FTUE Funnel <span class="card-sub">users per step + cumulative playtime · amber ring = 10-min milestone</span></span><span class="card-cta">View details →</span></div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-hd"><span class="card-title">FTUE Funnel <span class="card-sub">users per step + cumulative playtime · amber ring = 10-min milestone</span></span><button type="button" class="card-cta" onclick="goToTab('ftue')">View details →</button></div>
         <div class="stat-grid" id="ovFtueStats" style="margin-bottom:14px"></div>
         <div class="cv-wrap tall"><canvas id="cvOvFtueChart"></canvas></div>
       </div>
 
       <!-- Shop level + day count preview -->
-      <div class="card clickable ov-section-card" data-section="events" onclick="goToTab('events')" style="margin-bottom:16px">
+      <div class="card ov-section-card" data-section="events" style="margin-bottom:16px">
         <div class="card-hd">
           <span class="card-title">Progress Events <span class="card-sub">shop level · day count</span></span>
-          <span class="card-cta">View details →</span>
+          <button type="button" class="card-cta" onclick="goToTab('events')">View details →</button>
         </div>
         <div class="row row-2b" style="margin-bottom:0;gap:14px">
           <div>
@@ -202,8 +202,8 @@
 
       <!-- two halves: this row held three cards until Live Ops was hidden -->
       <div class="row row-2b">
-        <div class="card clickable ov-section-card" data-section="stability" onclick="goToTab('stability')">
-          <div class="card-hd"><span class="card-title">Stability <span class="card-sub">Crash & ANR</span></span><span class="card-cta">View details →</span></div>
+        <div class="card ov-section-card" data-section="stability">
+          <div class="card-hd"><span class="card-title">Stability <span class="card-sub">Crash & ANR</span></span><button type="button" class="card-cta" onclick="goToTab('stability')">View details →</button></div>
           <div class="stat-grid" id="ovStab"></div>
         </div>
         <!-- The Player Rating card stood here; the Player Rating page was
@@ -451,7 +451,7 @@
       <div class="kpi-grid g4" id="stabKpis"></div>
       <div class="row row-2a">
         <div class="card">
-          <div class="card-hd"><span class="card-title">Crash &amp; ANR trend <span class="card-sub">Android and iOS, daily</span></span></div>
+          <div class="card-hd"><span class="card-title" id="stabTitle">Crash &amp; ANR trend <span class="card-sub">Android and iOS, daily</span></span></div>
           <div class="cv-wrap tall"><canvas id="cvCrash"></canvas></div>
         </div>
         <div class="card">

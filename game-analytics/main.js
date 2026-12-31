@@ -33,7 +33,7 @@ import '../design/hub/login.css';
    hub stylesheet, so it has the last word */
 import '../design/hub/polish.css';
 /* one loading screen for every page: the Pulse logo + a Loading bar */
-import '../design/shared/ps-loader.css';
+import { watchLoading } from '../design/shared/ps-loader.js';
 
 import '../src/shared/chart.js';
 import '../design/shared/chart-type.js';
@@ -45,6 +45,7 @@ import '../design/shared/spark-tip.js';   // the pop-up over a KPI card's small 
 import '../src/shared/date-popup.js';
 
 import './game-analytics.legacy.js';
+watchLoading();
 
 /* the chat box in the corner. Off unless the dashboard was opened once with ?chat=on */
 import '../chat/pulse-chat.js';

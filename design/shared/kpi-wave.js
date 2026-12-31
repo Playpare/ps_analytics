@@ -90,7 +90,7 @@ export function setWave(card, vals, dates, fmt) {
 }
 window.kpiWave = { set: setWave };
 
-/** "15m 55s": marks the letters of a time, so kpi-card.css can draw the minutes as a capital M. */
+/** "15m 55s": marks the letters of a time, for kpi-card.css. */
 export function markUnits(card) {
   const v = card.querySelector('.v, .kpi-val, .kpi-value, .amt');
   if (!v || v.children.length || !/^[\d.,]+ ?[hmsd]( [\d.,]+ ?[hms])*$/.test(v.textContent.trim())) return;

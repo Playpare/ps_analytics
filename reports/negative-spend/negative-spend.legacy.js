@@ -607,6 +607,7 @@ function fetchSnapshot(fp){
       try{res=JSON.parse(txt)}catch(e){return failLoad('The server returned a response the page could not read.')}
       if(!res.ok)return failLoad(res.error||'The server could not build the snapshot.');
       if(res.unchanged){
+        showLoadNote('');
         showLoader(false);
         loadedNow();
         return;
@@ -619,6 +620,7 @@ function fetchSnapshot(fp){
          "Loaded", which is the least true thing the page could say. */
       if(!applyPayload(res.payload,false))return;
       writeLocal(res.fingerprint,res.payload);
+      showLoadNote('');
       showLoader(false);
       loadedNow();
     })
@@ -628,11 +630,31 @@ function fetchSnapshot(fp){
 function failLoad(msg){
   showLoader(false);
   setStatus(msg,true);
-  if(!DATA){
-    document.querySelectorAll('.tablewrap').forEach(el=>{
-      el.innerHTML='<div class="empty">'+esc(msg)+'<br>Use Refresh once the sheet is reachable.</div>';
-    });
-  }
+  console.error('Negative Spend load failed:',msg);
+  showLoadNote(plainReason(msg));
+}
+
+/* The reason in plain words. The full message stays in the console. */
+function plainReason(msg){
+  const m=String(msg||'');
+  if(/sign.?in|signed in|session|unauthori[sz]ed|authentication/i.test(m))return 'Your session has ended. Reload the dashboard and sign in again.';
+  if(/failed to fetch|networkerror|load failed|abort/i.test(m))return 'Could not reach the data. Check your internet connection.';
+  return 'Something went wrong while loading the data. Please try again in a minute.';
+}
+
+/* The page used to stay blank when a load failed: the message went to a hidden
+   status and to tables this page no longer has. */
+function showLoadNote(text){
+  const el=$('loadNote');
+  if(!el)return;
+  el.hidden=!text;
+  el.innerHTML=text?'<p>'+esc(text)+(DATA?' Showing the last data loaded.':'')+'</p><button type="button" class="btn primary">Try again</button>':'';
+  if(!text)return;
+  el.querySelector('button').addEventListener('click',()=>{
+    showLoadNote('');
+    showLoader(true);
+    refreshSnapshot();
+  });
 }
 
 function readLocal(){
@@ -664,6 +686,7 @@ function applyPayload(payload,fromCache){
   if(!payload||!payload.days||!payload.days.length){
     DATA=null;
     showLoader(false);
+    showLoadNote('The sheet has no data this page can use right now.');
     setStatus('No usable rows in the sheet. Every row was dropped - usually the '+
       'RAW columns have moved, or the date column is text rather than dates. '+
       'Run checkSpan() in Apps Script: if bad dates equals the row count, that is it.',true);
@@ -3578,6 +3601,8 @@ window.__nsBridge={
 
   /* the new sections ask to be redrawn from here, so there is one render
      order rather than two competing ones */
+  /* draw again: glance.js calls it once, when it is ready */
+  repaint:()=>render(),
   onRender:null
 };
 

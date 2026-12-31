@@ -282,6 +282,42 @@ function previousPeriodRows(rows){
   const duration=bounds.end-bounds.start+1,prevEnd=bounds.start-1,prevStart=prevEnd-duration+1;
   return (rows||[]).filter(r=>{const info=rowDateInfo(r);if(!info.d)return false;const[a,b]=rowSpan(info);return a<=prevEnd&&b>=prevStart});
 }
+/* Whole weeks for the dates on screen. A custom range rarely ends on a Sunday:
+   only the Mon-Sun weeks that lie completely inside it count, so 14 weeks and
+   3 days is 14 weeks. A single date stands for the week it falls in. */
+function wholeWeekBounds(){
+  if(DATE_FILTER==='single'){
+    if(!SINGLE_DATE)return null;
+    const mon=weekStart(new Date(SINGLE_DATE+'T00:00:00')),sun=addDays(mon,6);
+    return{start:mon,end:sun};
+  }
+  if(DATE_FILTER==='custom'){
+    if(!RANGE_START||!RANGE_END)return null;
+    const from=new Date(RANGE_START+'T00:00:00'),mon=weekStart(from);
+    return{start:mon<from?addDays(mon,7):mon,end:weekEndSunday(new Date(RANGE_END+'T00:00:00'))};
+  }
+  const m=/^w(\d+)$/.exec(DATE_FILTER);
+  if(!m||!GLOBAL_MAX_DATE)return null;
+  const w=weekWindow(Number(m[1]),new Date(GLOBAL_MAX_DATE));
+  return{start:new Date(w.start),end:weekEndSunday(new Date(w.end))};
+}
+function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)}
+/** The Mondays of those weeks, oldest first, as yyyy-mm-dd. */
+function wholeWeeks(){
+  const b=wholeWeekBounds(),out=[];
+  if(b)for(let d=b.start;d<b.end;d=addDays(d,7))out.push(localISO(d));
+  return out;
+}
+/* Every week the dates touch, even by one day: 7-21 Dec is three weeks, the last
+   one 21-27 Dec. filterRows() counts the same weeks in a campaign's own row, so
+   the weeks under a campaign add up to it. */
+function touchedWeeks(){
+  if(DATE_FILTER!=='custom'||!RANGE_START||!RANGE_END)return wholeWeeks();
+  const out=[],end=new Date(RANGE_END+'T00:00:00');
+  for(let d=weekStart(new Date(RANGE_START+'T00:00:00'));d<=end;d=addDays(d,7))out.push(localISO(d));
+  return out;
+}
+function rowWeek(r){const d=dateVal(weekValue(r));return d?localISO(weekStart(d)):''}
 /* Select the requested number of newest cohort-week buckets. */
 function latestCohortWeeks(rows,count){
   const dated=rows.map(r=>({r,d:dateVal(weekValue(r))})).filter(x=>x.d);
@@ -982,6 +1018,49 @@ function populateChannelSelect(id,channels,current){const sel=$(id);if(!sel)retu
 function colHue(c,target){c=String(c).toLowerCase().replace(/[^a-z0-9]/g,'');const cohort=String(target).endsWith('CohortTable');if(cohort&&(/^(roasad)(d0|d7|d14|d30)$/.test(c)||/^roas(d0|d7|d14|d30)$/.test(c)))return[118,205,72];if(/allrevenue/.test(c))return[255,107,74];if(/adrevenue|adshare/.test(c))return[236,10,155];if(/cost|spend|cpi/.test(c))return cohort?[25,170,135]:[0,229,195];if(/install/.test(c))return[77,159,255];if(/iap|^revenue/.test(c))return[255,184,0];if(/roas.*d7|roid7/.test(c))return[118,205,72];if(/roi|roas/.test(c))return[0,196,122];if(/retention.*d7|rated7/.test(c))return[160,116,255];if(/retention|rate|d1/.test(c))return[120,86,214];return[166,184,212]}
 function weekValue(row){const k=Object.keys(row||{}).find(k=>/^weeks?$/.test(String(k).toLowerCase().replace(/[^a-z0-9]/g,'')));return k==null?null:row[k]}
 function weekSorter(rows){const keys=Object.keys(rows[0]||{}),ck=keys.find(k=>/cost|spend/i.test(k)&&rows.some(r=>typeof r[k]==='number'))||null;return(a,b)=>{const da=dateVal(weekValue(a)),db=dateVal(weekValue(b)),ta=da?da.getTime():null,tb=db?db.getTime():null;if(ta!==tb)return(ta??Infinity)-(tb??Infinity);return ck?num(b[ck])-num(a[ck]):0}}
+/** One campaign, whatever week the row is from. */
+function campaignId(r){
+  const k=Object.keys(r||{}).find(k=>/campaign/i.test(k));
+  return channelKey(field(r,'channel'))+'\u0000'+String(k==null?'':r[k]??'').trim();
+}
+/* Campaigns opened by the reader, so a sort, a filter or a background refresh
+   does not close them. */
+const OPEN_CAMPAIGNS={android:new Set,ios:new Set};
+/* Click a campaign to see it week by week, in the same columns. `campaigns` is
+   the table's rows in the order drawn, `source` the weekly rows behind them. */
+function installCampaignWeeks(p,campaigns,source){
+  const el=$(p+'CampaignTable'),cols=el&&el.richCols;
+  if(!cols||!campaigns.length)return;
+  const weeks=touchedWeeks(),open=OPEN_CAMPAIGNS[p],byCampaign=new Map;
+  source.forEach(r=>{const id=campaignId(r);if(!byCampaign.has(id))byCampaign.set(id,[]);byCampaign.get(id).push(r)});
+  const nameCol=cols.find(c=>/campaign/i.test(c)),weekCol=cols.find(c=>/^channel$/i.test(c));
+  const weekRows=id=>{
+    const rows=byCampaign.get(id)||[];
+    const span=w=>{const d=dateVal(w);return shortDate(d)+' \u2013 '+shortDate(addDays(d,6))};
+    return weeks.map((w,i)=>{
+      const own=rows.filter(r=>rowWeek(r)===w),r=own.length?aggregateCampaignRows(own)[0]:null;
+      return `<tr class="camp-week${r?'':' camp-none'}"><td class="idx"></td>`+cols.map(c=>
+        c===weekCol?`<td>Week ${i+1}</td>`:
+        c===nameCol?`<td class="camp-dates">${span(w)}</td>`:
+        `<td class="num">${r?formatCell(c,r[c]):'-'}</td>`).join('')+'</tr>';
+    }).join('');
+  };
+  [...el.querySelectorAll('tbody tr')].forEach((tr,i)=>{
+    const id=campaignId(campaigns[i]),cell=tr.children[1+Math.max(0,cols.indexOf(nameCol))];
+    if(!cell)return;
+    const btn=document.createElement('button');
+    btn.type='button';btn.className='camp-toggle';btn.title='Show week by week';
+    btn.append(...cell.childNodes);cell.append(btn);tr.classList.add('camp-row');
+    const paint=()=>{
+      const on=open.has(id);
+      while(tr.nextElementSibling&&tr.nextElementSibling.classList.contains('camp-week'))tr.nextElementSibling.remove();
+      btn.setAttribute('aria-expanded',String(on));tr.classList.toggle('open',on);
+      if(on)tr.insertAdjacentHTML('afterend',weekRows(id));
+    };
+    tr.addEventListener('click',()=>{open.has(id)?open.delete(id):open.add(id);paint()});
+    paint();
+  });
+}
 function aggregateCampaignRows(rows){
   if(!rows.length)return[];
   const keys=[...new Set(rows.flatMap(Object.keys))],norm=k=>String(k).toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -1046,7 +1125,7 @@ function aggregateCohortsByWeek(rows){
   const averageMetric=k=>/roas|roi|rate|retention|share|cpi|ecpi|ratio|percent/i.test(k);
   return [...groups.values()].map(g=>{Object.keys(g.counts).forEach(k=>{if(averageMetric(k))g.row[k]/=g.counts[k]});return g.row}).sort((a,b)=>(dateVal(weekValue(a))||0)-(dateVal(weekValue(b))||0))
 }
-function richTable(target,rows,opts){opts=opts||{};const el=$(target);if(!el)return;if(!rows||!rows.length){el.innerHTML='<div class="empty">No rows returned for this dataset</div>';return}const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');const excl=(opts.exclude||[]).map(norm);let cols=(opts.columns||Object.keys(rows[0])).filter(c=>!excl.includes(norm(c)));const wcol=cols.find(c=>/^weeks?$/.test(norm(c)))||null;if(wcol)cols=[wcol,...cols.filter(c=>c!==wcol)];const numericCols=cols.filter(c=>c!==wcol&&rows.some(r=>typeof r[c]==='number'));const numSet=new Set(numericCols);let sortCol=(opts.sortBy&&cols.includes(opts.sortBy))?opts.sortBy:null;if(!sortCol){const pri=[/spend|cost/,/allrevenue|^revenue|iaprevenue/,/roas|roi/,/install/];for(const rx of pri){const f=numericCols.find(c=>rx.test(norm(c)));if(f){sortCol=f;break}}if(!sortCol)sortCol=numericCols[0]}const data=rows.slice();if(typeof opts.sort==='function')data.sort(opts.sort);else if(sortCol)data.sort((a,b)=>num(b[sortCol])-num(a[sortCol]));const ranks=rankScales(data,numericCols);const bg=(c,v)=>numSet.has(c)?rankShade(v,ranks[c],colHue(c,target)):'';const showNum=opts.number!==false;const head='<tr>'+(showNum?'<th class="idx">#</th>':'')+cols.map(c=>`<th class="${numSet.has(c)?'num':''}">${label(c)}</th>`).join('')+'</tr>';let prevWeek=null;const bodyHtml=data.map((r,i)=>{const wk=wcol?String(r[wcol]??''):null;const brk=wcol&&i>0&&wk!==prevWeek;prevWeek=wk;return `<tr class="${brk?'wk-break':''}">`+(showNum?`<td class="idx">${i+1}</td>`:'')+cols.map(c=>`<td class="${numSet.has(c)?'num':''}${c===wcol?' wk':''}" style="${bg(c,r[c])}">${formatCell(c,r[c])}</td>`).join('')+'</tr>'}).join('');el.innerHTML=`<table><thead>${head}</thead><tbody>${bodyHtml}</tbody></table>`}
+function richTable(target,rows,opts){opts=opts||{};const el=$(target);if(!el)return;el.richCols=null;if(!rows||!rows.length){el.innerHTML='<div class="empty">'+(opts.empty||'No rows returned for this dataset')+'</div>';return}const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');const excl=(opts.exclude||[]).map(norm);let cols=(opts.columns||Object.keys(rows[0])).filter(c=>!excl.includes(norm(c)));const wcol=cols.find(c=>/^weeks?$/.test(norm(c)))||null;if(wcol)cols=[wcol,...cols.filter(c=>c!==wcol)];const numericCols=cols.filter(c=>c!==wcol&&rows.some(r=>typeof r[c]==='number'));const numSet=new Set(numericCols);let sortCol=(opts.sortBy&&cols.includes(opts.sortBy))?opts.sortBy:null;if(!sortCol){const pri=[/spend|cost/,/allrevenue|^revenue|iaprevenue/,/roas|roi/,/install/];for(const rx of pri){const f=numericCols.find(c=>rx.test(norm(c)));if(f){sortCol=f;break}}if(!sortCol)sortCol=numericCols[0]}const data=rows.slice();if(typeof opts.sort==='function')data.sort(opts.sort);else if(sortCol)data.sort((a,b)=>num(b[sortCol])-num(a[sortCol]));const ranks=rankScales(data,numericCols);const bg=(c,v)=>numSet.has(c)?rankShade(v,ranks[c],colHue(c,target)):'';const showNum=opts.number!==false;const head='<tr>'+(showNum?'<th class="idx">#</th>':'')+cols.map(c=>`<th class="${numSet.has(c)?'num':''}">${label(c)}</th>`).join('')+'</tr>';let prevWeek=null;const bodyHtml=data.map((r,i)=>{const wk=wcol?String(r[wcol]??''):null;const brk=wcol&&i>0&&wk!==prevWeek;prevWeek=wk;return `<tr class="${brk?'wk-break':''}">`+(showNum?`<td class="idx">${i+1}</td>`:'')+cols.map(c=>`<td class="${numSet.has(c)?'num':''}${c===wcol?' wk':''}" style="${bg(c,r[c])}">${formatCell(c,r[c])}</td>`).join('')+'</tr>'}).join('');el.innerHTML=`<table><thead>${head}</thead><tbody>${bodyHtml}</tbody></table>`;el.richCols=cols}
 function aggregateOverviewRows(rows){
   const groups=new Map;
   rows.forEach(r=>{
@@ -1075,11 +1154,14 @@ function renderPlatformNetwork(p,overallRows,dailyRows){
   renderNetworkShareBar(p+'NetworkShareTable',shares);
   const sByIap=visibleShareEntries(shares,x=>x.IAP_Revenue).sort((a,b)=>b.IAP_Revenue-a.IAP_Revenue);pie(p+'IapNetworkShare',sByIap.map(x=>x.channel),sByIap.map(x=>x.IAP_Revenue),'IAP Revenue Share',SIDE_PIE);
   const dxSource=dailyRows&&dailyRows.length?dailyRows:allowedOverallRows;
-  let campaigns=aggregateCampaignRows(filterRows(DATA.campaigns_data?.rows||[]).filter(r=>appIs(r,p)&&campaignChannelAllowed(p,field(r,'channel'))));
+  const campaignSource=filterRows(DATA.campaigns_data?.rows||[]).filter(r=>appIs(r,p)&&campaignChannelAllowed(p,field(r,'channel')));
+  let campaigns=aggregateCampaignRows(campaignSource);
   const cohortAll=(DATA.weekly_network?.rows||[]).filter(r=>appIs(r,p)&&campaignChannelAllowed(p,field(r,'channel')));
   const cohortWeekMatch=/^w(\d+)$/.exec(DATE_FILTER);
-  const cohortWeekCount=cohortWeekMatch?Math.max(6,Number(cohortWeekMatch[1])):6;
-  const cohortSource=cohortWeekMatch?cohortAll:filterRows(cohortAll);
+  /* A custom range shows every whole week inside it, however many that is. */
+  const customWeeks=DATE_FILTER==='custom'?new Set(wholeWeeks()):null;
+  const cohortSource=cohortWeekMatch?cohortAll:customWeeks?cohortAll.filter(r=>customWeeks.has(rowWeek(r))):filterRows(cohortAll);
+  const cohortWeekCount=cohortWeekMatch?Math.max(6,Number(cohortWeekMatch[1])):customWeeks?Math.max(1,customWeeks.size):6;
   const dxChannels=[...new Set(dxSource.map(r=>r.channel).filter(Boolean).map(String))].sort();
   const tableChannels=[...new Set([...campaigns,...cohortSource].map(r=>field(r,'channel')).filter(Boolean).map(String))].sort();
   const sharedChannels=[...new Set([...dxChannels,...tableChannels])].sort();
@@ -1088,12 +1170,13 @@ function renderPlatformNetwork(p,overallRows,dailyRows){
   if(fDx!=='all')campaigns=campaigns.filter(r=>channelKey(field(r,'channel'))===channelKey(fDx));
   const cohorts=latestCohortWeeks(fDx==='all'?cohortSource:cohortSource.filter(r=>channelKey(field(r,'channel'))===channelKey(fDx)),cohortWeekCount);
   const cohortDates=cohorts.map(r=>dateVal(weekValue(r))).filter(Boolean).sort((a,b)=>a-b);
-  const cohortTitle=$(p+'CohortTitle');
-  if(cohortTitle)cohortTitle.textContent='ROAS Cohorts · Latest '+cohortWeekCount+' Available Weeks'+(cohortDates.length?' · '+shortDate(cohortDates[0])+' – '+shortDate(new Date(cohortDates.at(-1).getTime()+WEEK_SPAN_DAYS*MS_DAY)):'');
+  const cohortTitle=$(p+'CohortTitle'),cohortShown=customWeeks?new Set(cohorts.map(rowWeek)).size:cohortWeekCount;
+  if(cohortTitle)cohortTitle.textContent='ROAS Cohorts'+(cohortShown?' · Latest '+cohortShown+' Available Week'+(cohortShown===1?'':'s'):'')+(cohortDates.length?' · '+shortDate(cohortDates[0])+' – '+shortDate(new Date(cohortDates.at(-1).getTime()+WEEK_SPAN_DAYS*MS_DAY)):'');
   const campaignSorter=campaignNetworkSorter(campaigns,PLATFORM_FILTER[p].campaignSort),orderedCampaigns=campaigns.slice().sort(campaignSorter);
   richTable(p+'CampaignTable',campaigns,{exclude:['app','Week','Weeks','Network Cost Diff'],number:true,sort:campaignSorter});
   addCampaignSeparators(p+'CampaignTable',orderedCampaigns);
-  richTable(p+'CohortTable',aggregateCohortsByWeek(cohorts),{exclude:['app','channel','network'],number:true,sort:weekSorter(cohorts)});
+  installCampaignWeeks(p,orderedCampaigns,campaignSource);
+  richTable(p+'CohortTable',aggregateCohortsByWeek(cohorts),{exclude:['app','channel','network'],number:true,sort:weekSorter(cohorts),empty:customWeeks&&!customWeeks.size?'No full Monday\u2013Sunday week in the selected dates':''});
 }/* "DxD" is day-by-day, but this grouped on the week column, so a two-week
    window produced two bars. Bucket by day where the rows carry one, and fall
    back to the week column for datasets that only have weekly granularity. */
@@ -1172,6 +1255,7 @@ async function fetchDatasets(force){
  * and rebuild. uaForceAllowed_() throttles it to once every five minutes, so
  * leaning on the button cannot start a stampede.
  */
+let UA_PAINTED=false;      // the report has been drawn at least once
 async function connect(force){
   if(CONNECTING)return;
   CONNECTING=true;
@@ -1227,6 +1311,11 @@ async function connect(force){
       return;
     }
 
+    /* Nothing on screen yet: loading from the first moment, not only once the
+       server has said there is something to fetch. render() ends it, so a saved
+       copy is shown at once and newer rows replace it without a second
+       loading screen. */
+    if(!UA_PAINTED)showLoader();
     await SnapshotBoot.load({
       name:UA_STORE,
 
@@ -1267,7 +1356,6 @@ async function connect(force){
         }
 
         /* Either the data moved or we have nothing. Same request as always. */
-        showLoader();
         const j=await fetchDatasets(false);
         return {
           unchanged:false,
@@ -1286,6 +1374,8 @@ async function connect(force){
       render:(payload,meta)=>{
         UA_STAMP=meta.stamp||UA_STAMP;
         applyDatasets(payload);
+        UA_PAINTED=true;
+        hideLoader();
         setStatus('Loaded');
         try{window.parent.postMessage({type:'mss3d:report-ready',report:'ua'},location.origin)}catch(e){}
       },

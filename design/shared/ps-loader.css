@@ -12,8 +12,8 @@
    hides what is inside it, and draws the logo (::before) and the bar
    (::after) on the box itself. Each page still decides when it shows.
 
-   The percentage climbs quickly, then slows and holds short of 100 until the
-   page is ready and the loader goes - an estimate of the wait.
+   The percentage climbs quickly, then slows, an estimate of the wait. When the
+   page is ready it runs to 100% and only then is the page shown (ps-loader.js).
    ═══════════════════════════════════════════════════════════════════════ */
 
 @property --pl-pct {
@@ -30,6 +30,7 @@
 #loadingOverlay,
 #bootOverlay,
 .frame-loader,
+.pl-cover,
 #busyVeil .busy-box,
 .load-progress {
   flex-direction: column !important;
@@ -69,6 +70,7 @@
 #loadingOverlay::before,
 #bootOverlay::before,
 .frame-loader::before,
+.pl-cover::before,
 #busyVeil .busy-box::before,
 .load-progress::before {
   content: '';
@@ -89,6 +91,7 @@
 #loadingOverlay::after,
 #bootOverlay::after,
 .frame-loader::after,
+.pl-cover::after,
 #busyVeil .busy-box::after,
 .load-progress::after {
   counter-reset: pl var(--pl-pct);
@@ -112,9 +115,10 @@
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
   animation:
-    plFill 9s cubic-bezier(.08, .72, .18, 1) forwards,
+    plFill 40s linear forwards,
     plEcg 1.6s linear infinite,
     plPulse 1.2s ease-in-out infinite;
+  animation-delay: var(--pl-delay, 0s);     /* carries on from the loading screen before it */
 }
 
 @keyframes plEcg {
@@ -122,8 +126,16 @@
   to   { background-position: -160px 0, 0 58px, 0 58px; }
 }
 @keyframes plFill {
-  0%   { --pl-pct: 0; }
-  100% { --pl-pct: 96; }
+  0%    { --pl-pct: 0; }
+  1.5%  { --pl-pct: 28; }
+  5%    { --pl-pct: 52; }
+  12%   { --pl-pct: 70; }
+  30%   { --pl-pct: 85; }
+  100%  { --pl-pct: 96; }
+}
+@keyframes plDone {
+  from { --pl-pct: var(--pl-from, 0); }
+  to   { --pl-pct: 100; }
 }
 /* the bar breathes, brighter and softer, like a pulse */
 @keyframes plPulse {
@@ -137,23 +149,31 @@
 
 /* the hub's first-open screen and the cover over a report while it loads */
 #bootOverlay,
-.frame-loader {
+.frame-loader,
+.pl-cover {
   display: flex;
   background: #000;
 }
 #bootOverlay { position: fixed; inset: 0; z-index: 10000 }
-.frame-loader { position: absolute; inset: 0; z-index: 5 }
+.frame-loader, .pl-cover { position: absolute; inset: 0; z-index: 5 }
+/* the last stretch, once the data is ready (ps-loader.js) */
+body > .pl-cover { position: fixed; z-index: 2147483001 }
+.pl-cover.done::after {
+  animation: plDone .35s ease-out forwards, plEcg 1.6s linear infinite, plPulse 1.2s ease-in-out infinite !important;
+  animation-delay: 0s !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .loader .loaderbox::before, .loader .loader-in::before, #uaLoader .lbox::before,
   .loader:has(> .loaderLogoWrap)::before, #loadingOverlay::before, #bootOverlay::before,
-  .frame-loader::before, #busyVeil .busy-box::before, .load-progress::before {
+  .frame-loader::before, .pl-cover::before, #busyVeil .busy-box::before, .load-progress::before {
     animation: none;
   }
   .loader .loaderbox::after, .loader .loader-in::after, #uaLoader .lbox::after,
   .loader:has(> .loaderLogoWrap)::after, #loadingOverlay::after, #bootOverlay::after,
-  .frame-loader::after, #busyVeil .busy-box::after, .load-progress::after {
-    animation: plFill 9s cubic-bezier(.08, .72, .18, 1) forwards;
+  .frame-loader::after, .pl-cover::after, #busyVeil .busy-box::after, .load-progress::after {
+    animation: plFill 40s linear forwards;
+    animation-delay: var(--pl-delay, 0s);
   }
 }
 
