@@ -1,3 +1,4 @@
+import { checkDates } from '../../src/shared/date-check.js';
 /* eslint-disable */
 /* --- from negative_spend_report.html · block e20f93c233 --- */
 /* ==================================================================
@@ -204,6 +205,9 @@ const WATCH_TOP=25;
 let DATA=null, FINGERPRINT='', DATE_FILTER='w13', RANGE_START='', RANGE_END='', PLATFORM='android', LAST_LOAD_TIME='';
 let LAST_SNAPSHOT_SYNC=0;
 let ROWS_BY_DAY=[], DAY_MS=[], WINDOW_CACHE=new Map();
+/* What the picker shows; it becomes the filter on Apply, never before. */
+const DRAFT={mode:'w13',start:'',end:'',touched:false};
+let DATE_MIN='',DATE_MAX='',SLICE_SEQ=0,SLICE_BUSY=false;
 let SLICE=null;                       /* server-computed rows for a deep custom range */
 let FILTERS={campChannel:'all',campCampaign:'all',campGoal:'all',campVerdict:'all',decision:'all',campRev:'all',
               hisChannel:'all',hisCampaign:'all',hisPeriod:'daily',mapChannel:'all',
@@ -679,6 +683,10 @@ function applyPayload(payload,fromCache){
      the first missing element - which killed applyPayload before render() ever
      ran. The settings modal has its own populateMapChannels() and is unaffected. */
   render();
+  /* The payload carries only the recent days, and it is fetched again whenever
+     somebody comes back to this tab. If older dates are on screen, bring their
+     rows back too instead of leaving the page empty. */
+  if(DATE_FILTER==='custom'&&!SLICE_BUSY&&needsServerSlice(RANGE_START))loadServerSlice({from:RANGE_START,to:RANGE_END},()=>applyWindow('Custom range'),true);
   try{window.parent.postMessage({type:'mss3d:report-ready',report:'ua-negative-spend'},location.origin)}catch(e){}
   return true;
 }
@@ -742,17 +750,19 @@ function windowIdx(){
 /* A custom range that predates the shipped detail is the one case the browser
    cannot answer on its own. Ask the server for exactly that slice and hold it
    until the filter changes again. */
-function needsServerSlice(){
-  if(DATE_FILTER!=='custom'||!RANGE_START)return false;
-  return !!(DATA.meta.detailStart&&RANGE_START<DATA.meta.detailStart);
+function needsServerSlice(from){
+  return !!(from&&DATA.meta.detailStart&&from<DATA.meta.detailStart);
 }
 
-function loadServerSlice(cb){
-  const w=windowISO();
-  setStatus('That range predates the loaded detail — fetching it…');
-  showLoader(true);
+/* quiet: the same dates are already on screen, so no loader over them. */
+function loadServerSlice(w,cb,quiet){
+  const seq=++SLICE_SEQ;
+  SLICE_BUSY=true;
+  if(!quiet){setStatus('That range predates the loaded detail — fetching it…');showLoader(true)}
   serverCall('getRangeSlice',{from:w.from,to:w.to})
     .then(txt=>{
+      if(seq!==SLICE_SEQ)return;            // the dates were changed again
+      SLICE_BUSY=false;
       let res;
       try{res=JSON.parse(txt)}catch(e){res={ok:false,error:'Unreadable response'}}
       if(!res.ok){showLoader(false);setStatus(res.error||'That range could not be built.',true);return}
@@ -762,7 +772,7 @@ function loadServerSlice(cb){
       WINDOW_CACHE.clear();
       cb();
     })
-    .catch(err=>{showLoader(false);setStatus(String(err&&err.message||err),true)});
+    .catch(err=>{if(seq!==SLICE_SEQ)return;SLICE_BUSY=false;showLoader(false);setStatus(String(err&&err.message||err),true)});
 }
 
 function remapSlice(res){
@@ -1056,8 +1066,8 @@ function computePreviousWindow(W){
 function initDateFilters(announce){
   const min=DATA.days[0]||'', max=DATA.days[DATA.days.length-1]||'';
   const spanMin=DATA.meta.spanStart||min;
-  if(!RANGE_START)RANGE_START=isoShift(max,-27)>spanMin?isoShift(max,-27):spanMin;
-  if(!RANGE_END)RANGE_END=max;
+  DATE_MIN=spanMin;DATE_MAX=max;
+  if(!DRAFT.touched){DRAFT.start=isoShift(max,-27)>spanMin?isoShift(max,-27):spanMin;DRAFT.end=max}
 
   document.querySelectorAll('[data-date-range],.date-controls').forEach(el=>{
     const box=document.createElement('div');
@@ -1086,21 +1096,21 @@ function initDateFilters(announce){
           start=box.querySelector('.range-start'),
           end=box.querySelector('.range-end'),
           apply=box.querySelector('.date-confirm');
-    sel.value=DATE_FILTER;
-    [start,end].forEach(i=>{i.min=spanMin;i.max=max});
     sel.onchange=()=>{
-      DATE_FILTER=sel.value;
+      DRAFT.mode=sel.value;
+      if(DRAFT.mode!=='custom'){SLICE_SEQ++;SLICE_BUSY=false;SLICE=null;WINDOW_CACHE.clear();DATE_FILTER=DRAFT.mode;applyWindow(sel.options[sel.selectedIndex].text)}
       syncDateControls();
-      if(DATE_FILTER!=='custom')applyWindow(sel.options[sel.selectedIndex].text);
     };
-    start.onchange=()=>{RANGE_START=start.value};
-    end.onchange=()=>{RANGE_END=end.value};
+    start.onchange=()=>{DRAFT.start=start.value;DRAFT.touched=true};
+    end.onchange=()=>{DRAFT.end=end.value;DRAFT.touched=true};
     apply.onclick=()=>{
-      if(!RANGE_START||!RANGE_END){setStatus('Pick both a From and a To date.',true);return}
-      if(RANGE_START>RANGE_END){const s=RANGE_START;RANGE_START=RANGE_END;RANGE_END=s}
+      const range=checkDates(start.value,end.value,DATE_MIN,DATE_MAX);
+      if(range.error){setStatus(range.error,true);return}
+      DRAFT.touched=true;DRAFT.start=range.from;DRAFT.end=range.to;
+      const use=()=>{DATE_FILTER='custom';RANGE_START=range.from;RANGE_END=range.to;WINDOW_CACHE.clear();syncDateControls();applyWindow('Custom range')};
+      if(needsServerSlice(range.from))loadServerSlice(range,use);
+      else{SLICE_SEQ++;SLICE_BUSY=false;showLoader(false);SLICE=null;use()}
       syncDateControls();
-      if(needsServerSlice())loadServerSlice(()=>applyWindow('Custom range'));
-      else{SLICE=null;applyWindow('Custom range')}
     };
     el.replaceWith(box);
   });
@@ -1129,10 +1139,11 @@ function initDateFilters(announce){
 function syncDateControls(){
   const label=activeRangeLabel();
   document.querySelectorAll('.date-controls').forEach(box=>{
-    box.classList.toggle('custom',DATE_FILTER==='custom');
-    box.querySelector('select.date').value=DATE_FILTER;
-    box.querySelector('.range-start').value=RANGE_START;
-    box.querySelector('.range-end').value=RANGE_END;
+    box.classList.toggle('custom',DRAFT.mode==='custom');
+    box.querySelector('select.date').value=DRAFT.mode;
+    box.querySelector('.range-start').value=DRAFT.start;
+    box.querySelector('.range-end').value=DRAFT.end;
+    box.querySelectorAll('input[type="date"]').forEach(i=>{i.min=DATE_MIN;i.max=DATE_MAX});
     const s=box.querySelector('.date-span');
     if(s)s.textContent=label;
   });

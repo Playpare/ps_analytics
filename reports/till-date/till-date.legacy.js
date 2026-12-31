@@ -1,3 +1,4 @@
+import { checkDates } from '../../src/shared/date-check.js';
 /* eslint-disable */
 /* --- from till_date_report.html · block 5ac8b7ca90 --- */
 Chart.defaults.font.family="'Segoe UI', system-ui, Arial, sans-serif";
@@ -856,7 +857,11 @@ function renderRetention(){
   const isUS = retPlat==='us_ios' || retPlat==='us_android';
   const src = isUS ? RAW.retention_us : RAW.retention;
   const effPlat = retPlat==='us_ios' ? 'ios' : retPlat==='us_android' ? 'android' : retPlat;
-  const rows=weeklyPlatFilter(src||[], effPlat);
+  /* This chart has no picker, so it keeps the opening window: older rows fetched
+     for another section's dates must not stretch it. */
+  const newest=(src||[]).reduce((m,r)=>r.week>m?r.week:m,'');
+  const oldest=newest && new Date(new Date(newest+'T00:00:00Z').getTime()-(LOAD_STAGES[0]+6)*86400000).toISOString().slice(0,10);
+  const rows=weeklyPlatFilter(src||[], effPlat).filter(r=>r.week>=oldest);
   // payer-weighted average across platforms per week
   /* A blank cell in the tab means that week has not reached day N yet, but
      rowsToRecords hands it over as 0. Each metric therefore keeps its own
@@ -1801,11 +1806,13 @@ function rowsToRecords(payload, headerMap){
 
 
 
-async function rebuildRawFromGoogleSheet(windowDays){
+/* isCurrent: a late answer must not overwrite rows a newer load has put there. */
+async function rebuildRawFromGoogleSheet(windowDays, isCurrent){
   let sheetsLoaded=0, errors=[];
   const names = Object.keys(SHEET_TO_RAW_KEY);
   const diagnostics = {};
   const res = await API.call('tabs', windowDays>0?{days:windowDays}:undefined);
+  if(isCurrent && !isCurrent()) return null;
   names.forEach(sheetName=>{
     const payload = res.tabs[sheetName];
     if(!payload || payload.missing){ errors.push(sheetName); diagnostics[sheetName]={error:'tab not found'}; return; }
@@ -1848,12 +1855,30 @@ async function rebuildRawFromGoogleSheet(windowDays){
 const LOAD_STAGES = [90];
 let loadGeneration = 0;
 
+/* How far back RAW reaches, in days; 0 is everything. It opens on 90 and widens
+   only when somebody asks for older dates. Without this the calendar stopped 90
+   days back and "All dates" quietly meant the last 90. */
+let historyDays = LOAD_STAGES[0];
+let widening = Promise.resolve();
+function widenHistory(days){
+  /* One at a time: two pickers may ask together, and the wider answer serves both. */
+  const run = widening.then(async ()=>{
+    while(historyDays!==0 && (days===0 || days>historyDays)){
+      const generation = ++loadGeneration;
+      if(await rebuildRawFromGoogleSheet(days, ()=>generation===loadGeneration)) historyDays = days;
+      /* null: Refresh was pressed meanwhile, so ask again */
+    }
+  });
+  widening = run.catch(()=>{});
+  return run;
+}
+
 async function refreshData(){
   // No sheet to connect to any more - the API is always the source.
   const generation = ++loadGeneration;
   setDataStatus('Loading...');
   try{
-    await rebuildRawFromGoogleSheet(LOAD_STAGES[0]);
+    await rebuildRawFromGoogleSheet(historyDays, ()=>generation===loadGeneration);
     if(generation!==loadGeneration) return;
     renderActive();
     setDataStatus('Loaded');
@@ -1864,8 +1889,9 @@ async function refreshData(){
     /* The windowed request failed - fall back to the single full request so
        one bad slice can never take the whole report down. */
     try{
-      await rebuildRawFromGoogleSheet(0);
+      await rebuildRawFromGoogleSheet(0, ()=>generation===loadGeneration);
       if(generation!==loadGeneration) return;
+      historyDays = 0;
       renderActive();
       setDataStatus('Loaded');
       try{window.parent.postMessage({type:'mss3d:report-ready',report:'tilldate'},location.origin)}catch(err){}
@@ -1900,7 +1926,7 @@ async function loadRemainingStages(generation, stageIndex){
     /* Re-checked after the wait as well as after the fetch: a Refresh during
        the gap makes this stage's result obsolete before it is even asked for. */
     if(generation!==loadGeneration) return;
-    await rebuildRawFromGoogleSheet(days);
+    await rebuildRawFromGoogleSheet(days, ()=>generation===loadGeneration);
     if(generation!==loadGeneration) return;   // a newer load owns the page now
     renderActive();
     /* Tell the date-filter layer the dataset bounds moved, so preset windows
@@ -2040,7 +2066,6 @@ function weekWindow(weeks, anchor){
   function build(box){
     const cfg = SCOPES[box.dataset.scope];
     if(!cfg) return;
-    const min = localISO(dataMin()), max = localISO(filterMax());
     box.innerHTML =
       '<span class="date-span" title="Dates covered by the current filter"></span>'
       + '<select class="date">'
@@ -2064,8 +2089,7 @@ function weekWindow(weeks, anchor){
           end     = box.querySelector('.range-end'),
           confirm = box.querySelector('.date-confirm');
 
-    [single, start, end].forEach(i=>{ i.min = min; i.max = max; });
-    single.value = max; start.value = min; end.value = max;
+    seed(box);
 
     /* Life Time always opens on the last 90 days - the same window the
        first server request loads. */
@@ -2076,15 +2100,52 @@ function weekWindow(weeks, anchor){
       const v = select.value;
       box.classList.toggle('single', v === 'single');
       box.classList.toggle('custom', v === 'custom');
-      if(v !== 'single' && v !== 'custom') withFilterLoader(() => apply(cfg, v, null, null, null, box));
+      if(v !== 'single' && v !== 'custom') choose(cfg, v, '', '', box);
     };
     confirm.onclick = () => {
-      const v = select.value;
-      if(v === 'single' && !single.value) return;
-      if(v === 'custom' && (!start.value || !end.value)) return;
-      if(v === 'custom' && start.value > end.value){ const t = start.value; start.value = end.value; end.value = t; }
-      withFilterLoader(() => apply(cfg, v, single.value, start.value, end.value, box));
+      const v = select.value, one = v === 'single', limit = localISO(filterMax());
+      const range = one ? checkDates(single.value, single.value, '', limit) : checkDates(start.value, end.value, '', limit);
+      if(range.error){ setDataStatus(range.error); return; }
+      if(one) single.value = range.from; else { start.value = range.from; end.value = range.to; }
+      choose(cfg, v, range.from, range.to, box);
     };
+  }
+
+  /* The dates the pickers open on: the last two complete weeks. Older days can
+     be asked for, so there is no lower limit until all of history is loaded. */
+  function seed(box){
+    const w = weekWindow(2, weekAnchor()), q = s => box.querySelector(s);
+    q('.range-start').value = localISO(new Date(w.start));
+    q('.range-end').value = q('.single-date').value = localISO(new Date(w.end));
+    limits(box);
+  }
+  function limits(box){
+    box.querySelectorAll('input[type="date"]').forEach(i=>{
+      i.min = historyDays === 0 ? localISO(dataMin()) : '';
+      i.max = localISO(filterMax());
+    });
+  }
+
+  /* Loads older rows first when the choice needs them, then filters. Each of the
+     four pickers is its own; asking for older dates in one moves no other. */
+  const latest = {};
+  async function choose(cfg, value, from, to, box){
+    const seq = latest[box.dataset.scope] = (latest[box.dataset.scope] || 0) + 1;
+    const days = value === 'all' ? 0 : from ? Math.ceil((Date.now() - new Date(from + 'T00:00:00').getTime()) / MS_DAY) + 1 : 1;
+    if(historyDays !== 0 && (days === 0 || days > historyDays)){
+      const el = document.getElementById('loader');
+      if(el) el.classList.add('show');
+      setDataStatus('Loading older dates...');
+      let ok = false;
+      try{ await widenHistory(days); ok = true; }
+      catch(e){ setDataStatus('Older dates could not be loaded: ' + (e.message || e)); }
+      if(el) el.classList.remove('show');
+      document.querySelectorAll('.date-controls[data-scope]').forEach(limits);
+      if(!ok) return;
+      setDataStatus('Loaded');
+    }
+    if(seq !== latest[box.dataset.scope]) return;
+    withFilterLoader(() => apply(cfg, value, from, from, to, box));
   }
 
   /* Re-filtering is synchronous, so the browser never paints between showing
@@ -2135,18 +2196,7 @@ function weekWindow(weeks, anchor){
      at the epoch. Re-point them once real rows land, without disturbing
      whatever period the user has already chosen. */
   function refreshBounds(){
-    const min = localISO(dataMin()), max = localISO(filterMax());
-    document.querySelectorAll('.date-controls[data-scope]').forEach(box=>{
-      const single = box.querySelector('.single-date'),
-            start  = box.querySelector('.range-start'),
-            end    = box.querySelector('.range-end'),
-            sel    = box.querySelector('select');
-      if(!single || !start || !end) return;
-      [single, start, end].forEach(i=>{ i.min = min; i.max = max; });
-      if(sel && sel.value !== 'single' && sel.value !== 'custom'){
-        single.value = max; start.value = min; end.value = max;
-      }
-    });
+    document.querySelectorAll('.date-controls[data-scope]').forEach(limits);
   }
 
   window.addEventListener('DOMContentLoaded', () => {

@@ -56,6 +56,7 @@ async function loadData(forceRefresh=false) {
     // Compute last available date from sheet data
     const allDates = rawData.map(r=>r.date).filter(Boolean).sort();
     window._dataLastDate = allDates[allDates.length-1] || '';
+    setDateLimits(allDates[0] || '');
     // Sync SHARED targets from the server so every user sees the same goals
     // (no-op fallback to the local copy if the backend doesn't support it yet).
     try { const srvT = await fetchTargetsFromServer(); if(srvT){ TARGETS = srvT; saveTargetsStore(); } } catch(e){}
@@ -229,16 +230,28 @@ function applyPreset(btnEl) {
   btnEl.classList.add('active');
   if(preset!=='custom') applyPresetDates(preset);
 }
-function onCustomDate() {
+/* Last selectable day: the newest in the data, and never today, which is unfinished. */
+function dateCap() {
+  const yd = new Date(); yd.setDate(yd.getDate()-1); yd.setHours(0,0,0,0);
+  const ydStr = isoDate(yd);
+  return (window._dataLastDate && window._dataLastDate < ydStr) ? window._dataLastDate : ydStr;
+}
+function setDateLimits(first) {
+  [g('fFrom'), g('fTo')].forEach(el=>{ if(!el) return; if(first !== undefined) el.min = first; el.max = dateCap(); });
+}
+function onCustomDate(changed) {
+  const fromEl=g('fFrom'), toEl=g('fTo'), cap=dateCap();
+  // Cleared: keep the dates on screen rather than showing all of history.
+  if(!fromEl.value || !toEl.value) { fromEl.value=dateFrom; toEl.value=dateTo; return; }
+  // Before the first day of data: a year still being typed (0002, 0020 ...).
+  if((changed==='from' ? fromEl : toEl).value < fromEl.min) return;
   // User manually changed date inputs — switch to custom mode
   currentPreset='custom';
   cachedList('presetButtons','.presetBtn').forEach(b=>b.classList.remove('active'));
-  // Cap fTo at yesterday
-  const _capYd = new Date(); _capYd.setDate(_capYd.getDate()-1); _capYd.setHours(0,0,0,0);
-  const _capStr = isoDate(_capYd);
-  const fromEl=g('fFrom'), toEl=g('fTo');
-  if(toEl && toEl.value > _capStr) toEl.value = _capStr;
-  if(fromEl && fromEl.value > _capStr) fromEl.value = _capStr;
+  if(toEl.value > cap) toEl.value = cap;
+  if(fromEl.value > cap) fromEl.value = cap;
+  // From after To showed an empty page: the date just changed wins.
+  if(fromEl.value > toEl.value) { if(changed==='from') toEl.value = fromEl.value; else fromEl.value = toEl.value; }
   dateFrom = fromEl.value;
   dateTo   = toEl.value;
   applyFilters();
@@ -266,7 +279,7 @@ function applyPresetDates(preset) {
       from=new Date(yd.getFullYear(),qStart,1); to=new Date(yd); break;
     case 'thisYear':
       from=new Date(yd.getFullYear(),0,1); to=new Date(yd); break;
-    default: return;
+    default: applyFilters(); return;   // custom dates: same range, new data
   }
   dateFrom=isoDate(from); dateTo=isoDate(to);
   // Update visible date inputs

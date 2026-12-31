@@ -1,3 +1,4 @@
+import { checkDates } from '../../src/shared/date-check.js';
 /* eslint-disable */
 /* --- from ua_report.html · block 513c0113a0 --- */
 /* ---- API client: URL arrives via ?api= from the hub, token via sessionStorage ---- */
@@ -290,7 +291,33 @@ function latestCohortWeeks(rows,count){
   return dated.filter(x=>keep.has(localISO(x.d))).map(x=>x.r);
 }
 function localISO(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
-function syncDateControls(){const label=activeRangeLabel();document.querySelectorAll('.date-controls').forEach(box=>{box.classList.toggle('single',DATE_FILTER==='single');box.classList.toggle('custom',DATE_FILTER==='custom');box.querySelector('select').value=DATE_FILTER;box.querySelector('.single-date').value=SINGLE_DATE;box.querySelector('.range-start').value=RANGE_START;box.querySelector('.range-end').value=RANGE_END;const span=box.querySelector('.date-span');if(span)span.textContent=label})}
+/* DATE_FILTER, SINGLE_DATE and RANGE_* are what the charts are drawn from. DRAFT
+   is what the picker shows. They only meet on Apply: writing the picker straight
+   into the filter labelled the page with dates nobody had applied. */
+const DRAFT={mode:'w2',single:'',start:'',end:'',touched:false};
+let DATE_MIN='',DATE_MAX='';
+function syncDateControls(){const label=activeRangeLabel();document.querySelectorAll('.date-controls').forEach(box=>{box.classList.toggle('single',DRAFT.mode==='single');box.classList.toggle('custom',DRAFT.mode==='custom');box.querySelector('select').value=DRAFT.mode;box.querySelector('.single-date').value=DRAFT.single;box.querySelector('.range-start').value=DRAFT.start;box.querySelector('.range-end').value=DRAFT.end;box.querySelectorAll('input[type="date"]').forEach(input=>{input.min=DATE_MIN;input.max=DATE_MAX});const span=box.querySelector('.date-span');if(span)span.textContent=label})}
+let APPLY_SEQ=0;
+/** Makes a filter the one on screen, or leaves everything as it was. */
+async function applyDates(next){
+  const seq=++APPLY_SEQ,before=[DATE_FILTER,SINGLE_DATE,RANGE_START,RANGE_END];
+  setStatus('Applying filter\u2026');
+  [DATE_FILTER,SINGLE_DATE,RANGE_START,RANGE_END]=[next.mode,next.single||SINGLE_DATE,next.start||RANGE_START,next.end||RANGE_END];
+  const need=filterNeedsFrom();
+  if(needsHistory(need)){
+    /* the charts keep the old dates until the older rows are here */
+    const wanted=[DATE_FILTER,SINGLE_DATE,RANGE_START,RANGE_END];
+    [DATE_FILTER,SINGLE_DATE,RANGE_START,RANGE_END]=before;
+    $('loader').classList.add('show');
+    const ok=await ensureHistory(need);
+    if(seq!==APPLY_SEQ)return;
+    $('loader').classList.remove('show');
+    if(!ok)return;
+    [DATE_FILTER,SINGLE_DATE,RANGE_START,RANGE_END]=wanted;
+  }
+  syncDateControls();
+  withFilterLoader(()=>{render();setStatus('Loaded')});
+}
 
 /* A "last N weeks" window is anchored on the newest date in the data. If any
    tab carries a forward-looking date - a planned week, a projection row - that
@@ -347,9 +374,11 @@ function dataSpanBounds(rows){
  *
  * Returns true when the render may proceed.
  */
+function needsHistory(needIso){
+  return !(FULL_LOADED||!needIso||!LOADED_WINDOW||!LOADED_WINDOW.start||String(needIso)>=String(LOADED_WINDOW.start));
+}
 async function ensureHistory(needIso){
-  if(FULL_LOADED||!needIso||!LOADED_WINDOW||!LOADED_WINDOW.start)return true;
-  if(String(needIso)>=String(LOADED_WINDOW.start))return true;
+  if(!needsHistory(needIso))return true;
   setStatus('Loading full history for these dates…');
   try{
     const j=await API.call('datasets',{full:1});
@@ -400,7 +429,7 @@ const min=(FULL_RANGE&&FULL_RANGE.start)||(bounds.min!==null?localISO(new Date(b
    itself. lastClosedInstant() keeps the in-progress week out. */
 GLOBAL_MAX_DATE=new Date(lastClosedInstant());
 logDateSpans();
-if(!SINGLE_DATE)SINGLE_DATE=max;
+DATE_MIN=min;DATE_MAX=max;
 /* Seed Custom date with the window that is ON SCREEN, not with the workbook's
    first row. min/max are the workbook span and stay on the inputs as min= and
    max= below, so nothing older becomes unaskable - but as a PREFILL the span
@@ -408,56 +437,41 @@ if(!SINGLE_DATE)SINGLE_DATE=max;
    sheet, unrelated to anything the user was looking at, and pressing Apply
    without touching it asked for the entire history - the slowest request this
    report can make, and the one it made by default. */
-if(!RANGE_START||!RANGE_END){
+/* This runs twice on most opens: once for the browser's saved copy, once for
+   the server's rows. Until somebody picks a date the prefill follows the data,
+   and the pickers' limits always do (syncDateControls): they used to keep the
+   saved copy's last date, so newer days could not be chosen until a reload. */
+if(!DRAFT.touched){
   const w=weekWindow(2,new Date(lastClosedInstant())),
         wStart=localISO(new Date(w.start)),wEnd=localISO(new Date(w.end));
+  DRAFT.single=max;
+  DRAFT.end=(max&&wEnd>max)?max:wEnd;
   /* Clamped, so a sheet starting after the window cannot prefill a From date
-     with no rows behind it. */
-  if(!RANGE_START)RANGE_START=(min&&wStart<min)?min:wStart;
-  if(!RANGE_END)RANGE_END=(max&&wEnd>max)?max:wEnd;
+     with no rows behind it, nor one that stopped before it a From after To. */
+  DRAFT.start=(min&&wStart<min)?min:wStart;
+  if(DRAFT.start>DRAFT.end)DRAFT.start=DRAFT.end;
 }
 document.querySelectorAll('[data-date-range]').forEach(el=>{
   const box=document.createElement('div');
   box.className='date-controls';
   box.innerHTML='<span class="date-span" title="Dates covered by the current filter"></span><select class="date"><option value="w2">Last 2 weeks</option><option value="w4">Last 4 weeks</option><option value="w6">Last 6 weeks</option><option value="w8">Last 8 weeks</option><option value="w10">Last 10 weeks</option><option value="single">Single date</option><option value="custom">Custom date</option></select><input class="single-date" type="date"><input class="range-date range-start" type="date" title="From date"><input class="range-date range-end" type="date" title="To date"><button type="button" class="date-confirm">Apply</button>';
   const select=box.querySelector('select');
-  select.value=DATE_FILTER;
   const single=box.querySelector('.single-date'),start=box.querySelector('.range-start'),
     end=box.querySelector('.range-end'),confirm=box.querySelector('.date-confirm');
-  [single,start,end].forEach(input=>{input.min=min;input.max=max});
-  select.onchange=async()=>{
-    DATE_FILTER=select.value;
+  select.onchange=()=>{
+    DRAFT.mode=select.value;
     syncDateControls();
-    if(DATE_FILTER!=='single'&&DATE_FILTER!=='custom'){
-      setStatus('Applying filter…');
-      /* A no-op while UA_WINDOW_PRESET covers every preset in the picker;
-         here so that lowering it can never silently show short weeks. */
-      if(!await ensureHistory(filterNeedsFrom()))return;
-      withFilterLoader(()=>{
-        render();
-        setStatus('Loaded');
-      });
-    }
+    if(DRAFT.mode!=='single'&&DRAFT.mode!=='custom')applyDates({mode:DRAFT.mode});
   };
-  single.onchange=()=>{SINGLE_DATE=single.value};
-  start.onchange=()=>{RANGE_START=start.value};
-  end.onchange=()=>{RANGE_END=end.value};
-  confirm.onclick=async()=>{
-    if(DATE_FILTER==='single'&&!SINGLE_DATE){setStatus('Choose a date before applying',true);return}
-    if(DATE_FILTER==='custom'&&(!RANGE_START||!RANGE_END)){setStatus('Choose both From and To dates',true);return}
-    if(DATE_FILTER==='custom'&&RANGE_START>RANGE_END){
-      const swap=RANGE_START;RANGE_START=RANGE_END;RANGE_END=swap;
-    }
-    syncDateControls();
-    setStatus('Applying filter…');
-    /* Single/Custom are the only filters that can reach behind the loaded
-       window. Fetch the rest of history first, or the chart would silently
-       show an empty range instead of the data that exists. */
-    if(!await ensureHistory(filterNeedsFrom()))return;
-    withFilterLoader(()=>{
-      render();
-      setStatus('Loaded');
-    });
+  single.onchange=()=>{DRAFT.single=single.value;DRAFT.touched=true};
+  start.onchange=()=>{DRAFT.start=start.value;DRAFT.touched=true};
+  end.onchange=()=>{DRAFT.end=end.value;DRAFT.touched=true};
+  confirm.onclick=()=>{
+    const one=DRAFT.mode==='single',range=one?checkDates(single.value,single.value,DATE_MIN,DATE_MAX):checkDates(start.value,end.value,DATE_MIN,DATE_MAX);
+    if(range.error){setStatus(range.error,true);return}
+    DRAFT.touched=true;
+    if(one)DRAFT.single=range.from;else{DRAFT.start=range.from;DRAFT.end=range.to}
+    applyDates(one?{mode:'single',single:range.from}:{mode:'custom',start:range.from,end:range.to});
   };
   el.replaceWith(box);
 });
@@ -1139,6 +1153,9 @@ function applyDatasets(j){
   FULL_LOADED   = !UA_WINDOW_PRESET;
   initDateFilters();
   render();
+  /* A reload brings back only the usual weeks. If older dates are on screen,
+     fetch those rows again rather than leave the charts part empty. */
+  if(needsHistory(filterNeedsFrom()))ensureHistory(filterNeedsFrom()).then(ok=>{if(ok){render();setStatus('Loaded')}});
 }
 
 /** The full payload request. Unchanged from the original connect(). */

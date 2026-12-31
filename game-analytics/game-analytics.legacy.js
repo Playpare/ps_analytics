@@ -5563,10 +5563,13 @@ async function onGameChange(val){
   // repaints it from the payload that actually arrives.
   const pb = g('platBadge'); if(pb) pb.style.display = 'none';
 
-  if(!DATA[currentGame]){
+  // The other game may still hold the dates from before the range was changed.
+  const held = DATA[currentGame];
+  if(!held || held._fetchError || !held.meta || held.meta.from !== dateFrom || held.meta.to !== dateTo){
     setSyncState('loading', val);
     showLoadingOverlay(true);
     const result = await loadGameData(currentGame);
+    if(result.superseded){ showLoadingOverlay(false); return; }   // a newer choice draws the page
     if(result.ok) setSyncState('live');
     else          setSyncState('error', result.error);
     showLoadingOverlay(false);
@@ -5643,6 +5646,8 @@ function rangeMode(){
 function showDateInputs(mode){
   const inline = g('dateInline');
   if(!inline) return;
+  // Set here, not once at load: the page is left open overnight.
+  g('rangeFrom').max = g('rangeTo').max = sheetToday();
   const single = (mode === 'single');
   inline.style.display = (single || mode === 'custom') ? '' : 'none';
   if(g('dateFromGroup')) g('dateFromGroup').style.display = single ? 'none' : '';
@@ -5656,7 +5661,9 @@ function syncPresetSelect(){
   let mode;
   if(dateFrom && dateFrom === dateTo) mode = 'single';
   else {
-    const known = Array.prototype.some.call(sel.options, function(o){ return o.value === String(activeRange); });
+    // "Last 14 days" means the last ones: 14 days in October are a custom range.
+    const known = dateTo === dataThrough()
+      && Array.prototype.some.call(sel.options, function(o){ return o.value === String(activeRange); });
     mode = known ? String(activeRange) : 'custom';
   }
   sel.value = mode;
@@ -5683,27 +5690,35 @@ function onPresetChange(){
   reloadForRange();
 }
 
+/** Longest range the server answers. Keep in step with MAX_RANGE_DAYS in code.gs. */
+const MAX_RANGE_DAYS = 400;
+
 function onDateInput(){
   const from = g('rangeFrom').value;
   const to   = g('rangeTo').value;
-  if(from && to && from <= to) g('rangeFrom').setCustomValidity('');
+  if(from && to) g('rangeFrom').setCustomValidity('');
 }
 
 async function applyDateFilter(){
   const single = (rangeMode() === 'single');
   const fromEl = g('rangeFrom');
   const toEl = g('rangeTo');
-  const to = toEl.value;
+  let to = toEl.value;
   // A single date is just a range whose ends meet.
-  const from = single ? to : fromEl.value;
+  let from = single ? to : fromEl.value;
   if(single && to) fromEl.value = to;
   if(!from || !to){ (single || from) ? toEl.reportValidity() : fromEl.reportValidity(); return; }
-  if(from > to){
-    fromEl.setCustomValidity('From date must be on or before To date.');
+  if(from > to){ const t = from; from = to; to = t; fromEl.value = from; toEl.value = to; }
+  fromEl.setCustomValidity('');
+  // Typed past the last day the calendar offers.
+  if(!toEl.checkValidity()){ toEl.reportValidity(); return; }
+  // The server cuts a longer range short (MAX_RANGE_DAYS), which used to come
+  // back as an error about redeploying it.
+  if(isoShift(from, MAX_RANGE_DAYS) < to){
+    fromEl.setCustomValidity('Choose ' + MAX_RANGE_DAYS + ' days or fewer.');
     fromEl.reportValidity();
     return;
   }
-  fromEl.setCustomValidity('');
   const btn = g('applyDateBtn');
   if(btn){ btn.disabled = true; btn.textContent = 'Loading…'; }
   dateFrom = from;
