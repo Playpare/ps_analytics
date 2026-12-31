@@ -2,6 +2,7 @@
 import { API_URLS, GAME_API_KEY, BUILD_ID, assertConfigured } from '../src/shared/config.js';
 import { getToken, clearSession, lastUser, login as sessionLogin, rememberUser }
   from '../src/shared/session.js';
+import { runningFor, finishLoading, stopFinishing } from '../design/shared/ps-loader.js';
 import { setWave } from '../design/shared/kpi-wave.js';
 import { renderKpiThresholds } from './kpi-thresholds.js';
 import { renderDataHealth, loadDataHealth, attentionCount, notChecked } from './data-health.js';
@@ -1759,7 +1760,12 @@ function showBusy(show, label, sub){
 /** The shared loading screen over one hub page (Thresholds, User Management, Data Health) until its data arrives. */
 function pageLoader(id, on){
   const pane = g('tab-' + id), old = pane && pane.querySelector(':scope > .frame-loader');
-  if(old && !on) old.remove();
+  if(old && !on){
+    const ms = runningFor(old);          // null: nobody is looking at this page
+    old.remove();
+    if(ms !== null) finishLoading(pane, ms);
+  }
+  if(pane && on) stopFinishing(pane);
   if(pane && on && !old) pane.insertAdjacentHTML('afterbegin', '<div class="frame-loader" role="status" aria-label="Loading"></div>');
 }
 
@@ -1919,7 +1925,7 @@ async function loadOverviewDataStatus(){
 
 /** True while a report still shows any of its loading screens. */
 function reportLoading(doc){
-  const els = doc.querySelectorAll('.loader, #uaLoader, #loadingOverlay, .load-progress.show');
+  const els = doc.querySelectorAll('.loader, #uaLoader, #loadingOverlay, .load-progress.show, .pl-cover');
   return Array.prototype.some.call(els, function(el){
     const cs = doc.defaultView.getComputedStyle(el);
     return cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0';
@@ -2194,7 +2200,7 @@ function renderOverview(){
     { cls:'mg', lbl:'Payer Conv.', val:payerPctV!=null?payerPctV.toFixed(3)+'%':'\u2014', data:cur.map(x=>+x.payerRate||0), cur:payerPctV, prev:payerPrvV, sub:'payers \u00f7 active users', color:'#FB923C', fmt:v=>(+v).toFixed(3)+'%' },
     /* One card, both halves. Two cards for two numbers that always add to 100
        spends the space twice and still makes the reader do the subtraction. */
-    { cls:'am', lbl:'Ad / IAP Share',
+    { cls:'am kpi-two', lbl:'Ad / IAP Share',
       val: splitTot>0 ? adShare.toFixed(0)+'% / '+iapShare.toFixed(0)+'%' : '\u2014',
       /* graph: the ad share of each day's revenue (IAP net of the same cut) */
       data: splitTot>0 ? cur.map(x => {
@@ -2330,9 +2336,9 @@ function renderOverview(){
   } else
   g('ovStab').innerHTML = [
     {k:'Crash Rate', v:crashAvg?crashAvg.toFixed(2)+'%':'—', bad:crashAvg>thresholds.crash.val},
-    {k:'ANR Rate',   v:anrAvg?anrAvg.toFixed(2)+'%':'—',     bad:anrAvg>thresholds.anr.val},
+    currentGame !== 'mss_ios' && {k:'ANR Rate',   v:anrAvg?anrAvg.toFixed(2)+'%':'—',     bad:anrAvg>thresholds.anr.val},
     {k:'Crash-Free Users', v:crashFree?crashFree.toFixed(2)+'%':'—', bad:false},
-  ].map(x=>`<div class="stat"><div class="stat-lbl">${x.k}</div><div class="stat-val" style="${x.bad?'color:var(--coral)':''}">${x.v}</div></div>`).join('');
+  ].filter(Boolean).map(x=>`<div class="stat"><div class="stat-lbl">${x.k}</div><div class="stat-val" style="${x.bad?'color:var(--coral)':''}">${x.v}</div></div>`).join('');
 
   // ── Rating mini ──
   const rd = getWindow((d.ratings&&d.ratings.daily)||[]);
@@ -4285,7 +4291,11 @@ function renderFtue(){
 
 function renderStability(){
   const d = curData();
-  const rows = getWindow(d.stability || []);
+  /* Only the platform picked at the top. iOS reports no ANR, so on iOS the page
+     has no ANR card, line or limit. A game that is both keeps both. */
+  const plat = currentGame === 'mss_ios' ? 'ios' : currentGame === 'mss_android' ? 'android' : '';
+  const isIos = plat === 'ios';
+  const rows = getWindow(d.stability || []).filter(r => !plat || r.platform === plat);
   const cc = chartColors();
 
   const and = rows.filter(r=>r.platform==='android');
@@ -4306,14 +4316,21 @@ function renderStability(){
   const sk = [
     { cls: crashAvg>thresholds.crash.val?'co':'lm', lbl:'Crash Rate', better:'down', val:crashAvg?crashAvg.toFixed(3)+'%':'—', sub:'limit '+thresholds.crash.val+'%',
       data:crashSeries, fmt:pct3 },
-    { cls: anrAvg>thresholds.anr.val?'co':'lm',     lbl:'ANR Rate',   better:'down', val:anrAvg?anrAvg.toFixed(3)+'%':'—',     sub:'Android only · limit '+thresholds.anr.val+'%',
+    !isIos && { cls: anrAvg>thresholds.anr.val?'co':'lm', lbl:'ANR Rate',   better:'down', val:anrAvg?anrAvg.toFixed(3)+'%':'—',     sub:(plat ? '' : 'Android only · ')+'limit '+thresholds.anr.val+'%',
       data:dayAvg(and, 'anrRate'), fmt:pct3 },
     { cls:'cy', lbl:'Crash-Free Users', val:crashFree?crashFree.toFixed(3)+'%':'—', sub:'100 − crash rate',
       data:crashSeries.map(v => v == null ? null : 100 - v), fmt:pct3 },
-    { cls:'vl', noTrend:true, lbl:'Days Tracked',     val:sDates.length, sub:(ios.length?'Android + iOS':'Android only'),
+    { cls:'vl', noTrend:true, lbl:'Days Tracked',     val:sDates.length, sub:isIos ? 'iOS' : plat ? 'Android' : (ios.length?'Android + iOS':'Android only'),
       data:sDates.map((_, i) => i + 1), fmt:v => String(Math.round(v)) },
-  ];
+  ].filter(Boolean);
   const SK_COL = { cy:'--cyan', mg:'--magenta', am:'--amber', lm:'--lime', vl:'--violet', co:'--coral' };
+  g('stabKpis').className = 'kpi-grid g' + sk.length;
+  g('stabTitle').innerHTML = (isIos ? 'Crash trend' : 'Crash &amp; ANR trend')
+    + ' <span class="card-sub">' + (isIos ? 'iOS' : plat ? 'Android' : 'Android and iOS') + ', daily</span>';
+  if(g('stabLimits')) g('stabLimits').innerHTML =
+    '<div class="stat"><div class="stat-lbl">Crash rate limit</div><div class="stat-val">'+thresholds.crash.val+'%</div></div>'
+  + (isIos ? '' : '<div class="stat"><div class="stat-lbl">ANR rate limit</div><div class="stat-val">'+thresholds.anr.val+'%</div></div>')
+  + (plat || ios.length ? '' : '<div class="stat-note">iOS feed connected, awaiting data</div>');
   g('stabKpis').innerHTML = sk.map((k,i)=>
     '<div class="kpi has-spark '+k.cls+'"><div class="kpi-text">'
     + '<div class="kpi-label">'+k.lbl+'</div><div class="kpi-val">'+k.val+'</div>'
@@ -4335,10 +4352,12 @@ function renderStability(){
   makeChart('cvCrash','line',{
     labels: dates.map(x=>x.slice(5)),
     datasets:[
-      {label:'Crash rate (Android)',data:pick(and,'crashRate'),borderColor:cc.coral,backgroundColor:cc.coral+'22',fill:true,tension:.35,borderWidth:2,pointRadius:0,spanGaps:true},
-      {label:'ANR rate (Android)',  data:pick(and,'anrRate'),  borderColor:cc.amber,backgroundColor:'transparent',tension:.35,borderWidth:2,pointRadius:0,spanGaps:true},
-      {label:'Crash rate (iOS)',    data:pick(ios,'crashRate'),borderColor:cc.cyan, backgroundColor:'transparent',tension:.35,borderWidth:2,pointRadius:0,borderDash:[5,4],spanGaps:true},
-    ]
+      !isIos && {label:'Crash rate'+(plat?'':' (Android)'),data:pick(and,'crashRate'),borderColor:cc.coral,backgroundColor:cc.coral+'22',fill:true,tension:.35,borderWidth:2,pointRadius:0,spanGaps:true},
+      !isIos && {label:'ANR rate'+(plat?'':' (Android)'),data:pick(and,'anrRate'),  borderColor:cc.amber,backgroundColor:'transparent',tension:.35,borderWidth:2,pointRadius:0,spanGaps:true},
+      // alone on the page it is drawn like Android's; the dashes only tell two lines apart
+      isIos ? {label:'Crash rate',data:pick(ios,'crashRate'),borderColor:cc.coral,backgroundColor:cc.coral+'22',fill:true,tension:.35,borderWidth:2,pointRadius:0,spanGaps:true}
+        : !plat && {label:'Crash rate (iOS)',data:pick(ios,'crashRate'),borderColor:cc.cyan,backgroundColor:'transparent',tension:.35,borderWidth:2,pointRadius:0,borderDash:[5,4],spanGaps:true},
+    ].filter(Boolean)
   }, {
     plugins:{
       legend:{display:true,labels:{color:cc.text,font:{family:CHART_FONT,size:10},boxWidth:10}},
@@ -4351,11 +4370,6 @@ function renderStability(){
     scales:{x:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9}}},
       y:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9},callback:v=>(+v).toFixed(2)+'%'}}}
   });
-
-  if(g('stabLimits')) g('stabLimits').innerHTML =
-    '<div class="stat"><div class="stat-lbl">Crash rate limit</div><div class="stat-val">'+thresholds.crash.val+'%</div></div>'
-  + '<div class="stat"><div class="stat-lbl">ANR rate limit</div><div class="stat-val">'+thresholds.anr.val+'%</div></div>'
-  + (ios.length ? '' : '<div class="stat-note">iOS feed connected, awaiting data</div>');
 
 }
 
