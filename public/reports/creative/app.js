@@ -18,6 +18,8 @@ let activeFormat = 'all';
 // markup; bindFilters() re-reads it from the DOM on boot regardless.
 let appliedDatePreset = String(CONFIG.DEFAULT_VIEW_DAYS);
 let appliedSingleDate = '';
+// The custom range on screen. The inputs can be empty or half typed.
+let appliedCustom = { startDate: '', endDate: '' };
 let _isFetching = false;
 let _reqSeq = 0;
 
@@ -1263,10 +1265,7 @@ function rangeForPreset(value){
   }
 
   if (value === 'custom'){
-    return {
-      startDate: document.getElementById('customStart').value || '',
-      endDate: document.getElementById('customEnd').value || '',
-    };
+    return { startDate: appliedCustom.startDate, endDate: appliedCustom.endDate };
   }
 
   return rollingRange(presetSpanDays(value));
@@ -2189,8 +2188,33 @@ function bindFilters(){
   const today = new Date();
   document.getElementById('singleDate').value = ymd(today);
   appliedDatePreset = dateSel.value;
+  const customStart = document.getElementById('customStart');
+  const customEnd = document.getElementById('customEnd');
+
+  /* Takes the two inputs as the custom range. The date just changed wins: the
+     other end moves to it, instead of a From after To emptying the page. A
+     cleared date goes back to the one on screen. Returns false when there is
+     nothing to apply, including a year still being typed (0002, 0020 ...). */
+  function takeCustomDates(changed){
+    if (changed && !changed.value){
+      changed.value = changed === customStart ? appliedCustom.startDate : appliedCustom.endDate;
+      return false;
+    }
+    if (changed && changed.value < '2000') return false;
+    const last = ymd(accountToday());
+    [customStart, customEnd].forEach(i => { if (i.value > last) i.value = last; });
+    if (customStart.value > customEnd.value){
+      if (changed === customEnd) customStart.value = customEnd.value;
+      else customEnd.value = customStart.value;
+    }
+    appliedCustom = { startDate: customStart.value, endDate: customEnd.value };
+    return true;
+  }
 
   function updateDateInputs(){
+    // Set here, not once at load: the page is left open overnight.
+    const last = ymd(accountToday());
+    [document.getElementById('singleDate'), customStart, customEnd].forEach(i => { i.max = last; });
     singleWrap.classList.toggle('hidden', dateSel.value !== 'single');
     customWrap.classList.toggle('hidden', dateSel.value !== 'custom');
   }
@@ -2201,9 +2225,10 @@ function bindFilters(){
 
     appliedDatePreset = dateSel.value;
     if (dateSel.value === 'custom'){
-      const today=new Date(), seven=new Date(today); seven.setDate(today.getDate()-7);
-      if (!document.getElementById('customStart').value) document.getElementById('customStart').value = ymd(seven);
-      if (!document.getElementById('customEnd').value) document.getElementById('customEnd').value = ymd(today);
+      const today=accountToday(), seven=new Date(today); seven.setDate(today.getDate()-7);
+      if (!customStart.value) customStart.value = ymd(seven);
+      if (!customEnd.value) customEnd.value = ymd(today);
+      takeCustomDates();
     }
     applyDateChange();
   });
@@ -2213,19 +2238,15 @@ function bindFilters(){
       singleDate.reportValidity();
       return;
     }
+    // A future day has no data yet: the newest day instead.
+    const last = ymd(accountToday());
+    if (singleDate.value > last) singleDate.value = last;
     appliedSingleDate = singleDate.value;
     appliedDatePreset = 'single';
     applyDateChange();
   });
-  // Both ends must be set before this means anything. Without the guard,
-  // clearing one input fires a request for an open-ended range and the header
-  // reads "no dates selected" while the grid repaints for no reason.
-  const customRangeReady = () =>
-    !!(document.getElementById('customStart').value &&
-       document.getElementById('customEnd').value);
-
-  on('customStart', 'change', () => { if (customRangeReady()) applyDateChange(); });
-  on('customEnd', 'change', () => { if (customRangeReady()) applyDateChange(); });
+  on('customStart', 'change', () => { if (takeCustomDates(customStart)) applyDateChange(); });
+  on('customEnd', 'change', () => { if (takeCustomDates(customEnd)) applyDateChange(); });
   updateDateInputs();
 
   document.querySelectorAll('[data-fmt]').forEach(btn => {
@@ -2617,6 +2638,14 @@ function loadOutsideWindow(myReq, range){
   paintLoadingProgress(Math.max(_loadProgress,24),'Loading selected date range');
   return fetchRange(range).then(payload => {
     if (myReq !== _reqSeq) return;
+    // The filter moved back to dates already in memory while this was loading:
+    // those are on screen, and these rows would replace them.
+    const now = rangeForPreset(appliedDatePreset);
+    if (now.startDate !== range.startDate || now.endDate !== range.endDate){
+      completeLoadingProgress();
+      setStatus('ok', 'Live');
+      return;
+    }
     paintLoadingProgress(90,'Preparing dashboard');
     applyData(payload, false, 'range');
   });

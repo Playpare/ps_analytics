@@ -47,8 +47,8 @@ function bindStaticHandlers(){
   bind('.presetBtn[data-preset]', 'click', function(){ applyPreset(this); });
   bindId('fGame', 'change', () => applyFilters());
   bindId('fPlat', 'change', () => applyFilters());
-  bindId('fFrom', 'change', () => onCustomDate());
-  bindId('fTo', 'change', () => onCustomDate());
+  bindId('fFrom', 'change', () => onCustomDate('from'));
+  bindId('fTo', 'change', () => onCustomDate('to'));
 
   bind('.qPill[data-q]', 'click', function(){ selectQuarter(Number(this.dataset.q), this); });
   bind('.presetBtn[data-gplat]', 'click', function(){ setGamePlatform(this.dataset.gplat, this); });

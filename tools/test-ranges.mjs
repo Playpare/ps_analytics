@@ -34,6 +34,7 @@
  * what somebody adds next time they need a default.
  */
 
+import './test-ua-calendar.mjs';   // the UA calendar's last date
 import { readFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

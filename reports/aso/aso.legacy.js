@@ -1,3 +1,4 @@
+import { checkDates } from '../../src/shared/date-check.js';
 /* eslint-disable */
 /* --- from aso_report.html · block c8fbc38c32 --- */
 /* ==========================================================================
@@ -85,6 +86,10 @@ let ADATES = [], IDATES = [];
    days)", so the dashboard opening on the same span means the two can be
    read side by side without anybody converting in their head. */
 let DATE_FILTER='d28', SINGLE_DATE='', RANGE_START='', RANGE_END='';
+/* What the pickers show. It becomes the filter above on Apply, never before, so
+   the page is not labelled with dates it is not showing. */
+const DRAFT={mode:'d28',single:'',start:'',end:'',touched:false};
+let DATE_MIN='',DATE_MAX='',APPLY_SEQ=0;
 let LAST_META = { generatedAt: null, warnings: [] };
 let REVIEWS_READY = { android: false, ios: false };
 
@@ -203,6 +208,7 @@ function setDateChip(id){
   if(span)span.textContent=activeDateLabel();else el.textContent=activeDateLabel();
 }
 async function applyDateFilter(){
+  const seq=++APPLY_SEQ;
   ADATES=collectDates(A);IDATES=collectDates(I);
   /* A new dashboard period gets its own newest review date by default. */
   RVF.from='';RVF.to='';RVSHOWN=PERF.reviewPage;
@@ -218,12 +224,14 @@ async function applyDateFilter(){
   const pending=[];
   if(!rangeContains(CORE_WINDOW,wanted)&&!CONNECTING)pending.push(fetchWindowIfNeeded());
   pending.push(ensureReviewsForRange(wanted));
+  let failed=null;
   try{ await Promise.all(pending); }
-  catch(e){ console.error('date-filter data fetch failed',e); }
+  catch(e){ failed=e;console.error('date-filter data fetch failed',e); }
   finally{
+    if(seq!==APPLY_SEQ)return;              // a newer choice owns the page now
     destroyAll();markDirty();ensureRendered(ACTIVE);prefetchViews();
     $('loader').classList.remove('show');
-    setStatus('Loaded');
+    if(failed)setStatus('Some data for these dates could not be loaded. Try again.','error');else setStatus('Loaded');
   }
 }
 
@@ -232,15 +240,19 @@ async function fetchWindowIfNeeded(){
   if(!win.start||!win.end)return;
   try{
     const j=await fetchPart('core',false,win);
+    /* The dates changed while this was on its way: a late, narrower answer must
+       not replace the one now wanted. */
+    if(!rangeContains(win,activeDateRange()))return;
     applyCore(j);ensureRendered(ACTIVE);prefetchViews();
-  }catch(e){ console.error('window fetch failed',e); }
+  }catch(e){ console.error('window fetch failed',e);throw e; }
 }
 function syncDateControls(){
   document.querySelectorAll('.date-controls').forEach(box=>{
-    box.classList.toggle('single',DATE_FILTER==='single');box.classList.toggle('custom',DATE_FILTER==='custom');
-    box.querySelector('select').value=DATE_FILTER;
-    box.querySelector('.single-date').value=SINGLE_DATE;
-    box.querySelector('.range-start').value=RANGE_START;box.querySelector('.range-end').value=RANGE_END;
+    box.classList.toggle('single',DRAFT.mode==='single');box.classList.toggle('custom',DRAFT.mode==='custom');
+    box.querySelector('select').value=DRAFT.mode;
+    box.querySelector('.single-date').value=DRAFT.single;
+    box.querySelector('.range-start').value=DRAFT.start;box.querySelector('.range-end').value=DRAFT.end;
+    box.querySelectorAll('input[type="date"]').forEach(i=>{i.min=DATE_MIN;i.max=DATE_MAX});
     box.querySelector('.date-span').textContent=activeDateLabel();
   });
 }
@@ -251,13 +263,17 @@ function initDateFilters(){
   const dates=[...collectDatesUnfiltered(A),...collectDatesUnfiltered(I)].sort();
   const min=(FULL_RANGE&&FULL_RANGE.start)||dates[0]||'';
   const max=(FULL_RANGE&&FULL_RANGE.end)||dates[dates.length-1]||todayIso();
-  if(!SINGLE_DATE)SINGLE_DATE=max;
   /* Custom date is prefilled with the seven days already on screen, not with
      the workbook's first row. min/max still go on the inputs below, so older
      dates stay askable - but seeding From with the span's start opened the
      picker years back and made an untouched Apply request all of history. */
-  if(!RANGE_END)RANGE_END=max;
-  if(!RANGE_START){const s=addDays(RANGE_END,-6);RANGE_START=(min&&s<min)?min:s;}
+  /* Runs again when newer data lands: the limits always follow it, and so does
+     the prefill until somebody picks a date. */
+  DATE_MIN=min;DATE_MAX=max>todayIso()?max:todayIso();
+  if(!DRAFT.touched){
+    const s=addDays(max,-6);
+    DRAFT.single=DRAFT.end=max;DRAFT.start=(min&&s<min)?min:s;
+  }
   document.querySelectorAll('.sh > .date').forEach(el=>{
     const box=document.createElement('div');box.className='date-controls';box.id=el.id;
     box.innerHTML='<span class="date-span"></span><select class="date" aria-label="Date filter">'+
@@ -268,10 +284,17 @@ function initDateFilters(){
       '<input class="range-date range-end" type="date" aria-label="To date"><button type="button" class="date-confirm">Apply</button>';
     el.replaceWith(box);
     const sel=box.querySelector('select'),single=box.querySelector('.single-date'),from=box.querySelector('.range-start'),to=box.querySelector('.range-end');
-    sel.onchange=()=>{DATE_FILTER=sel.value;syncDateControls();if(DATE_FILTER!=='single'&&DATE_FILTER!=='custom')applyDateFilter()};
+    sel.onchange=()=>{DRAFT.mode=sel.value;if(DRAFT.mode!=='single'&&DRAFT.mode!=='custom'){DATE_FILTER=DRAFT.mode;applyDateFilter()}else syncDateControls()};
+    single.onchange=()=>{DRAFT.single=single.value;DRAFT.touched=true};
+    from.onchange=()=>{DRAFT.start=from.value;DRAFT.touched=true};
+    to.onchange=()=>{DRAFT.end=to.value;DRAFT.touched=true};
     box.querySelector('button').onclick=()=>{
-      SINGLE_DATE=single.value;RANGE_START=from.value;RANGE_END=to.value;
-      if(DATE_FILTER==='custom'&&RANGE_START>RANGE_END){const t=RANGE_START;RANGE_START=RANGE_END;RANGE_END=t}
+      const one=DRAFT.mode==='single',range=one?checkDates(single.value,single.value,DATE_MIN,DATE_MAX):checkDates(from.value,to.value,DATE_MIN,DATE_MAX);
+      if(range.error){setStatus(range.error,'error');return}
+      DRAFT.touched=true;
+      if(one)DRAFT.single=SINGLE_DATE=range.from;
+      else{DRAFT.start=RANGE_START=range.from;DRAFT.end=RANGE_END=range.to}
+      DATE_FILTER=DRAFT.mode;
       applyDateFilter();
     };
   });
@@ -2127,7 +2150,7 @@ async function connect(force){
     if(btn)btn.disabled=false;
     $('loader').classList.remove('show');
     const wanted=activeDateRange();
-    if(sessionToken()&&!rangeContains(CORE_WINDOW,wanted))fetchWindowIfNeeded();
+    if(sessionToken()&&!rangeContains(CORE_WINDOW,wanted))fetchWindowIfNeeded().catch(()=>setStatus('Some data for these dates could not be loaded. Try again.','error'));
     if(sessionToken())ensureReviewsForRange(wanted).catch(e=>console.error('review range fetch failed',e));
   }
 }

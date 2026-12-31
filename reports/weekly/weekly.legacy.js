@@ -1,3 +1,4 @@
+import { checkDates, todayISO } from '../../src/shared/date-check.js';
 /* eslint-disable */
 /* --- from weekly_report.html · block 8273e79488 --- */
 /* Marks this page as live-data mode. Several blocks below check it to skip
@@ -611,23 +612,22 @@ function installControls(){
   const g=id=>document.getElementById(id);
   /* The dashboard ALWAYS opens on Last 2 weeks: it is the smallest window,
      so the first paint is the fastest possible, and the wider presets are
-     warmed in the background right after. Restoring the previously saved
-     mode here used to make the first load as slow as the heaviest filter
-     the user had ever picked. Saved dates are still restored for the
-     single/range inputs so switching to them keeps the old values. */
+     warmed in the background right after.
+
+     The date boxes open on dates that match it. They used to be restored from
+     localStorage, where every load had saved them, so weeks later Custom range
+     still opened on the first dates this browser ever showed. */
+  try{['weekly_mode','weekly_date','weekly_start','weekly_end'].forEach(k=>localStorage.removeItem(k))}catch(e){}
   g('weeklyMode').value='w2';
-  g('weeklyDate').value=localStorage.getItem('weekly_date')||'';
-  /* With nothing saved, Custom range opened on two empty boxes and Apply
-     answered "Choose both From and To dates". Seed it with the same two weeks
-     the report is already showing, so the mode opens on a valid range that
-     matches what is on screen. */
   const w2=weekWindow(2,weekAnchor());
-  g('weeklyStart').value=localStorage.getItem('weekly_start')||isoDay(w2.start);
-  g('weeklyEnd').value=localStorage.getItem('weekly_end')||isoDay(w2.end);
+  g('weeklyDate').value=isoDay(w2.end);
+  g('weeklyStart').value=isoDay(w2.start);
+  g('weeklyEnd').value=isoDay(w2.end);
   function syncMode(){
     const m=g('weeklyMode').value;
     box.classList.toggle('single',m==='single');
     box.classList.toggle('custom',m==='range');
+    ['weeklyDate','weeklyStart','weeklyEnd'].forEach(id=>{g(id).max=todayISO()});
   }
   g('weeklyMode').addEventListener('change',()=>{syncMode();const m=g('weeklyMode').value;if(m!=='single'&&m!=='range')loadLive(false);});
   g('weeklyLoad').addEventListener('click',()=>loadLive(false));
@@ -1208,11 +1208,23 @@ function probeLastDataDate(probe){
   for(let i=tl.length-1;i>=0;i--){ if(series.some(v=>v&&v[i]!=null&&isFinite(v[i])))return tl[i]; }
   return (probe.meta&&(probe.meta.dataEnd||probe.meta.asOf))||tl[tl.length-1]||'';
 }
+/** What the picker holds right now. */
+function readFilter(){
+  const v=id=>document.getElementById(id)?.value||'';
+  return {mode:v('weeklyMode')||'w2',date:v('weeklyDate'),start:v('weeklyStart'),end:v('weeklyEnd')};
+}
 async function loadLive(auto,force){
-  if(STATE.loading)return;STATE.loading=true;const button=document.getElementById('weeklyLoad'),refreshButton=document.getElementById('weeklyRefresh');if(button)button.disabled=true;if(refreshButton)refreshButton.disabled=true;document.body.classList.remove('live-error');document.body.classList.add('live-busy');if(!STATE.data)document.body.classList.remove('live-ready');
+  let wanted;
+  /* A background refresh repeats the range last asked for. It never reads the
+     picker, where a date may be half chosen, and never replaces a newer choice. */
+  wanted=auto?(STATE.next||STATE.wanted||readFilter()):readFilter();
+  /* A choice made while another range loads is kept and loaded next. It used to
+     be dropped, leaving the picker on one range and the page on another. */
+  if(STATE.loading){STATE.next=wanted;return;}
+  STATE.loading=true;const button=document.getElementById('weeklyLoad'),refreshButton=document.getElementById('weeklyRefresh');if(button)button.disabled=true;if(refreshButton)refreshButton.disabled=true;document.body.classList.remove('live-error');document.body.classList.add('live-busy');if(!STATE.data)document.body.classList.remove('live-ready');
   clearLiveError();
   const g=id=>document.getElementById(id);
-  const mode=g('weeklyMode')?.value||'w2',date=g('weeklyDate')?.value||'',start=g('weeklyStart')?.value||'',end=g('weeklyEnd')?.value||'',trend='56';
+  const mode=wanted.mode,trend='56';let {date,start,end}=wanted;
   /* Hold the overlay for a beat. A cached or quick payload can come back in
      under 100ms, and an overlay that appears and vanishes inside one or two
      frames reads as nothing having happened at all - the exact thing the
@@ -1221,10 +1233,13 @@ async function loadLive(auto,force){
   const busyStarted=Date.now();
   const clearBusy=()=>setTimeout(()=>{if(!STATE.loading)document.body.classList.remove('live-busy');},Math.max(0,400-(Date.now()-busyStarted)));
   const stop=(msg)=>{setStatus(msg,true);STATE.loading=false;clearBusy();if(button)button.disabled=false;if(refreshButton)refreshButton.disabled=false;};
-  if(mode==='single'&&!date)return stop('Choose a date for this filter mode');
-  if(mode==='range'&&(!start||!end))return stop('Choose both From and To dates');
-  if(mode==='range'&&start>end)return stop('From date must be on or before To date');
-  localStorage.setItem('weekly_mode',mode);localStorage.setItem('weekly_date',date);localStorage.setItem('weekly_start',start);localStorage.setItem('weekly_end',end);
+  if(mode==='single'||mode==='range'){
+    const range=mode==='single'?checkDates(date,date,'',todayISO()):checkDates(start,end,'',todayISO());
+    if(range.error)return stop(range.error);
+    if(mode==='single')date=g('weeklyDate').value=range.from;
+    else{start=g('weeklyStart').value=range.from;end=g('weeklyEnd').value=range.to;}
+  }
+  STATE.wanted={mode,date,start,end};
   setStatus('Loading...');
   try{
     let data;
@@ -1269,7 +1284,10 @@ async function loadLive(auto,force){
       showLiveError(err);
     }
   }
-  finally{STATE.loading=false;clearBusy();if(button)button.disabled=false;if(refreshButton)refreshButton.disabled=false;}
+  finally{
+    STATE.loading=false;clearBusy();if(button)button.disabled=false;if(refreshButton)refreshButton.disabled=false;
+    if(STATE.next){STATE.wanted=STATE.next;STATE.next=null;loadLive(true);}
+  }
 }
 
 // Sub-page navigation: within each main tab, split slides into Overview/iOS/Android
