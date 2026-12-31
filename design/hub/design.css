@@ -385,6 +385,13 @@ html body #tab-retention #retHeatmap .hm-cell.hm-lbl:not(#_):not(#_) {
   font-size: 14px !important; font-weight: 600 !important; color: var(--text) !important; padding-left: 4px !important;
 }
 html body #tab-retention #retHeatmap .hm-cell.hm-na:not(#_):not(#_) { font-weight: 500 !important }
+/* more than 14 days: about 14 rows show and the rest scroll. The headings sit
+   above the scroller and leave the same room for its bar, so columns line up */
+html body #tab-retention #retHeatmap .hm-top { margin-bottom: 4px }
+html body #tab-retention #retHeatmap.hm-long :is(.hm-top, .hm-scroll) { scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--border2) transparent }
+html body #tab-retention #retHeatmap.hm-long .hm-top { overflow: hidden }
+html body #tab-retention #retHeatmap.hm-long .hm-scroll { max-height: 650px; overflow-y: auto; border-radius: 7px }
+html body #tab-retention #retHeatmap .hm-scroll:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px }
 /* black values on the light cyan cells: solid black and heavier */
 html body #tab-retention #retHeatmap .hm-cell.hm-ink:not(#_):not(#_):not(#_) { color: #000 !important; font-weight: 800 !important }
 

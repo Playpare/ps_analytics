@@ -3950,10 +3950,19 @@ function renderRetention(){
     if(!rows.length){ hm.innerHTML = noData('No retention rows in range'); }
     else {
       const maxV = Math.max.apply(null, rows.map(r=>Math.max.apply(null, keys.map(k=>+r[k]||0))).concat([1]));
-      hm.innerHTML = '<div class="hm-grid" style="grid-template-columns:90px repeat('+keys.length+',1fr)">'
+      /* Every install day in the chosen range. More than 14 scroll inside the
+         card, under headings that stay put; a redraw of the same range keeps
+         the place. */
+      const open = '<div class="hm-grid" style="grid-template-columns:90px repeat('+keys.length+',1fr)">';
+      const old  = hm.querySelector('.hm-scroll'), first = String(rows[0].date);
+      const at   = old && old.dataset.first === first ? old.scrollTop : 0;
+      hm.classList.toggle('hm-long', rows.length > 14);
+      hm.innerHTML = '<div class="hm-top">' + open
         + '<div class="hm-cell hm-hd"></div>'
         + keys.map(k=>'<div class="hm-cell hm-hd">'+k.toUpperCase()+'</div>').join('')
-        + rows.slice(-14).map(r=>'<div class="hm-cell hm-lbl">'+hmDay(r.date)+'</div>'
+        + '</div></div><div class="hm-scroll" data-first="'+first+'"'
+        + (rows.length > 14 ? ' tabindex="0" role="region" aria-label="Cohort retention, every day in range"' : '') + '>' + open
+        + rows.map(r=>'<div class="hm-cell hm-lbl">'+hmDay(r.date)+'</div>'
             + keys.map(k=>{
                 const v = num(r[k]);
                 if(v == null) return '<div class="hm-cell hm-na">—</div>';
@@ -3965,7 +3974,8 @@ function renderRetention(){
                 const ink = dark ? '#000' : 'var(--text)';
                 return '<div class="hm-cell'+(dark?' hm-ink':'')+'" style="background:rgba(0,229,255,'+shade+');color:'+ink+'" title="'+r.date+' '+k+': '+v+'%">'+v.toFixed(1)+'</div>';
               }).join('')).join('')
-        + '</div>';
+        + '</div></div>';
+      hm.querySelector('.hm-scroll').scrollTop = at;
     }
   }
 
