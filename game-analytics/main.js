@@ -43,6 +43,7 @@ import '../design/hub/axis.js';
 import '../design/shared/spark-tip.js';   // the pop-up over a KPI card's small graph
 /* Range + game dropdowns in the topbar use the UA-style rounded popup */
 import '../src/shared/date-popup.js';
+import '../src/shared/hover-hint.js';
 
 import './game-analytics.legacy.js';
 watchLoading();

@@ -9,6 +9,7 @@ import '../../shared/report-pro.js';
 import { iconFor } from '../../shared/pro-icons.js';
 import { kpiAccent } from '../../shared/kpi-colors.js';
 import '../../../src/shared/date-popup.js';
+import '../../../src/shared/hover-hint.js';
 import './exec-pro.css';
 import '../../shared/kpi-cards.css';
 import '../../shared/ps-loader.css';

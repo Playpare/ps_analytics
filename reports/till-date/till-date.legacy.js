@@ -149,6 +149,14 @@ function toISODateString(v){
       const y=+m[1], mo=+m[2]+1, d=+m[3];
       return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     }
+    /* A sheet date cell arrives as 2026-12-26T19:00:00.000Z: 27 Dec, midnight
+       in Pakistan, written in UTC. Cutting the text gave 26 Dec and put every
+       row a day early. Read as the Pakistan day (UTC+5, no clock changes), so
+       it is the same wherever the browser is. */
+    if(/^\d{4}-\d{2}-\d{2}T.*Z$/.test(v)){
+      const t = Date.parse(v);
+      if(!isNaN(t)) return new Date(t + 5*3600000).toISOString().slice(0,10);
+    }
     if(/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0,10);
     const dt = new Date(v);
     if(!isNaN(dt)){
@@ -715,16 +723,11 @@ function renderOverview(){
   }
 
   const s=ovSeries(ovPlat,dates);
-  /* The newest day is usually still being written, so it is dropped from the
-     line and the average. This was hardcoded to 2026-07-06 back when that was
-     the newest day; once the data ran past it, the exclusion stopped trimming
-     a partial tail and instead punched a hole through the middle of the chart.
-     It is the newest day of user_activity, which can be earlier than the end
-     of the axis now that IAP days count too. */
-  const uaDays=dateFlags(RAW.user_activity);
-  let lastIdx=dates.length-1;
-  while(lastIdx>=0&&!uaDays[dates[lastIdx]]) lastIdx--;
-  const arpdau=s.arpdau.map((v,i)=> i===lastIdx ? null : v);
+  /* Today is still being written, so it stays out of the line and the average.
+     Only today: this used to drop the last day of any range, which cut a
+     finished day off every chart and left a single date at $0. */
+  const today=toISODateString(new Date().toISOString());
+  const arpdau=s.arpdau.map((v,i)=> dates[i]>=today ? null : v);
 
   // KPIs
   const valid=arpdau.filter(v=>v!=null&&isFinite(v));

@@ -202,7 +202,11 @@ html body .topbar .dd.dd-plain .dd-btn:not(#_) { min-width: 230px }
 html body .topbar .dd .dd-menu { min-width: 240px }
 /* Overview's Game and Country filters; the bar takes a second line when they do not fit */
 .ov-filters { display: none }
-body[data-tab="overview"] .ov-filters { display: flex; gap: 10px }
+body:is([data-tab="overview"], [data-tab="thresholds"]) .ov-filters { display: flex; gap: 10px }
+/* Thresholds shows the game only: a limit is not set per country. */
+html body[data-tab="thresholds"] .topbar .ov-filters .dd:has(+ #countrySelect):not(#_):not(#_) { display: none }
+/* User Management has no game picker: it lists everyone, whatever game is picked elsewhere. */
+html body[data-tab="users"] .topbar .dd:has(+ #gameSelect):not(#_):not(#_) { display: none }
 html body .topbar .ov-filters .dd.dd-plain .dd-btn:not(#_):not(#_) { min-width: 0 }
 html body .topbar .ov-filters .dd-menu:not(#_) { min-width: 220px; left: auto; right: 0 }
 html body .dd-menu .dd-it:disabled { opacity: .5; cursor: default; pointer-events: none }
@@ -554,6 +558,9 @@ html body #tab-users .um-form { display: grid; grid-template-columns: repeat(3, 
 html body #tab-users .um-actions { display: flex; align-items: center; gap: 14px; margin-top: 20px }
 html body #tab-users .um-msg { display: none; font-size: 14px; font-weight: 600; color: var(--lime) }
 html body #tab-users .um-msg.bad { color: var(--coral) }
+/* Teams: saved, discarded or failed, in sight however far the page is scrolled */
+html body #tab-users #tmMsg { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 7900; padding: 11px 20px; border-radius: 999px;
+  border: 1px solid currentColor; background: var(--surface2, #16181d); box-shadow: 0 12px 32px rgba(0, 0, 0, .6) }
 html body #tab-users .um-link:not(#_) { background: none; border: 0; cursor: pointer; color: var(--cyan); font: 600 14px "Segoe UI", system-ui, sans-serif }
 html body #tab-users .um-link.danger:not(#_) { color: var(--coral) }
 html body #tab-users .um-btn:not(#_) {
@@ -572,9 +579,12 @@ html body #tab-users .users-head > span:not(#_) { text-align: left }
 html body #tab-users .users-row:not(#_) { padding: 14px 12px !important; border-bottom: 1px solid var(--border) }
 html body #tab-users .um-name { font-size: 16px; font-weight: 600; color: var(--text) }
 html body #tab-users .um-email { font-size: 13.5px; color: var(--text2) }
-html body #tab-users .um-games { display: flex; flex-wrap: wrap; gap: 6px }
-html body #tab-users .um-game { padding: 4px 12px; border: 1px solid var(--border2); border-radius: 999px; background: var(--surface2);
-  color: var(--text); font: 600 13px/1.4 "Segoe UI", system-ui, sans-serif; white-space: nowrap }
+/* the Games pill: violet for all games, amber for one game */
+html body #tab-users .users-row .dd:has(+ .um-gsel) .dd-btn:not(#_):not(#_):not(#_) {
+  background: rgba(255, 184, 0, .14) !important; border: 1px solid rgba(255, 184, 0, .6) !important; color: #ffd873 !important; box-shadow: none !important }
+html body #tab-users .users-row .dd:has(+ .um-gsel.all) .dd-btn:not(#_):not(#_):not(#_) {
+  background: rgba(167, 139, 250, .18) !important; border-color: rgba(167, 139, 250, .65) !important; color: #d9ccff !important }
+html body #tab-users .users-row .dd:has(+ .um-gsel) .dd-btn:hover:not(#_):not(#_):not(#_) { filter: brightness(1.2) }
 /* the Team pill in a row: compact, not as wide as its column */
 html body #tab-users .users-row .dd { width: 170px; max-width: 100% }
 html body #tab-users .users-row .dd .dd-menu { left: 0; right: auto; min-width: 190px; transform-origin: top left }
@@ -605,6 +615,20 @@ html body #tab-users .um-spin { width: 12px; height: 12px; border-radius: 50%; b
 @keyframes umSpin { to { transform: rotate(360deg) } }
 html body #tab-users button.btn-primary:disabled, html body #tab-users .um-btn:disabled { opacity: .6; cursor: progress }
 
+/* Add user, Create and Save: green */
+html body .um-green:not(#_):not(#_):not(#_) { background: linear-gradient(135deg, #00c47a, #2be08f) !important; color: #03170e !important; border: 0 !important;
+  box-shadow: 0 4px 16px rgba(0, 196, 122, .28) !important }
+html body .um-green:hover:not(:disabled) { filter: brightness(1.1) }
+
+/* Save or Discard: shown while a team has changes that are not saved */
+#tmPop { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8000; display: flex; align-items: center; gap: 12px;
+  max-width: calc(100vw - 32px); padding: 16px 20px 16px 24px; border-radius: 18px; border: 1px solid rgba(0, 196, 122, .55);
+  background: var(--surface2, #16181d); box-shadow: 0 18px 50px rgba(0, 0, 0, .7); animation: umDlgFade .14s ease-out }
+#tmPop > div { margin-right: 18px }
+#tmPop b { display: block; font: 700 16px "Segoe UI", system-ui, sans-serif; color: var(--text) }
+#tmPop small { font: 400 13.5px "Segoe UI", system-ui, sans-serif; color: var(--text2) }
+#tmPop button:disabled { opacity: .6; cursor: progress }
+
 /* Dashboard pop-up (umDialog): replaces the browser's confirm / alert */
 .um-dlg-wrap { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: center; justify-content: center;
   padding: 16px; background: rgba(0, 0, 0, .62); backdrop-filter: blur(3px); animation: umDlgFade .14s ease-out }
@@ -632,9 +656,11 @@ html body #tab-users .um-team-row { display: flex; align-items: center; justify-
 html body #tab-users .um-team-row.sel { background: rgba(0, 229, 255, .08) }
 html body #tab-users .um-team-name:not(#_) { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: var(--text); font: 600 15.5px "Segoe UI", system-ui, sans-serif; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 html body #tab-users .um-team-name small { display: block; font-weight: 400; font-size: 12.5px; color: var(--text3) }
-html body #tab-users .um-team-del:not(#_) { flex: none; background: none; border: 1px solid rgba(255, 77, 109, .45); border-radius: 999px; padding: 4px 14px; cursor: pointer; color: var(--coral); font: 600 13px "Segoe UI", system-ui, sans-serif }
-html body #tab-users .um-team-del:hover:not(:disabled) { background: rgba(255, 77, 109, .1) }
-html body #tab-users .um-team-del:disabled { opacity: .6; cursor: progress }
+html body #tab-users .um-trash:not(#_) { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; cursor: pointer;
+  border: 1px solid rgba(255, 77, 109, .45); border-radius: 50%; background: rgba(255, 77, 109, .08); color: var(--coral) }
+html body #tab-users .um-trash:not(#_):hover { background: var(--coral); color: #fff }
+html body #tab-users .um-trash:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px }
+html body #tab-users .um-trash svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 html body #tab-users .um-col { border: 1px solid var(--border); border-radius: 14px; padding: 16px; min-height: 300px }
 html body #tab-users .um-col-hd { font-size: 13.5px; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 12px }
 html body #tab-users .um-group { font-size: 12px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; margin: 14px 0 6px }
@@ -666,6 +692,17 @@ html body #tab-users input.form-ctrl:not(#_):not(#_):not(#_) {
   height: 44px !important; border-radius: 999px !important; padding: 0 18px !important;
   background: var(--surface2) !important; border: 1px solid var(--border2) !important; color: var(--text) !important;
 }
+/* The same tint while the browser fills a box in, or previews a saved value: it clears any background of ours,
+   so the two colours are drawn as inner shadows over it */
+html body #tab-users :is(#addUserCard, .um-teambar) input.form-ctrl:is(:autofill, :-webkit-autofill):not(#_):not(#_):not(#_):not(#_) {
+  border-color: rgba(0, 229, 195, .5) !important; box-shadow: inset 220px 0 160px -110px #11332f, inset 0 0 0 1000px #1b293d !important }
+html body #tab-users :is(#addUserCard, .um-teambar) input.form-ctrl:is(:autofill, :-webkit-autofill):focus:not(#_):not(#_):not(#_):not(#_) {
+  border-color: var(--cyan) !important; box-shadow: 0 0 0 3px rgba(0, 229, 195, .2), inset 220px 0 160px -110px #11332f, inset 0 0 0 1000px #1b293d !important }
+/* Email, Name, Password and New team: a light tint of the dropdowns' gradient */
+html body #tab-users :is(#addUserCard, .um-teambar) input.form-ctrl:not(#_):not(#_):not(#_) {
+  background: linear-gradient(90deg, rgba(0, 229, 195, .16), rgba(77, 159, 255, .16)) !important; border-color: rgba(0, 229, 195, .5) !important }
+html body #tab-users :is(#addUserCard, .um-teambar) input.form-ctrl:not(#_)::placeholder { color: #a9d9dc; opacity: 1 }
+html body #tab-users :is(#addUserCard, .um-teambar) input.form-ctrl:focus:not(#_):not(#_):not(#_) { border-color: var(--cyan) !important; box-shadow: 0 0 0 3px rgba(0, 229, 195, .2) !important }
 html body #tab-users input.form-ctrl:focus { border-color: var(--cyan) !important; box-shadow: 0 0 0 3px rgba(0, 229, 255, .12) }
 html body #tab-users .um-btn:not(#_):not(#_) { height: 44px; border-radius: 999px }
 html body #tab-users .um-col:not(#_) { background: var(--surface2); border-color: var(--border2) }

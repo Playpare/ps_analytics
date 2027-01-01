@@ -36,6 +36,7 @@ Chart.register({
   },
 });
 import '../../src/shared/date-popup.js';
+import '../../src/shared/hover-hint.js';
 import '../../src/shared/snapshot.js';
 
 import './weekly.legacy.js';

@@ -15,7 +15,14 @@ const GAP = 12, EDGE = 8;
 /* cards where a rise is bad news, and cards where it is neither */
 const LOWER = /crash|anr|^(avg )?cpi|negative|complaint|uninstall/i, NEUTRAL = /spend|cost|reviews|share/i;
 
-const isoOf = (d) => (/^\d{4}-\d{2}-\d{2}/.exec(String(d || '')) || [''])[0];
+/* A sheet's 27 Dec can arrive as 2026-12-26T19:00:00.000Z, midnight in Pakistan
+   written in UTC: that is read as the local day, like the charts do. A plain
+   date is taken as it is. */
+function isoOf(d) {
+  const s = String(d || ''), day = (/^\d{4}-\d{2}-\d{2}/.exec(s) || [''])[0];
+  const t = day && /T.*(Z|[+-]\d{2}:?\d{2})$/.test(s) ? new Date(s) : null;
+  return t && !isNaN(t) ? [t.getFullYear(), String(t.getMonth() + 1).padStart(2, '0'), String(t.getDate()).padStart(2, '0')].join('-') : day;
+}
 const utc = (iso) => Date.parse(iso + 'T00:00:00Z');
 function dayText(d) {
   const iso = isoOf(d);

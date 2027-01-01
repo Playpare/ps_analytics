@@ -3099,9 +3099,9 @@ function renderMapTable(){
         '<td>'+goalSel(cur.goal,base.goal)+'</td>'+
         '<td>'+revSel(cur.revType)+'</td>'+
         '<td>'+judgeSel(cur.judge,r.channel)+'</td>'+
-        '<td><input class="cell-input" data-f="target" type="text" inputmode="decimal" '+
+        '<td><input class="cell-input" data-f="target" autocomplete="off" type="text" inputmode="decimal" '+
             'placeholder="'+esc(base.targetHint)+'" value="'+esc(cur.target)+'"></td>'+
-        '<td><input class="cell-input" data-f="budget" type="text" inputmode="numeric" '+
+        '<td><input class="cell-input" data-f="budget" autocomplete="off" type="text" inputmode="numeric" '+
             'placeholder="none" value="'+esc(cur.budget)+'"></td>'+
         '<td class="mp-since">'+sinceCell(cur,dirty,key)+'</td>'+
         '<td>'+mapStatus(r,cur.live||{from:cur.since},period,today)+'</td>'+
