@@ -16,12 +16,12 @@ const GAP = 12, EDGE = 8;
 const LOWER = /crash|anr|^(avg )?cpi|negative|complaint|uninstall/i, NEUTRAL = /spend|cost|reviews|share/i;
 
 /* A sheet's 27 Dec can arrive as 2026-12-26T19:00:00.000Z, midnight in Pakistan
-   written in UTC: that is read as the local day, like the charts do. A plain
+   written in UTC: that is read as the Pakistan day wherever the viewer is. A plain
    date is taken as it is. */
 function isoOf(d) {
   const s = String(d || ''), day = (/^\d{4}-\d{2}-\d{2}/.exec(s) || [''])[0];
-  const t = day && /T.*(Z|[+-]\d{2}:?\d{2})$/.test(s) ? new Date(s) : null;
-  return t && !isNaN(t) ? [t.getFullYear(), String(t.getMonth() + 1).padStart(2, '0'), String(t.getDate()).padStart(2, '0')].join('-') : day;
+  const t = day && /T.*(Z|[+-]\d{2}:?\d{2})$/.test(s) ? Date.parse(s) : NaN;
+  return isNaN(t) ? day : new Date(t + 5 * 3600000).toISOString().slice(0, 10);
 }
 const utc = (iso) => Date.parse(iso + 'T00:00:00Z');
 function dayText(d) {

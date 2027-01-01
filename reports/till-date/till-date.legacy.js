@@ -192,6 +192,11 @@ function toISODateString(v){
   return v;
 }
 
+/* A plain "2026-12-27" is read by the browser as midnight in London, which is
+   still the 26th in New York. This gives the start of that day on the clock of
+   whoever is looking, so everyone sees the same date. */
+function dayOf(v){ return new Date(typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v+'T00:00:00' : v); }
+
 // Given any date-shaped input (ISO string, JS Date, gviz "Date(y,m,d)"
 // string, "6/1/2024", or plain-text ISO), return a short human label like
 // "01 Jun 24". Uses toISODateString as a normalizer so mixed cell types
@@ -199,7 +204,7 @@ function toISODateString(v){
 // text — all render correctly instead of producing "Invalid Date".
 function fmtDate(s){
   const iso = toISODateString(s);
-  const d = new Date(iso);
+  const d = dayOf(iso);
   if(isNaN(d)) return String(s||''); // last-resort: at least show the raw string, not "Invalid Date"
   return d.getDate()+' '+d.toLocaleDateString('en-US',{month:'short'})+' '+String(d.getFullYear()).slice(2);
 }
@@ -398,7 +403,7 @@ function mkChart(id,type,labels,datasets,yFmt,yOpts,logAnnotations){
 function computeDataMaxDate(){
   let mx=0;
   const scan=arr=>arr&&arr.forEach(r=>{
-    const t=new Date(r.date||r.install_day||r.week||r.day).getTime();
+    const t=dayOf(r.date||r.install_day||r.week||r.day).getTime();
     if(Number.isFinite(t)&&t>mx)mx=t;
   });
   Object.values(RAW).forEach(scan);
@@ -406,11 +411,11 @@ function computeDataMaxDate(){
 }
 let DATA_MAX_DATE = computeDataMaxDate();
 function dateInPeriod(s,per){
-  const d=new Date(s);
+  const d=dayOf(s);
   if(per && typeof per==='object'){
     // Custom date range: {start,end}, both inclusive.
-    if(per.start && d<new Date(per.start))return false;
-    if(per.end && d>new Date(per.end))return false;
+    if(per.start && d<dayOf(per.start))return false;
+    if(per.end && d>dayOf(per.end))return false;
     return true;
   }
   if(per==='all')return true;
@@ -969,7 +974,7 @@ function ftpEmptyReason(rows,tab){
   const cut=new Date(DATA_MAX_DATE);
   if(ovPer==='30d') cut.setDate(cut.getDate()-30);
   else if(ovPer==='90d') cut.setDate(cut.getDate()-90);
-  const cutISO=cut.toISOString().slice(0,10);
+  const cutISO=toISODateString(cut);
   const windowText=(ovPer==='30d'||ovPer==='90d')
     ? 'the selected '+ovPer+' window starts <strong>'+fmtDate(cutISO)+'</strong>'
     : 'the selected period';
@@ -1235,7 +1240,7 @@ function renderCohort(){
   // that aren't mature yet for that install day — so D0 extends up through
   // the most recent install day, D7 extends up through ~7 days ago, and D27
   // extends up through ~27 days ago.
-  const elapsed=r=>Math.floor((DATA_MAX_DATE-new Date(r.install_day))/86400000);
+  const elapsed=r=>Math.round((DATA_MAX_DATE-dayOf(r.install_day))/86400000);
   rows=rows.filter(r=>elapsed(r)>=0);
 
   const dlabels=rows.map(r=>fmtDate(r.install_day));
@@ -2022,7 +2027,7 @@ function weekWindow(weeks, anchor){
     let mn = Infinity;
     try{
       ['ios_iap','android_iap','user_activity','cohort'].forEach(k=>{
-        (RAW[k]||[]).forEach(r=>{ const t = new Date(r.date||r.install_day).getTime(); if(t && t < mn) mn = t; });
+        (RAW[k]||[]).forEach(r=>{ const t = dayOf(r.date||r.install_day).getTime(); if(t && t < mn) mn = t; });
       });
     }catch(e){}
     return isFinite(mn) ? new Date(mn) : new Date(dataMax().getTime() - 365*MS_DAY);

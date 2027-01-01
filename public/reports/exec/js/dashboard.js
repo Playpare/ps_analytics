@@ -197,7 +197,7 @@ function parseJSON(rows) {
     } else if(typeof dateRaw==='number'){
       // Excel/Sheets serial date
       const d=new Date(Math.round((dateRaw-25569)*86400000));
-      dateRaw=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      dateRaw=`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
     } else {
       dateRaw=String(dateRaw||'').trim();
     }
@@ -330,7 +330,8 @@ function applyFilters() {
   // Previous period (same duration, immediately before)
   if(effectiveFrom && effectiveTo) {
     const days = Math.round((new Date(effectiveTo)-new Date(effectiveFrom))/(1000*86400));
-    const prevTo = new Date(effectiveFrom); prevTo.setDate(prevTo.getDate()-1);
+    // T00:00:00 = that day on the viewer's own clock; without it the day is one early west of London
+    const prevTo = new Date(effectiveFrom+'T00:00:00'); prevTo.setDate(prevTo.getDate()-1);
     const prevFrom = new Date(prevTo); prevFrom.setDate(prevFrom.getDate()-days);
     const pFrom=isoDate(prevFrom), pTo=isoDate(prevTo);
     prevPeriodData = rawData.filter(r=>{
