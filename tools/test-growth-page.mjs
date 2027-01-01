@@ -31,7 +31,8 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const browser = await chromium.launch();
 
 const dates = (from, to) => { const out = []; for (let t = Date.parse(from); t <= Date.parse(to); t += 864e5) out.push(new Date(t).toISOString().slice(0, 10)); return out; };
-/* sheet: 'late' | 'fails once' | 'fails' | 'empty' */
+/* 'short': what December really looked like - installs two days behind, iOS rates only, US columns missing.
+   sheet: 'short' | 'late' | 'fails once' | 'fails' | 'empty' */
 async function open(sheet) {
   const page = await (await browser.newContext({ viewport: { width: 1500, height: 1000 } })).newPage(), errors = [], asked = {};
   page.on('pageerror', (e) => errors.push(e.message));
@@ -39,7 +40,7 @@ async function open(sheet) {
   const me = { username: 's', name: 'Sample', role: 'viewer', team: 'UA', access: { full: true, edit: true, team: 'UA' } };
   await page.route('**/macros/s/**', async (route) => {
     const url = new URL(route.request().url()), q = Object.fromEntries(url.searchParams), from = q.from || '2026-12-01', to = q.to || '2026-12-28';
-    const send = (body) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) }).catch(() => {});
+    const send = (body) => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
     if (q.action === 'spendCards') return send({ totals: { spend: 1, revenue: 1, spendAG: 1 }, previous: null });
     if (q.action === 'spendMatrix') {
       const key = from + to, n = asked[key] = (asked[key] || 0) + 1;
@@ -47,10 +48,12 @@ async function open(sheet) {
       if (sheet === 'fails' || (sheet === 'fails once' && n === 1)) return send({ error: 'Service busy' });
       return send({ days: sheet === 'empty' ? {} : Object.fromEntries(dates(from, to).map((d) => [d, { inappTotal: 100, adTotal: 50, instTotal: 400, spendAG: 30, revAF: 60, revTotal: 150, costTotal: 30 }])), networks: [], meta: {} });
     }
+    const short = sheet === 'short', all = dates(from, to);
     return send({ ...me, user: me, meta: { from, to, platform: 'android' }, games: [{ id: 'mss_android', name: 'MSS' }], config: [],
-      daily: dates(from, to).map((date) => ({ date, installs: 1000, dau: 5000, activeUsers: 5000, revenue: 150, adRevenue: 50, iapRevenue: 100, iapSales: 100, payers: 10 })),
+      daily: dates(from, to).map((date) => ({ date, installs: short && all.indexOf(date) >= all.length - 2 ? null : 1000, dau: 5000, activeUsers: 5000, revenue: 150, adRevenue: 50, iapRevenue: 100, iapSales: 100, payers: 10 })),
       ua: { daily: [], campaigns: [], channels: [{ channel: 'Google Ads', spend: 30, installs: 400, cpi: .1, share: 100 }], channelDaily: dates(from, to).map((date) => ({ date, spend: 30, revenue: 60, installs: 400 })) },
-      us: { rows: [], totals: {}, notes: [], buyersVerified: true } });
+      us: short ? { rows: all.map((date) => ({ date, revenueUsd: 50, purchases: 0, buyers: 5, newBuyers: null, activeUsers: 900 })), totals: { revenueUsd: 700, purchases: 0 }, notes: [], buyersVerified: true } : { rows: [], totals: {}, notes: [], buyersVerified: true },
+      conversions: short ? [{ source: 'App Store Search', visitors: 0, acquisitions: 0, convRate: 4.2 }] : [] });
   });
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
   await page.waitForFunction(() => typeof goTab === 'function' && document.querySelector('.nav-item[data-tab=growth]'), null, { timeout: 15000 });
@@ -63,11 +66,18 @@ async function open(sheet) {
       installs: drawn('cvGrowthInstalls'), spend: drawn('cvGrowthCpi'), revenue: drawn('cvGrowthRevenue'),
 gaps: document.getElementById('growthGaps')?.textContent || '', note: document.getElementById('spendSrcNote')?.textContent || '', flag: document.getElementById('mxFlag').textContent };
   });
+  await page.evaluate(() => { window.__labels = (id) => Chart.getChart(id) ? Chart.getChart(id).data.datasets.map((d) => d.label) : null; });
+  const extra = sheet !== 'short' ? {} : await page.evaluate(async () => {
+    const val = (root, name) => { const k = [...document.querySelectorAll(root + ' .kpi')].find((x) => x.querySelector('.kpi-label').textContent === name); return k && k.querySelector('.kpi-val').textContent; };
+    const out = { cpi: val('#tab-growth', 'Avg CPI'), usp: val('#tab-growth', 'US Purchases'), funnel: __labels('cvGrowthAcqFunnel'), buyers: __labels('cvGrowthUsBuyers'), gaps: document.getElementById('growthGaps').textContent };
+    goTab('playtime'); await new Promise((r) => setTimeout(r, 800));
+    return { ...out, hours: val('#playKpis', 'Total Playtime'), hoursChart: __labels('cvPlayHours') };
+  });
   if (shot) { await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: join(shot, `growth-${sheet.replace(/ /g, "-")}.png`) }); }
   await page.context().close();
-  return { ...seen, errors, most: Math.max(0, ...Object.values(asked)) };
+  return { ...seen, ...extra, errors, most: Math.max(0, ...Object.values(asked)) };
 }
-const [late, once, never, empty] = await Promise.all(['late', 'fails once', 'fails', 'empty'].map(open));
+const [short, late, once, never, empty] = await Promise.all(['short', 'late', 'fails once', 'fails', 'empty'].map(open));
 eq('Sheet1 comes last: its cards are filled', [late.iap, late.ads], [true, true]);
 eq('and its charts are drawn', [late.installs, late.spend, late.revenue], [true, true, true]);
 eq('Sheet1 fails once: asked again, then filled', [once.iap, once.ads, once.revenue, once.most], [true, true, true, 2]);
@@ -79,7 +89,13 @@ eq('the spend chart names the tab it used', [late.note.slice(0, 6), never.note.s
 eq('the top line names what is missing', ['IAP Revenue', 'Revenue trend', 'US Revenue', 'Ad network performance'].map((x) => never.gaps.includes(x)), [true, true, true, true]);
 eq('and not what is there', ['Total Installs', 'IAP Revenue', 'Days missing'].map((x) => late.gaps.includes(x)), [false, false, false]);
 eq('no US rows: a dash, not $0', [late.us, late.usp], ['—', '—']);
-eq('no script errors', [...late.errors, ...once.errors, ...never.errors, ...empty.errors], []);
+eq('CPI uses only days that have both spend and installs', short.cpi, '$0.030');
+eq('the missing install days are named', short.gaps.includes('Installs 12 of 14 days'), true);
+eq('no purchases column: a dash, not 0', short.usp, '—');
+eq('and no flat first-time buyers line', short.buyers, ['Buyers']);
+eq('iOS store listing draws the rate it has', (short.funnel || []).map((x) => x.slice(0, 15)), ['Conversion rate']);
+eq('no playtime: a dash and no zero bars', [short.hours, short.hoursChart], ['—', null]);
+eq('no script errors', [...short.errors, ...late.errors, ...once.errors, ...never.errors, ...empty.errors], []);
 await browser.close(); server.close(); rmSync(DIST, { recursive: true, force: true });
 console.log(`  Growth page: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);
