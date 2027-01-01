@@ -17,3 +17,4 @@ Thumbs.db
 tmp/
 dist-login-test/
 dist-health-test/
+dist-growth-test/

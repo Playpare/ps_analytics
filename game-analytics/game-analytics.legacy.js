@@ -1216,7 +1216,7 @@ function fbHtml(f){
 function noData(reason){
   return '<div class="notice" style="text-align:center;padding:26px 16px">'
     + '<div style="font-size:20px;margin-bottom:8px;opacity:.5">◔</div>'
-    + '<div style="font-weight:600;color:var(--text2);margin-bottom:4px">No data source connected</div>'
+    + '<div style="font-weight:600;color:var(--text2);margin-bottom:4px">No data to show</div>'
     + '<div style="font-size:11px;color:var(--text3)">' + (reason || 'Pending Cellar integration') + '</div>'
     + '</div>';
 }
@@ -2488,7 +2488,8 @@ function renderGrowth(){
   // single day. A negative organic count is never a true statement.
   const organicByDay  = d0 => {
     const t = (cur.find(x=>x.date===d0)||{}).installs;
-    if(t==null || !haveAssisted) return null;
+    // No Sheet1 row for the day: the split is unknown, not "all organic".
+    if(t==null || !haveAssisted || assistedByDay[d0]==null) return null;
     return Math.max(0, (+t||0) - (assistedByDay[d0]||0));
   };
   // Totals come from the channel rollup so the KPIs agree with the table below.
@@ -2572,14 +2573,24 @@ function renderGrowth(){
   // attributed ones, which makes this a blended CPI - and the card says so,
   // because a blended figure compared against a paid one is a comparison
   // nobody can win.
-  const avgCpi        = uaSpendTot != null && acqInstalls > 0
-    ? uaSpendTot / acqInstalls
-    : null;
+  // Only days that have both: installs arrive later than spend, and 28 days of
+  // spend over 26 days of installs reads as a CPI that went up.
+  const cpiOf = (spendByDay, days) => {
+    const both = days.filter(x => isNum(x.installs) && isNum(spendByDay[x.date]));
+    const inst = sum(both.map(x => +x.installs));
+    return { days: both.length, val: inst > 0 ? sum(both.map(x => +spendByDay[x.date])) / inst : null };
+  };
+  const spendByDay    = {}, spendByDayP = {};
+  if(chSpendTot > 0) chDaily.forEach(x=>{ spendByDay[x.date] = x.spend; });
+  else agKeys.forEach(k=>{ spendByDay[k] = shDaysM[k].spendAG; });
+  chDailyPrev.forEach(x=>{ spendByDayP[x.date] = x.spend; });
+  const cpiNow        = cpiOf(spendByDay, cur);
+  const avgCpi        = cpiNow.val;
   const roi           = chSpendTot > 0 && chDaily.some(r=>isNum(r.revenue)) ? chRevTot/chSpendTot*100 : null;
   const prevRoas      = roasWeighted('roasD7',prior.ua?.channels || []);
   const priorRoi     = chSpendPrev > 0 && chDailyPrev.some(r=>isNum(r.revenue))
     ? sum(chDailyPrev.map(x=>+x.revenue||0)) / chSpendPrev * 100 : null;
-  const priorCpi     = uaSpendPrev != null && acqPrevInst > 0 ? uaSpendPrev / acqPrevInst : null;
+  const priorCpi     = chSpendTot > 0 ? cpiOf(spendByDayP, prev).val : uaSpendPrev != null && acqPrevInst > 0 ? uaSpendPrev / acqPrevInst : null;
   const ratioLabel   = v => (v / 100).toFixed(2) + '×';
   const priorLtvD0   = averageReported(prior.monetization?.ltv,'d0');
   const ltvRows       = (d.monetization&&d.monetization.ltv)||[];
@@ -2651,7 +2662,7 @@ function renderGrowth(){
       cur:avgCpi, prev:priorCpi, fmt:v=>fmtMoney(v,3),
       data: chDaily.map(x=>(+x.installs>0 ? (+x.spend||0)/(+x.installs) : null)),
       dates: chDaily.map(x=>x.date), col:'--magenta',
-      sub: uaSpendTot!=null ? 'blended · spend / all installs' : scStatus },
+      sub: uaSpendTot!=null ? 'blended · spend / all installs · ' + cpiNow.days + ' of ' + cur.length + ' days' : scStatus },
     /* The sparkline uses D7, the same cohort age as the headline. */
     { cls:'am', lbl:'ROAS',      val:roas!=null?roas.toFixed(0)+'%':'—', sub:roasSub, col:'--amber',
       cur:roas, prev:prevRoas,
@@ -2804,7 +2815,10 @@ function renderGrowth(){
   // the Spend & install matrix reports. Organic is the remainder. Until Sheet1
   // lands, assisted is unknown, so the chart falls back to a single
   // undifferentiated Installs bar rather than claiming everything is organic.
-  if(haveAssisted){
+  const unsplit = cur.map(x => x.installs!=null && assistedByDay[x.date]==null ? +x.installs : null);
+  const unsplitSet = {label:'Installs, not split yet', data:unsplit,
+    backgroundColor:cc.text+'66',borderColor:cc.text,borderWidth:1,borderRadius:3,stack:'i'};
+  if(haveAssisted || unsplit.some(v=>v!=null)){
     makeChart('cvGrowthInstalls','bar',{
       labels: lbls,
       datasets:[
@@ -2817,6 +2831,7 @@ function renderGrowth(){
            return o==null ? null : Math.max(0, Math.min(t, t - o));
          }),
          backgroundColor:cc.magenta+'cc',borderColor:cc.magenta,borderWidth:1,borderRadius:3,stack:'i'},
+        ...(unsplit.some(v=>v!=null) ? [unsplitSet] : []),
       ]
     }, {
       plugins:{legend:{display:true,labels:{color:cc.text,font:{family:CHART_FONT,size:10},boxWidth:10}},
@@ -2826,12 +2841,25 @@ function renderGrowth(){
         }}}},
       scales:{x:Object.assign({stacked:true},xAx),y:Object.assign({stacked:true},yKn)}
     });
-  } else wrapEmpty('cvGrowthInstalls', 'Assisted installs unavailable');
+  } else wrapEmpty('cvGrowthInstalls', 'No installs in this range');
 
   // Store listing funnel (Play Console + App Store conversions)
   const conv = (d.conversions||[]);                  // all traffic sources in range
+  // The iOS tab gives only a conversion rate. Zero visitors beside a real rate
+  // means the counts were not sent, so draw the rate, not two zero bars.
+  const convCounts = conv.some(x => +x.visitors > 0 || +x.acquisitions > 0);
+  const convRates  = conv.filter(x => isNum(x.convRate) && +x.convRate > 0);
   if(g('cvGrowthAcqFunnel')){
-    if(conv.length){
+    if(conv.length && !convCounts && convRates.length){
+      makeChart('cvGrowthAcqFunnel','bar',{
+        labels: convRates.map(x=>x.source),
+        datasets:[{label:'Conversion rate (visitor counts not in the sheet)',data:convRates.map(x=>+x.convRate),backgroundColor:cc.lime+'cc',borderColor:cc.lime,borderWidth:1,borderRadius:3}]
+      }, {
+        indexAxis:'y',
+        plugins:{legend:{display:true,labels:{color:cc.text,font:{family:CHART_FONT,size:10},boxWidth:10}}},
+        scales:{x:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9},callback:v=>v+'%'}},y:{grid:{display:false},ticks:{color:cc.text,font:{family:CHART_FONT,size:10}}}}
+      });
+    } else if(convCounts){
       makeChart('cvGrowthAcqFunnel','bar',{
         labels: conv.map(x=>x.source),
         datasets:[
@@ -2858,16 +2886,19 @@ function renderGrowth(){
   // Sheet1 columns AG (Spend) and AF (Revenue): one totalled row per
   // game-platform-day, filtered to Supermarket Simulator by spend_metrix.gs.
   // Channel Performance is the fallback when AC–AG has no rows in range.
-  const spendDates = useAG ? agKeys : [];
+  const spendDates = useAG ? agKeys : chDaily.map(x=>x.date);
   const costByDate = {}, revByDate = {};
   if(useAG){
     agKeys.forEach(k=>{
       costByDate[k] = +shDaysM[k].spendAG||0;
       revByDate[k]  = +shDaysM[k].revAF||0;
     });
-  }
+  } else chDaily.forEach(x=>{ costByDate[x.date] = x.spend; revByDate[x.date] = x.revenue; });
+  if(g('spendSrcNote')) g('spendSrcNote').textContent = !spendDates.length ? '—'
+    : useAG ? 'Sheet1: Spend (AG) vs Revenue (AF)' : 'Channel Performance · Sheet1 has no rows here';
 
-  makeChart('cvGrowthCpi','bar',{
+  if(!spendDates.length) wrapEmpty('cvGrowthCpi', 'No spend rows in this range');
+  else makeChart('cvGrowthCpi','bar',{
     labels: spendDates.map(x=>x.slice(5)),
     datasets:[
       {type:'bar', label:'UA spend', data:spendDates.map(d0=>costByDate[d0]||0),
@@ -3048,7 +3079,12 @@ function renderGrowth(){
   // Ad Revenue columns, so this chart, the two KPI cards above it and the
   // channel table all report the same split. Sheet1 is the fallback when the
   // tab has no rows in range.
-  makeChart('cvGrowthRevenue','bar',{
+  const mxKeyG   = mxWindowKey(currentGame, dateFrom, dateTo);
+  const sheetWhy = _mxPending[mxKeyG] || (_mxFailed[mxKeyG] && !_mxRetried[mxKeyG]) ? 'Loading Sheet1…'
+                 : _mxFailed[mxKeyG] ? 'Sheet1 did not answer. Reload the page to try again.'
+                 : 'Sheet1 has no rows in this range';
+  if(!useShRev) wrapEmpty('cvGrowthRevenue', sheetWhy);
+  else makeChart('cvGrowthRevenue','bar',{
     // Same Sheet1 A–E source as the two cards above, so the stack totals match
     // them day for day.
     labels: useShRev ? lbls : [],
@@ -3229,14 +3265,18 @@ function renderGrowth(){
      with the figure instead of only sitting in the banner above. */
   const usSub   = function(t){ return usOk ? t : t + ' \u00b7 unverified'; };
 
+  // Sales with no purchase on any day: the column is missing, not a zero.
+  const usHasBuys = usRows.some(function(r){ return +r.purchases > 0; });
+  const usHasNew  = usRows.some(function(r){ return +r.newBuyers > 0; });
+
   const usKpis = [
-    { cls:'lm', lbl:'US Revenue', val:fmtMoney(usTot.revenueUsd||0),
+    { cls:'lm', lbl:'US Revenue', val:usRows.length ? fmtMoney(usTot.revenueUsd||0) : '\u2014',
       sub:'gross \u00b7 ' + ((us && us.sources && us.sources.all) || 'no source'),
       data: usRows.map(function(r){ return +r.revenueUsd||0; }),
       dates: usDates, col:'--lime' },
-    { cls:'vl', lbl:'US Purchases', val:fmtKn(usTot.purchases||0),
-      sub:'net of refunds',
-      data: usRows.map(function(r){ return +r.purchases||0; }),
+    { cls:'vl', lbl:'US Purchases', val:usHasBuys ? fmtKn(usTot.purchases||0) : '\u2014',
+      sub: usHasBuys ? 'net of refunds' : 'not in the sheet',
+      data: !usHasBuys ? [] : usRows.map(function(r){ return +r.purchases||0; }),
       dates: usDates, col:'--violet' },
     { cls:'mg', lbl:'US ARPPU',
       val: usTot.arppu!=null ? fmtMoney(usTot.arppu, 2) : '\u2014',
@@ -3281,18 +3321,47 @@ function renderGrowth(){
         datasets:[
           { label:'Buyers', data: usBuy.map(function(r){ return +r.buyers||0; }),
             borderColor: cc.cyan, backgroundColor: cc.cyan+'22', fill:true,
-            tension:.35, borderWidth:2, pointRadius:0, spanGaps:true },
+            tension:.35, borderWidth:2, pointRadius:0, spanGaps:true }
+        ].concat(!usHasNew ? [] : [
           { label:'First-time buyers',
-            data: usBuy.map(function(r){ return +r.newBuyers||0; }),
+            data: usBuy.map(function(r){ return r.newBuyers == null ? null : +r.newBuyers; }),
             borderColor: cc.magenta, backgroundColor:'transparent',
             tension:.35, borderWidth:2, pointRadius:0, spanGaps:true }
-        ]
+        ])
       }, { scales:{ x:xAx, y:yKn } });
     } else {
       wrapEmpty('cvGrowthUsBuyers', 'No GA4_Daily_US rows in this range');
     }
   }
 
+  renderGrowthGaps([
+    ['Installs', cur.filter(x=>x.installs!=null).length, cur.length],
+    ['Channel Performance', chDates.length, cur.length],
+    ['Sheet1 (spend and revenue)', shKeysM.length, cur.length],
+  ]);
+}
+
+/**
+ * One line at the top of Growth naming what is not on the page, read from the
+ * page itself so a card added later is covered too.
+ * sources: [name, days with a row, days in the range]
+ */
+function renderGrowthGaps(sources){
+  const host = g('growthGaps'), tab = g('tab-growth');
+  if(!host || !tab) return;
+  const text = (el, sel) => { const x = el && el.querySelector(sel); return x ? x.firstChild.textContent.trim() : ''; };
+  const blank = [];
+  tab.querySelectorAll('.kpi').forEach(k => { if(text(k,'.kpi-val') === '—') blank.push(text(k,'.kpi-label')); });
+  tab.querySelectorAll('.card').forEach(c => {
+    const ph = [...c.querySelectorAll('.empty-ph')].some(x => x.style.display !== 'none');
+    if(ph || c.querySelector('.growth-table .notice')) blank.push(text(c,'.card-title'));
+  });
+  const short = sources.filter(s => s[1] > 0 && s[1] < s[2]).map(s => s[0] + ' ' + s[1] + ' of ' + s[2] + ' days');
+  host.innerHTML = !blank.length && !short.length ? '' :
+    '<div class="notice" style="padding:10px 14px;margin-bottom:12px;border-left:3px solid var(--amber);font-size:12px;color:var(--text3)">'
+    + (blank.length ? '<div><b style="color:var(--text2)">No data (' + blank.length + '):</b> ' + umEsc(blank.join(', ')) + '</div>' : '')
+    + (short.length ? '<div><b style="color:var(--text2)">Days missing:</b> ' + umEsc(short.join(', ')) + '</div>' : '')
+    + '</div>';
 }
 
 // ═════════════════════════════════════════
@@ -3472,6 +3541,7 @@ function mxDates(){
 
 const MX_STORE   = {};    // 'gameId|from|to' → { days, networks, builtAt }
 const _mxPending = {};    // windows currently in flight
+const _mxRetried = {};    // windows already asked a second time
 const _mxFailed  = {};    // windows that errored, so we do not retry in a loop
 let   _mxError   = '';
 
@@ -3587,7 +3657,16 @@ async function mxFetch(gameId, from, to){
     console.warn('[matrix] load failed:', _mxError);
   } finally {
     delete _mxPending[key];
-    if(currentTab === 'growth') renderSpendMatrix();
+    /* The whole page, not only the matrix: the installs split, UA spend, IAP and
+       ad revenue read the same answer, and stayed empty when it came last. */
+    if(currentTab === 'growth') renderGrowth();
+    if(_mxFailed[key] && !_mxRetried[key]){
+      _mxRetried[key] = true;                       // one more try, never a loop
+      setTimeout(() => {
+        delete _mxFailed[key];
+        if(currentTab === 'growth' && currentGame === gameId) renderGrowth();
+      }, 4000);
+    }
   }
 }
 
@@ -4120,7 +4199,8 @@ function renderPlaytime(){
   const avgSess  = avgNN(cur.map(x=>x.sessionLenD0));
   const avgSessG = avgNN(cur.map(x=>x.avgSessionLen));
   const spu      = avgNN(cur.map(x=>x.sessionsPerUser));
-  const totalHrs = sum(cur.map(x=>+x.playtimeHours||0));
+  const hasHrs   = cur.some(x => +x.playtimeHours > 0);   // none at all = not reported, not 0 hours
+  const totalHrs = hasHrs ? sum(cur.map(x=>+x.playtimeHours||0)) : null;
   const totalSes = sum(cur.map(x=>+x.sessions||0));
 
   const pk = [
@@ -4129,7 +4209,7 @@ function renderPlaytime(){
     { cls:'lm', lbl:'Session Len D0',  val:fmtSec(avgSess), cur:avgSess,prev:averageReported(prev,'sessionLenD0'), sub:'day-zero sessions', key:'sessionLenD0', fmt:fmtSec },
     { cls:'vl', lbl:'Avg Session Len', val:fmtSec(avgSessG),cur:avgSessG,prev:averageReported(prev,'avgSessionLen'), sub:'all sessions', key:'avgSessionLen', fmt:fmtSec },
     { cls:'am', lbl:'Sessions / User', val:spu?spu.toFixed(2):'—', cur:spu, prev:averageReported(prev,'sessionsPerUser'), sub:'per active user', key:'sessionsPerUser', fmt:v=>(+v).toFixed(2) },
-    { cls:'cy', lbl:'Total Playtime',  val:fmtKn(totalHrs)+'h', cur:totalHrs, prev:prev.length ? sum2(prev,'playtimeHours') : null,
+    { cls:'cy', lbl:'Total Playtime',  val:hasHrs ? fmtKn(totalHrs)+'h' : '—', cur:totalHrs, prev:hasHrs && prev.length ? sum2(prev,'playtimeHours') : null,
       sub:'period hours', key:'playtimeHours', fmt:v=>fmtKn(v)+'h' },
     { cls:'lm', lbl:'Total Sessions',  val:fmtKn(totalSes), cur:totalSes, prev:prev.length ? sum2(prev,'sessions') : null,
       sub:'period count', key:'sessions', fmt:fmtKn },
@@ -4167,7 +4247,8 @@ function renderPlaytime(){
   }, { plugins:{legend:{display:true,labels:{color:cc.text,font:{family:CHART_FONT,size:10},boxWidth:10}}},
        scales:{x:xAx,y:ySec,y2:{position:'right',grid:{display:false},ticks:{color:cc.amber,font:{family:CHART_FONT,size:9}}}} });
 
-  makeChart('cvPlayHours','bar',{ labels:lbls,
+  if(!hasHrs) wrapEmpty('cvPlayHours', 'Playtime is not in the sheet for this range');
+  else makeChart('cvPlayHours','bar',{ labels:lbls,
     datasets:[{label:'Hours',data:cur.map(x=>+x.playtimeHours||0),backgroundColor:cc.cyan+'cc',borderColor:cc.cyan,borderWidth:1,borderRadius:3}]
   }, {scales:{x:xAx,y:{grid:{color:cc.grid},ticks:{color:cc.text,font:{family:CHART_FONT,size:9},callback:v=>fmtKn(v)+'h'}}}});
 
