@@ -1216,7 +1216,7 @@ function fbHtml(f){
 function noData(reason){
   return '<div class="notice" style="text-align:center;padding:26px 16px">'
     + '<div style="font-size:20px;margin-bottom:8px;opacity:.5">◔</div>'
-    + '<div style="font-weight:600;color:var(--text2);margin-bottom:4px">No data source connected</div>'
+    + '<div style="font-weight:600;color:var(--text2);margin-bottom:4px">No data to show</div>'
     + '<div style="font-size:11px;color:var(--text3)">' + (reason || 'Pending Cellar integration') + '</div>'
     + '</div>';
 }
@@ -2488,7 +2488,8 @@ function renderGrowth(){
   // single day. A negative organic count is never a true statement.
   const organicByDay  = d0 => {
     const t = (cur.find(x=>x.date===d0)||{}).installs;
-    if(t==null || !haveAssisted) return null;
+    // No Sheet1 row for the day: the split is unknown, not "all organic".
+    if(t==null || !haveAssisted || assistedByDay[d0]==null) return null;
     return Math.max(0, (+t||0) - (assistedByDay[d0]||0));
   };
   // Totals come from the channel rollup so the KPIs agree with the table below.
@@ -2804,7 +2805,10 @@ function renderGrowth(){
   // the Spend & install matrix reports. Organic is the remainder. Until Sheet1
   // lands, assisted is unknown, so the chart falls back to a single
   // undifferentiated Installs bar rather than claiming everything is organic.
-  if(haveAssisted){
+  const unsplit = cur.map(x => x.installs!=null && assistedByDay[x.date]==null ? +x.installs : null);
+  const unsplitSet = {label:'Installs, not split yet', data:unsplit,
+    backgroundColor:cc.text+'66',borderColor:cc.text,borderWidth:1,borderRadius:3,stack:'i'};
+  if(haveAssisted || unsplit.some(v=>v!=null)){
     makeChart('cvGrowthInstalls','bar',{
       labels: lbls,
       datasets:[
@@ -2817,6 +2821,7 @@ function renderGrowth(){
            return o==null ? null : Math.max(0, Math.min(t, t - o));
          }),
          backgroundColor:cc.magenta+'cc',borderColor:cc.magenta,borderWidth:1,borderRadius:3,stack:'i'},
+        ...(unsplit.some(v=>v!=null) ? [unsplitSet] : []),
       ]
     }, {
       plugins:{legend:{display:true,labels:{color:cc.text,font:{family:CHART_FONT,size:10},boxWidth:10}},
@@ -2826,7 +2831,7 @@ function renderGrowth(){
         }}}},
       scales:{x:Object.assign({stacked:true},xAx),y:Object.assign({stacked:true},yKn)}
     });
-  } else wrapEmpty('cvGrowthInstalls', 'Assisted installs unavailable');
+  } else wrapEmpty('cvGrowthInstalls', 'No installs in this range');
 
   // Store listing funnel (Play Console + App Store conversions)
   const conv = (d.conversions||[]);                  // all traffic sources in range
@@ -2858,16 +2863,19 @@ function renderGrowth(){
   // Sheet1 columns AG (Spend) and AF (Revenue): one totalled row per
   // game-platform-day, filtered to Supermarket Simulator by spend_metrix.gs.
   // Channel Performance is the fallback when AC–AG has no rows in range.
-  const spendDates = useAG ? agKeys : [];
+  const spendDates = useAG ? agKeys : chDaily.map(x=>x.date);
   const costByDate = {}, revByDate = {};
   if(useAG){
     agKeys.forEach(k=>{
       costByDate[k] = +shDaysM[k].spendAG||0;
       revByDate[k]  = +shDaysM[k].revAF||0;
     });
-  }
+  } else chDaily.forEach(x=>{ costByDate[x.date] = x.spend; revByDate[x.date] = x.revenue; });
+  if(g('spendSrcNote')) g('spendSrcNote').textContent = !spendDates.length ? '—'
+    : useAG ? 'Sheet1: Spend (AG) vs Revenue (AF)' : 'Channel Performance · Sheet1 has no rows here';
 
-  makeChart('cvGrowthCpi','bar',{
+  if(!spendDates.length) wrapEmpty('cvGrowthCpi', 'No spend rows in this range');
+  else makeChart('cvGrowthCpi','bar',{
     labels: spendDates.map(x=>x.slice(5)),
     datasets:[
       {type:'bar', label:'UA spend', data:spendDates.map(d0=>costByDate[d0]||0),
@@ -3048,7 +3056,12 @@ function renderGrowth(){
   // Ad Revenue columns, so this chart, the two KPI cards above it and the
   // channel table all report the same split. Sheet1 is the fallback when the
   // tab has no rows in range.
-  makeChart('cvGrowthRevenue','bar',{
+  const mxKeyG   = mxWindowKey(currentGame, dateFrom, dateTo);
+  const sheetWhy = _mxPending[mxKeyG] || (_mxFailed[mxKeyG] && !_mxRetried[mxKeyG]) ? 'Loading Sheet1…'
+                 : _mxFailed[mxKeyG] ? 'Sheet1 did not answer. Reload the page to try again.'
+                 : 'Sheet1 has no rows in this range';
+  if(!useShRev) wrapEmpty('cvGrowthRevenue', sheetWhy);
+  else makeChart('cvGrowthRevenue','bar',{
     // Same Sheet1 A–E source as the two cards above, so the stack totals match
     // them day for day.
     labels: useShRev ? lbls : [],
@@ -3230,11 +3243,11 @@ function renderGrowth(){
   const usSub   = function(t){ return usOk ? t : t + ' \u00b7 unverified'; };
 
   const usKpis = [
-    { cls:'lm', lbl:'US Revenue', val:fmtMoney(usTot.revenueUsd||0),
+    { cls:'lm', lbl:'US Revenue', val:usRows.length ? fmtMoney(usTot.revenueUsd||0) : '\u2014',
       sub:'gross \u00b7 ' + ((us && us.sources && us.sources.all) || 'no source'),
       data: usRows.map(function(r){ return +r.revenueUsd||0; }),
       dates: usDates, col:'--lime' },
-    { cls:'vl', lbl:'US Purchases', val:fmtKn(usTot.purchases||0),
+    { cls:'vl', lbl:'US Purchases', val:usRows.length ? fmtKn(usTot.purchases||0) : '\u2014',
       sub:'net of refunds',
       data: usRows.map(function(r){ return +r.purchases||0; }),
       dates: usDates, col:'--violet' },
@@ -3293,6 +3306,34 @@ function renderGrowth(){
     }
   }
 
+  renderGrowthGaps([
+    ['Installs', cur.filter(x=>x.installs!=null).length, cur.length],
+    ['Channel Performance', chDates.length, cur.length],
+    ['Sheet1 (spend and revenue)', shKeysM.length, cur.length],
+  ]);
+}
+
+/**
+ * One line at the top of Growth naming what is not on the page, read from the
+ * page itself so a card added later is covered too.
+ * sources: [name, days with a row, days in the range]
+ */
+function renderGrowthGaps(sources){
+  const host = g('growthGaps'), tab = g('tab-growth');
+  if(!host || !tab) return;
+  const text = (el, sel) => { const x = el && el.querySelector(sel); return x ? x.firstChild.textContent.trim() : ''; };
+  const blank = [];
+  tab.querySelectorAll('.kpi').forEach(k => { if(text(k,'.kpi-val') === '—') blank.push(text(k,'.kpi-label')); });
+  tab.querySelectorAll('.card').forEach(c => {
+    const ph = [...c.querySelectorAll('.empty-ph')].some(x => x.style.display !== 'none');
+    if(ph || c.querySelector('.growth-table .notice')) blank.push(text(c,'.card-title'));
+  });
+  const short = sources.filter(s => s[1] > 0 && s[1] < s[2]).map(s => s[0] + ' ' + s[1] + ' of ' + s[2] + ' days');
+  host.innerHTML = !blank.length && !short.length ? '' :
+    '<div class="notice" style="padding:10px 14px;margin-bottom:12px;border-left:3px solid var(--amber);font-size:12px;color:var(--text3)">'
+    + (blank.length ? '<div><b style="color:var(--text2)">No data (' + blank.length + '):</b> ' + umEsc(blank.join(', ')) + '</div>' : '')
+    + (short.length ? '<div><b style="color:var(--text2)">Days missing:</b> ' + umEsc(short.join(', ')) + '</div>' : '')
+    + '</div>';
 }
 
 // ═════════════════════════════════════════
@@ -3472,6 +3513,7 @@ function mxDates(){
 
 const MX_STORE   = {};    // 'gameId|from|to' → { days, networks, builtAt }
 const _mxPending = {};    // windows currently in flight
+const _mxRetried = {};    // windows already asked a second time
 const _mxFailed  = {};    // windows that errored, so we do not retry in a loop
 let   _mxError   = '';
 
@@ -3587,7 +3629,16 @@ async function mxFetch(gameId, from, to){
     console.warn('[matrix] load failed:', _mxError);
   } finally {
     delete _mxPending[key];
-    if(currentTab === 'growth') renderSpendMatrix();
+    /* The whole page, not only the matrix: the installs split, UA spend, IAP and
+       ad revenue read the same answer, and stayed empty when it came last. */
+    if(currentTab === 'growth') renderGrowth();
+    if(_mxFailed[key] && !_mxRetried[key]){
+      _mxRetried[key] = true;                       // one more try, never a loop
+      setTimeout(() => {
+        delete _mxFailed[key];
+        if(currentTab === 'growth' && currentGame === gameId) renderGrowth();
+      }, 4000);
+    }
   }
 }
 
