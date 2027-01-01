@@ -29,6 +29,7 @@
 
 import '../../design/reports/negative-spend/glance.css';
 import { enhanceDate } from '../../src/shared/date-popup.js';
+import '../../src/shared/hover-hint.js';
 
 const B = () => window.__nsBridge;
 const $ = (id) => document.getElementById(id);

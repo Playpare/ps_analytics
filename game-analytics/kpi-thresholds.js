@@ -1,8 +1,9 @@
 /**
  * kpi-thresholds.js - the Thresholds page.
  *
- * Choose a game, a page and a KPI, set its limits, save. The lists below show
- * what is monitored, the fixed limits and recent alerts. Games, pages and KPIs
+ * Choose a page and a KPI, set its limits, save. The lists below show what is
+ * monitored, the fixed limits and recent alerts. Everything is for the game
+ * picked in the top bar: the page has no game picker of its own. Pages and KPIs
  * all come from the backend (KpiSources.gs), so a KPI added there appears here.
  *
  * Nothing is judged in the browser: KpiMonitor.gs does that on a schedule. The
@@ -17,7 +18,7 @@ const RESOLUTION = { ACTIVE: 'Active', RESOLVED: 'Resolved', ESCALATED: 'Escalat
 
 /* old: the saved configuration behind the form, or null for a new one */
 const S = { data: null, error: '', page: '', form: null, old: null, dirty: false, note: null,
-  preview: null, previewError: '', busy: '', filter: '', seq: 0 };
+  preview: null, previewError: '', busy: '', seq: 0 };
 let ctx = null, root = null;
 
 const SPIN = '<span class="km-spin" aria-hidden="true"></span>';
@@ -68,6 +69,8 @@ const esc = (s) => ctx.esc(s);
 const signed = (v, dp = 1) => (v > 0 ? '+' : '') + Number(v.toFixed(dp));
 const kpiOf = (id) => S.data.kpis.find((k) => k.id === id) || { label: id, unit: 'num' };
 const gameOf = (id) => S.data.games.find((x) => x.id === id) || { name: id };
+/* The top bar's game, or the first one this person may see. */
+const game = () => { const all = S.data.games, id = ctx.game(); return all.some((x) => x.id === id) || !all.length ? id : all[0].id; };
 const compareOf = (id) => (S.data.compare.find((x) => x.id === id) || { label: id }).label;
 const configOf = (game, kpi) => S.data.configs.find((c) => c.game_id === game && c.kpi_id === kpi) || null;
 const limits = (base, pct, dir, unit) => boundaries(base, pct, dir).map((b) => `${b.side} ${formatKpi(b.value, unit)}`).join(' or ');
@@ -95,7 +98,18 @@ export function renderKpiThresholds(el, helpers) {
     root.addEventListener('change', onInput);
     document.addEventListener('kpi-alerts-checked', () => { if (!S.busy && root.offsetParent) load(); });
   }
-  if (!S.busy) load();
+  if (!S.busy) follow();
+}
+
+/** Shows the top bar's game. Unsaved typing is asked about first; keeping it puts the old game back. */
+async function follow() {
+  if (S.data && S.form && S.form.game_id !== game()) {
+    if (!(await mayLeave())) { ctx.setGame(S.form.game_id); return; }
+    S.note = null;
+    openForm(game(), S.form.kpi_id);
+    drawLists();
+  }
+  load();
 }
 
 async function load() {
@@ -109,8 +123,7 @@ async function load() {
   ctx.loader(false);
   /* A refresh in the background must not wipe what is being typed. */
   if (!S.data || !S.data.canEdit || S.dirty || S.busy || !S.data.games.length) return;
-  const f = S.form || { game_id: ctx.game(), kpi_id: '' };
-  openForm(S.data.games.some((x) => x.id === f.game_id) ? f.game_id : S.data.games[0].id, f.kpi_id, true);
+  openForm(game(), S.form ? S.form.kpi_id : '', true);
 }
 
 /* ------------------------------------------------------------------ form */
@@ -172,17 +185,12 @@ async function onClick(ev) {
 
 async function onInput(ev) {
   const t = ev.target;
-  if (t.dataset.kmFilter !== undefined) {
-    if (S.filter !== t.value) { S.filter = t.value; drawLists(); }
-    return;
-  }
-  if (t.dataset.pick) {                               // game, page or KPI: what is being set
+  if (t.dataset.pick) {                               // page or KPI: what is being set
     if (ev.type !== 'change') return;
     const what = t.dataset.pick, f = S.form, v = t.value;
     if (!(await mayLeave())) { drawForm(); return; }
     S.note = null;
     if (what === 'page') { S.page = v; openForm(f.game_id, ''); }
-    else if (what === 'game') openForm(v, f.kpi_id);
     else openForm(f.game_id, v);
     return;
   }
@@ -221,7 +229,7 @@ async function save() {
     S.data.configs = S.data.configs.filter((c) => c.config_id !== saved.config_id).concat(saved);
     S.note = { text: `${kpiOf(f.kpi_id).label} saved` };
     S.busy = '';
-    openForm(f.game_id, f.kpi_id, true);
+    openForm(game(), f.kpi_id, true);                // the top bar may have moved on meanwhile
     if (ctx.checked) ctx.checked();                  // checks the new limits now, in the background
   } catch (e) {
     failed = true;
@@ -285,7 +293,7 @@ function drawForm() {
       options.map((o) => option(o, value)).join('')}</select></div>`;
   /* The greyed-out numbers only show the format. They are never saved as values. */
   const number = (k, label, eg) => `<div class="form-group"><label class="form-lbl" for="km-${k}">${label}</label>
-    <input class="form-ctrl" id="km-${k}" data-f="${k}" type="number" min="0" step="any" value="${
+    <input class="form-ctrl" id="km-${k}" autocomplete="off" data-f="${k}" type="number" min="0" step="any" value="${
     esc(f[k] === null || f[k] === undefined ? '' : f[k])}" placeholder="e.g. ${eg}"/><div class="km-err" data-err="${k}" role="alert"></div></div>`;
   const zBox = (k) => `<div class="form-group"><span class="form-lbl">Z-Score</span><output class="km-zbox" for="km-${k}" data-z="${k}"></output></div>`;
   const check = (k, title, text) => `<label class="km-check"><input type="checkbox" data-f="${k}"${f[k] ? ' checked' : ''}/><span><b>${title}</b>${
@@ -311,8 +319,7 @@ function drawForm() {
 
   part('.km-set').innerHTML = `<div class="card km-card">
     <div class="card-hd"><span class="card-title">Set a threshold</span></div>
-    <div class="km-grid three">
-      ${pick('game', 'Game', '', d.games.map((x) => [x.id, x.name]), f.game_id)}
+    <div class="km-grid">
       ${pick('page', 'Page', 'Choose a page', pages.map((p) => [p, p]), S.page)}
       ${pick('kpi', 'KPI', S.page ? 'Choose a KPI' : 'Choose a page first', list.filter((k) => k.group === S.page)
         .map((k) => [k.id, k.label + (configOf(f.game_id, k.id) ? ' (set)' : '')]), f.kpi_id)}
@@ -391,28 +398,28 @@ function drawLists() {
       <div class="km-empty">${esc(S.error)}</div></div>`;
     return;
   }
-  const here = (x) => !S.filter || x.game_id === S.filter;
+  const id = game(), here = (x) => x.game_id === id;
   const rows = d.configs.filter(here), fixed = (d.fixed || []).filter(here);
+  /* An alert carries its game's name, not its id. */
+  const others = d.games.filter((x) => x.id !== id).map((x) => x.name), alerts = d.alerts.filter((a) => !others.includes(a.game));
   const table = (heads, body) => `<div class="km-scroll"><table class="km-table"><thead><tr>${
     heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${body.join('')}</tbody></table></div>`;
   box.innerHTML = `${S.error ? `<div class="card km-card"><div class="km-empty">${esc(S.error)}</div></div>` : ''}
     <div class="card km-card">
       <div class="card-hd"><span class="card-title">Monitored KPIs</span>
         <div class="km-actions">
-          <select class="form-ctrl" data-km-filter aria-label="Filter by game"><option value="">All games</option>${
-            d.games.map((x) => `<option value="${esc(x.id)}"${x.id === S.filter ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
           ${d.canEdit ? `<button type="button" class="km-btn" data-km="run"${S.busy ? ' disabled' : ''}>${S.busy === 'run' ? SPIN + 'Checking…' : 'Check now'}</button>` : ''}
         </div></div>
       <div class="km-note">Checked daily at about ${d.hours.map((h) => String(h).padStart(2, '0') + ':00').join(' and ')}. ${
         d.lastRun ? 'Last check ' + esc(when(d.lastRun.started_at)) + (d.lastRun.errors ? ', with errors' : '') + '.' : 'No check has run yet.'}</div>
       ${rows.length ? table(['KPI', 'Status', 'Latest', 'Warning', 'Critical', 'Compared with', 'Monitoring'], rows.map(rowHtml))
-        : `<div class="km-empty">No thresholds${S.filter ? ' for this game' : ''} yet.</div>`}
+        : `<div class="km-empty">No thresholds for ${esc(gameOf(id).name)} yet.</div>`}
     </div>
     ${fixed.length ? `<div class="card km-card"><div class="card-hd"><span class="card-title">Fixed limits</span></div>
       <div class="km-note">Google Play’s own limits. Always monitored, and cannot be changed here.</div>
       <div class="km-grid">${fixed.map(fixedHtml).join('')}</div></div>` : ''}
     <div class="card km-card"><div class="card-hd"><span class="card-title">Recent alerts</span></div>
-      ${d.alerts.length ? table(['Date', 'KPI', 'Severity', 'Value', 'Change', 'State'], d.alerts.map(alertHtml)) : '<div class="km-empty">No alerts yet.</div>'}
+      ${alerts.length ? table(['Date', 'KPI', 'Severity', 'Value', 'Change', 'State'], alerts.map(alertHtml)) : `<div class="km-empty">No alerts for ${esc(gameOf(id).name)} yet.</div>`}
     </div>`;
 }
 

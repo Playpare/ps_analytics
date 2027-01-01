@@ -199,7 +199,9 @@ const tableMoney=v=>new Intl.NumberFormat('en-US',{style:'currency',currency:'US
 const moneyK=v=>{const n=Number(v||0);return(n<0?'-$':'$')+(Math.abs(n)/1000).toLocaleString('en-US',{maximumFractionDigits:1})+'K'};
 const compact=v=>new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1}).format(v||0);
 const pct=v=>`${(num(v)*(Math.abs(num(v))<=1?100:1)).toFixed(1)}%`;
-const dateVal=v=>{const d=new Date(v);return isNaN(d)?null:d};
+/* One day for everyone, wherever they are. A sheet date comes as 2026-12-26T19:00:00.000Z (27 Dec, midnight in
+   Pakistan, UTC+5 all year) or as plain 2026-12-27; both become the start of 27 Dec on the viewer's own clock. */
+const dateVal=v=>{const t=/^\d{4}-\d{2}-\d{2}T.*Z$/.test(v)?Date.parse(v):NaN,day=isNaN(t)?v:new Date(t+5*3600000).toISOString().slice(0,10),d=new Date(/^\d{4}-\d{2}-\d{2}$/.test(day)?day+'T00:00:00':v);return isNaN(d)?null:d};
 /* Pinned to en-US 12-hour rather than left to toLocaleTimeString()'s default,
    which follows the browser locale and prints 23:52:41 on a 24-hour machine.
    The three reports state the load time identically. */

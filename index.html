@@ -98,10 +98,11 @@
         <span id="overviewDataStatusLabel"></span>
       </button>
     </div>
-    <!-- Overview only. Not connected yet: to connect one, replace its greyed option with
-         real ones and read #titleSelect / #countrySelect where the Overview loads its data. -->
+    <!-- Overview, and the game alone on Thresholds. Not connected yet: to connect one, replace its greyed option with
+         real ones and read #titleSelect / #countrySelect where the Overview loads its data.
+         data-access is the game's code in DashUsers; User Management offers every game that has one. -->
     <div class="ov-filters">
-      <select id="titleSelect" data-popup aria-label="Game"><option value="mss3d">MSS3D</option><option disabled>More games soon</option></select>
+      <select id="titleSelect" data-popup aria-label="Game"><option value="mss3d" data-access="mss">MSS3D</option><option disabled>More games soon</option></select>
       <select id="countrySelect" data-popup aria-label="Country"><option value="all">All countries</option><option disabled>More countries soon</option></select>
     </div>
     <div class="topbar-range">
@@ -525,10 +526,10 @@
       <div class="fb-form">
         <div style="font-size:13px;font-weight:600;margin-bottom:14px">Add entry</div>
         <div class="form-row">
-          <div class="form-group"><label class="form-lbl">Your name</label><input class="form-ctrl" id="fbName" placeholder="e.g. Kashif"/></div>
+          <div class="form-group"><label class="form-lbl">Your name</label><input class="form-ctrl" id="fbName" autocomplete="off" placeholder="e.g. Kashif"/></div>
           <div class="form-group"><label class="form-lbl">Category</label><select class="form-ctrl" id="fbCat"><option>Bug</option><option>Crash</option><option>Suggestion</option><option>Feedback</option></select></div>
         </div>
-        <div class="form-group" style="margin-bottom:12px"><label class="form-lbl">Description</label><textarea class="form-ctrl" id="fbText" placeholder="Describe the issue or suggestion..."></textarea></div>
+        <div class="form-group" style="margin-bottom:12px"><label class="form-lbl">Description</label><textarea class="form-ctrl" id="fbText" autocomplete="off" placeholder="Describe the issue or suggestion..."></textarea></div>
         <button class="btn-primary" onclick="addFeedback()">Submit entry</button>
       </div>
       <div style="font-family:var(--mono);font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px">All entries · <span id="fbCount">0</span></div>
@@ -563,10 +564,10 @@
             <div class="form-group"><label class="form-lbl" for="nuTeam">Team</label>
               <select class="form-ctrl" id="nuTeam" data-popup><option value="">No team</option></select></div>
             <div class="form-group"><label class="form-lbl" for="nuGames">Games</label>
-              <input class="form-ctrl" id="nuGames" autocomplete="off" placeholder="* for all, or mss_android,mss_ios" value="*"/></div>
+              <select class="form-ctrl" id="nuGames" data-popup><option value="*">All games</option></select></div>
           </div>
           <div class="um-actions">
-            <button class="btn-primary" id="nuAddBtn" onclick="addUser()">Add user</button>
+            <button class="btn-primary um-green" id="nuAddBtn" onclick="addUser()">Add user</button>
             <span id="addUserMsg" class="um-msg"></span>
           </div>
         </div>
@@ -589,8 +590,9 @@
               <select class="form-ctrl" id="tmSelect" data-popup onchange="tmPick(this.value)"></select></div>
             <div class="form-group"><label class="form-lbl" for="tmNew">New team</label>
               <div class="um-inline">
-                <input class="form-ctrl" id="tmNew" placeholder="e.g. UA, Product"/>
-                <button type="button" class="um-btn" onclick="tmCreate()">+ Create</button>
+                <input class="form-ctrl" id="tmNew" autocomplete="off" placeholder="e.g. UA, Product"/>
+                <button type="button" class="btn-primary um-green" onclick="tmCreate()">+ Create</button>
+                <span id="tmMsg" class="um-msg" role="status"></span>
               </div></div>
           </div>
 
@@ -607,11 +609,6 @@
               <div class="um-col-hd">All teams</div>
               <div id="tmList"></div>
             </div>
-          </div>
-
-          <div class="um-actions">
-            <button class="btn-primary" id="tmSaveBtn" onclick="tmSave()">Save team</button>
-            <span id="tmMsg" class="um-msg"></span>
           </div>
         </div>
       </div>

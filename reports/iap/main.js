@@ -87,6 +87,7 @@ $('monetization').addEventListener('change', (e) => { if (e.target.id === 'fProd
 load();
 
 import '../../src/shared/date-popup.js';
+import '../../src/shared/hover-hint.js';
 /* the dashboard design, shared by all the reports */
 import '../../design/shared/report-pro.js';
 /* one loading screen for every page: the Pulse logo + a Loading bar */

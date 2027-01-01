@@ -4928,8 +4928,16 @@ function addFeedback(){
 // ═════════════════════════════════════════
 function renderThresholds(){
   renderKpiThresholds(g('kmRoot'), { api:adminApi, esc:umEsc, alert:umAlert, ask:umDialog,
-    game:function(){ return currentGame; }, checked:refreshKpiAlerts,
+    game:function(){ return currentGame; }, setGame:pickGame, checked:refreshKpiAlerts,
     loader:function(on){ pageLoader('thresholds', on); } });
+}
+
+/* Puts the top bar on a game from code. Its pill redraws itself on the next change to the page. */
+async function pickGame(game){
+  if(game === currentGame || !games.some(function(x){ return x.id === game; })) return;
+  const sel = g('gameSelect');
+  if(sel) sel.value = game;
+  await onGameChange(game);
 }
 
 /* What the alert pop-up (kpi-alerts.js) needs to open a KPI's page. */
@@ -4939,11 +4947,7 @@ function kpiAlertHelpers(){
     allowed:function(page, label){ return isEnabled(page) && kpiAllowed(page, kpiSlug(label)); },
     /* Resolves to the page, on screen, showing that game. */
     open:async function(page, game){
-      const sel = g('gameSelect');
-      if(game !== currentGame && games.some(function(x){ return x.id === game; })){
-        if(sel) sel.value = game;            // the pill over it follows on the click that got us here
-        await onGameChange(game);
-      }
+      await pickGame(game);
       goTab(page);
       return g('tab-' + page);
     }
@@ -4956,12 +4960,13 @@ function kpiAlertHelpers(){
 
 /* Users | Teams admin page (see user_access.md). Every call is a POST to
    this project's backend: a password never rides in a URL. */
-const UM = { users:[], teams:{}, team:'', draft:{}, page:'', busy:{} };
+const UM = { users:[], teams:{}, team:'', draft:{}, page:'', busy:{}, fresh:'', saving:null };   // fresh: a created team not saved yet
 
 /**
  * The dashboard's own confirm / alert, in place of the browser's grey box.
  * Resolves true for the main button, false for Cancel, Escape or a click
- * outside. With no `cancel` it is an alert and only has the one button.
+ * outside. With no `cancel` it is an alert and only has the one button. With
+ * `must`, only the two buttons close it.
  *
  *   if(!await umDialog({ title:'Delete team?', message:'...', ok:'Delete', danger:true })) return;
  */
@@ -4976,18 +4981,18 @@ function umDialog(o){
       + '<div class="um-dlg-title" id="umDlgTitle">' + umEsc(o.title || 'Are you sure?') + '</div>'
       + (o.message ? '<div class="um-dlg-msg">' + umEsc(o.message) + '</div>' : '')
       + '<div class="um-dlg-actions">'
-      +   (o.cancel === false ? '' : '<button type="button" class="um-dlg-btn" data-r="0">' + umEsc(o.cancel || 'Cancel') + '</button>')
-      +   '<button type="button" class="um-dlg-btn ' + (o.danger ? 'danger' : 'primary') + '" data-r="1">' + umEsc(o.ok || 'OK') + '</button>'
+      +   (o.cancel === false ? '' : '<button type="button" class="um-dlg-btn' + (o.must ? ' danger' : '') + '" data-r="0">' + umEsc(o.cancel || 'Cancel') + '</button>')
+      +   '<button type="button" class="um-dlg-btn ' + (o.danger ? 'danger' : o.green ? 'um-green' : 'primary') + '" data-r="1">' + umEsc(o.ok || 'OK') + '</button>'
       + '</div></div>';
     const finish = function(v){ document.removeEventListener('keydown', onKey, true); wrap.remove(); resolve(v); };
     const onKey = function(e){
-      if(e.key === 'Escape'){ e.preventDefault(); finish(o.cancel === false); }
-      if(e.key === 'Enter'){ e.preventDefault(); finish(true); }
+      if(e.key === 'Escape'){ e.preventDefault(); if(!o.must) finish(o.cancel === false); }
+      if(e.key === 'Enter' && !o.must){ e.preventDefault(); finish(true); }
     };
     wrap.addEventListener('click', function(e){
       const b = e.target.closest('[data-r]');
       if(b) return finish(b.dataset.r === '1');
-      if(e.target === wrap) finish(o.cancel === false);     // click outside
+      if(e.target === wrap && !o.must) finish(o.cancel === false);     // click outside
     });
     document.addEventListener('keydown', onKey, true);
     document.body.appendChild(wrap);
@@ -4998,11 +5003,21 @@ function umDialog(o){
 /** Alert with one button. */
 function umAlert(title, message){ return umDialog({ title:title, message:message, ok:'OK', cancel:false }); }
 
-/** The games a person may see, in words. The sheet holds codes: "*" or "mss_android,mss_ios". */
-const UM_GAMES = { '*': 'All games', mss: 'MSS', mss_android: 'MSS Android', mss_ios: 'MSS iOS' };
-function umGames(codes){
-  return String(codes || '*').split(',').map(g => g.trim()).filter(Boolean)
-    .map(g => '<span class="um-game">' + umEsc(UM_GAMES[g] || g.toUpperCase()) + '</span>').join('');
+/** What a person's Games cell in the sheet opens, as one value: "*", or "mss" for a whole game.
+    The backend reads the old code "mcds" as MSS3D too. An older row may still hold one platform. */
+const UM_ONE = { mss_android: 'MSS3D (Android only)', mss_ios: 'MSS3D (iOS only)' };
+function umGameOf(codes){
+  const has = String(codes || '*').split(',').map(x => x.trim()).filter(Boolean).map(x => x === 'mcds' ? 'mss' : x);
+  if(has.includes('*')) return '*';
+  const both = has.includes('mss') || (has.includes('mss_android') && has.includes('mss_ios'));
+  return [...new Set(has.map(x => both && /^mss_/.test(x) ? 'mss' : x))].join(',');
+}
+/** All games, then every game in the Overview's game dropdown. Only the list is shared: what is picked there
+    changes nothing here. A saved value outside the list keeps an option of its own, so it is shown as it is. */
+function umGameOptions(cur){
+  const list = [['*', 'All games']].concat([...g('titleSelect').options].filter(o => o.dataset.access).map(o => [o.dataset.access, o.text]));
+  if(!list.some(x => x[0] === cur)) list.push([cur, cur.split(',').map(x => UM_ONE[x] || (list.find(y => y[0] === x) || [0, x.toUpperCase()])[1]).join(' + ')]);
+  return list.map(x => '<option value="' + umEsc(x[0]) + '"' + (x[0] === cur ? ' selected' : '') + '>' + umEsc(x[1]) + '</option>').join('');
 }
 
 /* Status shown on a row while its change is being written to the sheet. */
@@ -5016,6 +5031,9 @@ function umBtnBusy(btn, text){
   const old = btn.innerHTML; btn.disabled = true; btn.innerHTML = umEsc(text);
   return function(){ btn.disabled = false; btn.innerHTML = old; };
 }
+
+/* The bin on the Remove user and Delete team buttons */
+const UM_TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10.2 11v5M13.8 11v5"/></svg>';
 
 function umEsc(s){
   return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
@@ -5055,7 +5073,8 @@ function umFlash(id, text, bad){
   clearTimeout(el._t); el._t = setTimeout(function(){ el.style.display = 'none'; }, 3500);
 }
 
-function umShow(which){
+async function umShow(which){
+  if(which !== 'teams' && !await tmLeave()) return;
   document.querySelectorAll('#tab-users .um-tab').forEach(function(b){ b.classList.toggle('on', b.dataset.um === which); });
   g('umUsers').style.display = which === 'users' ? '' : 'none';
   g('umTeams').style.display = which === 'teams' ? '' : 'none';
@@ -5069,6 +5088,7 @@ function renderUsers(){
     return;
   }
   g('addUserCard').style.display = '';
+  fillGameSelect();
   loadUsers();
 }
 
@@ -5088,6 +5108,8 @@ async function loadUsers(){
     g('usersList').innerHTML = '<div class="notice">Could not load users: ' + umEsc(e.message) + '</div>';
   } finally { pageLoader('users', false); }
 }
+
+function fillGameSelect(){ const sel = g('nuGames'); sel.innerHTML = umGameOptions(sel.value || '*'); }
 
 function teamNames(){ return Object.keys(UM.teams).sort(); }
 
@@ -5120,14 +5142,16 @@ function renderUsersList(users){
       const e = umEsc(u.email);
       const busy = UM.busy[u.email];
       const lock = busy ? ' disabled' : '';
+      const game = umGameOf(u.games);
       return '<div class="users-row um-grid' + (busy ? ' um-busy' : '') + '">'
         + '<div><div class="um-name">' + umEsc(u.name || '—') + '</div><div class="um-email">' + e + '</div></div>'
         + '<div><select class="um-sel" data-popup' + lock + ' onchange="umUpdate(\'' + e + '\',{team:this.value})"' + (u.role !== 'member' ? ' title="Ignored for Full access and Admin"' : '') + '>' + teamOpts(u.team) + '</select></div>'
-        + '<div class="um-games">' + umGames(u.games) + '</div>'
+        + '<div' + (/^data$/i.test(u.team) ? ' title="The Data team always sees every game"' : '') + '><select class="um-sel um-gsel' + (game === '*' ? ' all' : '') + '" data-popup aria-label="Games"' + lock + ' onchange="umUpdate(\'' + e + '\',{games:this.value})"'
+        +   '>' + umGameOptions(game) + '</select></div>'
         + '<div><button type="button" class="um-pill ' + (u.active ? 'on' : 'off') + '"' + (me ? ' disabled' : lock)
         +   ' onclick="umUpdate(\'' + e + '\',{active:' + (!u.active) + '})">' + (u.active ? 'Active' : 'Disabled') + '</button></div>'
         + '<div class="um-right">' + (busy ? umStatus(busy) : me ? '<span class="um-you">You</span>'
-            : '<button type="button" class="um-link danger" onclick="removeUser(\'' + e + '\')">Remove</button>') + '</div>'
+            : '<button type="button" class="um-trash" title="Remove user" aria-label="Remove ' + e + '" onclick="removeUser(\'' + e + '\')">' + UM_TRASH + '</button>') + '</div>'
         + '</div>';
     }).join('');
 }
@@ -5193,42 +5217,93 @@ async function removeUser(email){
 /* ── Teams tab ── */
 function renderTeams(){
   const sel = g('tmSelect'); if(!sel) return;
-  const names = teamNames();
+  const names = tmNames(), keep = tmDirty() && names.indexOf(UM.team) !== -1;
   if(!UM.team || names.indexOf(UM.team) === -1) UM.team = names[0] || '';
   sel.innerHTML = names.length
     ? names.map(function(t){ return '<option value="' + umEsc(t) + '">' + umEsc(t) + '</option>'; }).join('')
     : '<option value="">No teams yet: create one</option>';
   sel.value = UM.team;
-  tmRenderList();
-  tmPick(UM.team, true);
+  /* The list was read again, or another team was deleted: ticks not saved yet stay. */
+  if(keep){ tmRenderList(); tmRenderPages(); tmRenderKpis(); tmPop(); }
+  else tmOpen(UM.team, true);
 }
+
+/* ── Save or Discard ──
+   A new team, and every tick, is only on screen until Save. tmPop() shows that
+   at once; tmLeave() stands in front of everything that would lose it. */
+const tmNames = () => [...new Set(teamNames().concat(UM.fresh || []))].sort();
+/* The same whatever order things were ticked in. */
+function tmShape(pages){
+  return JSON.stringify(Object.keys(pages || {}).sort().map(p => [p, Array.isArray(pages[p]) ? pages[p].slice().sort() : pages[p]]));
+}
+function tmDirty(){
+  return !!UM.team && (UM.fresh === UM.team || tmShape(UM.draft) !== tmShape(UM.teams[UM.team]));
+}
+function tmPop(){
+  let box = g('tmPop');
+  if(!tmDirty()){ if(box) box.remove(); return; }
+  if(!box){ box = document.createElement('div'); box.id = 'tmPop'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
+  const busy = UM.saving ? ' disabled' : '';
+  box.innerHTML = '<div><b>' + (UM.fresh === UM.team ? 'New team “' : 'Unsaved changes to “') + umEsc(UM.team) + '”</b>'
+    + '<small>' + (UM.fresh === UM.team ? 'Tick its pages, then save it.' : 'Save to apply them to this team.') + '</small></div>'
+    + '<button type="button" class="um-dlg-btn danger" onclick="tmDiscard()"' + busy + '>Discard</button>'
+    + '<button type="button" class="um-dlg-btn um-green" onclick="tmSave()"' + busy + '>' + (UM.saving ? 'Saving…' : 'Save') + '</button>';
+}
+function tmDiscard(){
+  const gone = UM.fresh === UM.team ? UM.team : '';
+  UM.fresh = '';
+  if(gone) UM.team = '';
+  UM.draft = {};
+  renderTeams();
+  tmOpen(UM.team);
+  umFlash('tmMsg', gone ? 'Team "' + gone + '" was not created.' : 'Changes discarded.');
+}
+/** True when it is safe to move on: nothing unsaved, or the person chose Save or Discard. */
+async function tmLeave(){
+  if(UM.saving) await UM.saving;
+  if(!tmDirty()) return true;
+  const isNew = UM.fresh === UM.team;
+  if(await umDialog({ must:true, ok:'Save', cancel:'Discard', green:true,
+    title: isNew ? 'Save the new team "' + UM.team + '"?' : 'Save changes to "' + UM.team + '"?',
+    message: isNew ? 'It is created only when you save it.' : 'The pages and KPIs you changed are not saved yet.' })) return tmSave();
+  tmDiscard();
+  return true;
+}
+window.addEventListener('beforeunload', function(e){ if(tmDirty()){ e.preventDefault(); e.returnValue = ''; } });
 
 /* Right-hand column: every team, how many users are in it, and a Delete for
    each. Clicking a name opens that team on the left. */
 function tmRenderList(){
   const box = g('tmList'); if(!box) return;
-  const names = teamNames();
+  const names = tmNames();
   if(!names.length){ box.innerHTML = '<div class="um-hint">No teams yet.</div>'; return; }
   box.innerHTML = names.map(function(t){
     const n = (UM.users || []).filter(function(u){ return u.team === t; }).length;
     const busy = UM.busy['team:' + t];
     return '<div class="um-team-row' + (t === UM.team ? ' sel' : '') + '">'
       + '<button type="button" class="um-team-name" data-team="' + umEsc(t) + '" onclick="tmPick(this.dataset.team)">'
-      +   umEsc(t) + '<small>' + n + (n === 1 ? ' user' : ' users') + '</small></button>'
+      +   umEsc(t) + '<small>' + (t === UM.fresh ? 'not saved yet' : n + (n === 1 ? ' user' : ' users')) + '</small></button>'
       + (busy ? umStatus(busy)
-              : '<button type="button" class="um-team-del" data-team="' + umEsc(t) + '" onclick="tmDelete(this.dataset.team)">Delete</button>')
+              : '<button type="button" class="um-trash" title="Delete team" aria-label="Delete team ' + umEsc(t) + '" data-team="' + umEsc(t) + '" onclick="tmDelete(this.dataset.team)">' + UM_TRASH + '</button>')
       + '</div>';
   }).join('');
 }
 
-function tmPick(team, keepPage){
+/** A team clicked in the list or chosen in the dropdown. */
+async function tmPick(team){
+  if(team === UM.team) return;
+  const sel = g('tmSelect'); if(sel) sel.value = UM.team;      // until the question is answered
+  if(await tmLeave()) tmOpen(tmNames().indexOf(team) === -1 ? UM.team : team);
+}
+
+function tmOpen(team, keepPage){
   UM.team = team;
   // keep the Team dropdown and the All teams highlight on the same team
   const sel = g('tmSelect'); if(sel && sel.value !== team) sel.value = team;
   tmRenderList();
   UM.draft = JSON.parse(JSON.stringify(UM.teams[team] || {}));
   if(!keepPage || !UM.draft[UM.page]) UM.page = Object.keys(UM.draft)[0] || '';
-  tmRenderPages(); tmRenderKpis();
+  tmRenderPages(); tmRenderKpis(); tmPop();
 }
 
 function tmRenderPages(){
@@ -5253,7 +5328,7 @@ function tmRenderPages(){
 function tmTogglePage(id, on){
   if(on){ UM.draft[id] = '*'; UM.page = id; }
   else { delete UM.draft[id]; if(UM.page === id) UM.page = Object.keys(UM.draft)[0] || ''; }
-  tmRenderPages(); tmRenderKpis();
+  tmRenderPages(); tmRenderKpis(); tmPop();
 }
 function tmOpenPage(id){ UM.page = id; tmRenderPages(); tmRenderKpis(); }
 
@@ -5283,7 +5358,7 @@ function tmRenderKpis(){
 
 function tmAll(on){
   UM.draft[UM.page] = on ? '*' : accessKpis(UM.page).map(function(x){ return x.id; });
-  tmRenderPages(); tmRenderKpis();
+  tmRenderPages(); tmRenderKpis(); tmPop();
 }
 function tmKpi(id, on){
   let k = UM.draft[UM.page];
@@ -5291,18 +5366,17 @@ function tmKpi(id, on){
   k = k.filter(function(x){ return x !== id; });
   if(on) k.push(id);
   UM.draft[UM.page] = k;
-  tmRenderPages();
+  tmRenderPages(); tmPop();
 }
 
-function tmCreate(){
+async function tmCreate(){
   const name = g('tmNew').value.trim();
   if(!name) return;
-  if(UM.teams[name]){ umFlash('tmMsg', 'That team already exists.', true); return; }
-  UM.teams[name] = {};
+  if(!await tmLeave()) return;
+  if(teamNames().some(t => t.toLowerCase() === name.toLowerCase())){ umFlash('tmMsg', 'That team already exists.', true); return; }
   g('tmNew').value = '';
-  UM.team = name;
-  renderTeams(); fillTeamSelects();
-  umFlash('tmMsg', 'Team created. Tick its pages, then Save team.');
+  UM.fresh = UM.team = name; UM.draft = {}; UM.page = '';
+  renderTeams();
 }
 
 /* A status that stays up until the save finishes (umFlash hides itself). */
@@ -5312,23 +5386,37 @@ function umWorking(id, text){
   el.innerHTML = umStatus(text); el.style.display = 'inline';
 }
 
-async function tmSave(){
-  if(!UM.team) return;
-  const done = umBtnBusy(g('tmSaveBtn'), 'Saving…');
+/** Saves the open team. Resolves true once it is stored. */
+function tmSave(){
+  if(!UM.team) return Promise.resolve(true);
+  if(UM.saving) return UM.saving;
+  if(!tmDirty()){ umFlash('tmMsg', 'No changes to save.'); return Promise.resolve(true); }
+  UM.saving = tmWrite(UM.team, JSON.parse(JSON.stringify(UM.draft)))
+    .then(function(ok){ UM.saving = null; tmPop(); return ok; });
+  tmPop();
+  return UM.saving;
+}
+async function tmWrite(team, pages){
   umWorking('tmMsg', 'Saving team…');
   try {
-    await adminApi('saveTeam', { team:UM.team, pages: JSON.stringify(UM.draft) });
-    UM.teams[UM.team] = JSON.parse(JSON.stringify(UM.draft));
-    umFlash('tmMsg', '✓ Saved. Members see the change on their next load.');
-    tmRenderPages();
-  } catch(e){ umFlash('tmMsg', e.message, true); }
-  done();
+    await adminApi('saveTeam', { team:team, pages: JSON.stringify(pages) });
+    UM.teams[team] = pages;
+    if(UM.fresh === team) UM.fresh = '';
+    renderTeams(); fillTeamSelects();
+    umFlash('tmMsg', '✓ "' + team + '" saved. Members see the change on their next load.');
+    return true;
+  } catch(e){
+    umFlash('tmMsg', e.message, true);
+    umAlert('Could not save the team', e.message);
+    return false;
+  }
 }
 
 /** Deletes one team from the All teams list. `team` defaults to the one open. */
 async function tmDelete(team){
   team = team || UM.team;
   if(!team) return;
+  if(team === UM.fresh){ tmDiscard(); return; }        // never saved, so there is nothing to delete
   const inUse = UM.users.filter(function(u){ return u.team === team; }).length;
   if(!await umDialog({ title:'Delete team "' + team + '"?', ok:'Delete', danger:true,
     message: inUse
@@ -5340,7 +5428,7 @@ async function tmDelete(team){
     await adminApi('deleteTeam', { team:team });
     delete UM.busy[key];
     delete UM.teams[team];
-    if(UM.team === team) UM.team = '';
+    if(UM.team === team){ UM.team = ''; UM.draft = {}; }
     renderTeams(); fillTeamSelects();
     umFlash('tmMsg', '✓ Team "' + team + '" deleted.');
   } catch(e){
@@ -5532,6 +5620,10 @@ function esc_(s){
 }
 
 function goTab(id, el){
+  if(currentTab === 'users' && id !== 'users' && (UM.saving || tmDirty())){      // a team change waits for Save or Discard
+    tmLeave().then(function(ok){ if(ok) goTab(id, el); });
+    return;
+  }
   // If requested section isn't enabled (game config or team access), fall back
   // to overview, or to the first page this person may open.
   if(!isEnabled(id)){
@@ -6251,7 +6343,7 @@ window.__shell = {
  * ========================================================================= */
 Object.assign(window, {
   /* User Management: Users | Teams */
-  umShow, umUpdate, tmPick, tmTogglePage, tmOpenPage, tmAll, tmKpi, tmCreate, tmSave, tmDelete,
+  umShow, umUpdate, tmPick, tmTogglePage, tmOpenPage, tmAll, tmKpi, tmCreate, tmSave, tmDiscard, tmDelete,
   addFeedback,
   addUser,
   applyDateFilter,

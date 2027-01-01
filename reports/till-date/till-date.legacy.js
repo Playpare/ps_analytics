@@ -149,6 +149,14 @@ function toISODateString(v){
       const y=+m[1], mo=+m[2]+1, d=+m[3];
       return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
     }
+    /* A sheet date cell arrives as 2026-12-26T19:00:00.000Z: 27 Dec, midnight
+       in Pakistan, written in UTC. Cutting the text gave 26 Dec and put every
+       row a day early. Read as the Pakistan day (UTC+5, no clock changes), so
+       it is the same wherever the browser is. */
+    if(/^\d{4}-\d{2}-\d{2}T.*Z$/.test(v)){
+      const t = Date.parse(v);
+      if(!isNaN(t)) return new Date(t + 5*3600000).toISOString().slice(0,10);
+    }
     if(/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0,10);
     const dt = new Date(v);
     if(!isNaN(dt)){
@@ -184,6 +192,11 @@ function toISODateString(v){
   return v;
 }
 
+/* A plain "2026-12-27" is read by the browser as midnight in London, which is
+   still the 26th in New York. This gives the start of that day on the clock of
+   whoever is looking, so everyone sees the same date. */
+function dayOf(v){ return new Date(typeof v==='string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v+'T00:00:00' : v); }
+
 // Given any date-shaped input (ISO string, JS Date, gviz "Date(y,m,d)"
 // string, "6/1/2024", or plain-text ISO), return a short human label like
 // "01 Jun 24". Uses toISODateString as a normalizer so mixed cell types
@@ -191,7 +204,7 @@ function toISODateString(v){
 // text — all render correctly instead of producing "Invalid Date".
 function fmtDate(s){
   const iso = toISODateString(s);
-  const d = new Date(iso);
+  const d = dayOf(iso);
   if(isNaN(d)) return String(s||''); // last-resort: at least show the raw string, not "Invalid Date"
   return d.getDate()+' '+d.toLocaleDateString('en-US',{month:'short'})+' '+String(d.getFullYear()).slice(2);
 }
@@ -390,7 +403,7 @@ function mkChart(id,type,labels,datasets,yFmt,yOpts,logAnnotations){
 function computeDataMaxDate(){
   let mx=0;
   const scan=arr=>arr&&arr.forEach(r=>{
-    const t=new Date(r.date||r.install_day||r.week||r.day).getTime();
+    const t=dayOf(r.date||r.install_day||r.week||r.day).getTime();
     if(Number.isFinite(t)&&t>mx)mx=t;
   });
   Object.values(RAW).forEach(scan);
@@ -398,11 +411,11 @@ function computeDataMaxDate(){
 }
 let DATA_MAX_DATE = computeDataMaxDate();
 function dateInPeriod(s,per){
-  const d=new Date(s);
+  const d=dayOf(s);
   if(per && typeof per==='object'){
     // Custom date range: {start,end}, both inclusive.
-    if(per.start && d<new Date(per.start))return false;
-    if(per.end && d>new Date(per.end))return false;
+    if(per.start && d<dayOf(per.start))return false;
+    if(per.end && d>dayOf(per.end))return false;
     return true;
   }
   if(per==='all')return true;
@@ -715,16 +728,11 @@ function renderOverview(){
   }
 
   const s=ovSeries(ovPlat,dates);
-  /* The newest day is usually still being written, so it is dropped from the
-     line and the average. This was hardcoded to 2026-07-06 back when that was
-     the newest day; once the data ran past it, the exclusion stopped trimming
-     a partial tail and instead punched a hole through the middle of the chart.
-     It is the newest day of user_activity, which can be earlier than the end
-     of the axis now that IAP days count too. */
-  const uaDays=dateFlags(RAW.user_activity);
-  let lastIdx=dates.length-1;
-  while(lastIdx>=0&&!uaDays[dates[lastIdx]]) lastIdx--;
-  const arpdau=s.arpdau.map((v,i)=> i===lastIdx ? null : v);
+  /* Today is still being written, so it stays out of the line and the average.
+     Only today: this used to drop the last day of any range, which cut a
+     finished day off every chart and left a single date at $0. */
+  const today=toISODateString(new Date().toISOString());
+  const arpdau=s.arpdau.map((v,i)=> dates[i]>=today ? null : v);
 
   // KPIs
   const valid=arpdau.filter(v=>v!=null&&isFinite(v));
@@ -966,7 +974,7 @@ function ftpEmptyReason(rows,tab){
   const cut=new Date(DATA_MAX_DATE);
   if(ovPer==='30d') cut.setDate(cut.getDate()-30);
   else if(ovPer==='90d') cut.setDate(cut.getDate()-90);
-  const cutISO=cut.toISOString().slice(0,10);
+  const cutISO=toISODateString(cut);
   const windowText=(ovPer==='30d'||ovPer==='90d')
     ? 'the selected '+ovPer+' window starts <strong>'+fmtDate(cutISO)+'</strong>'
     : 'the selected period';
@@ -1232,7 +1240,7 @@ function renderCohort(){
   // that aren't mature yet for that install day — so D0 extends up through
   // the most recent install day, D7 extends up through ~7 days ago, and D27
   // extends up through ~27 days ago.
-  const elapsed=r=>Math.floor((DATA_MAX_DATE-new Date(r.install_day))/86400000);
+  const elapsed=r=>Math.round((DATA_MAX_DATE-dayOf(r.install_day))/86400000);
   rows=rows.filter(r=>elapsed(r)>=0);
 
   const dlabels=rows.map(r=>fmtDate(r.install_day));
@@ -2019,7 +2027,7 @@ function weekWindow(weeks, anchor){
     let mn = Infinity;
     try{
       ['ios_iap','android_iap','user_activity','cohort'].forEach(k=>{
-        (RAW[k]||[]).forEach(r=>{ const t = new Date(r.date||r.install_day).getTime(); if(t && t < mn) mn = t; });
+        (RAW[k]||[]).forEach(r=>{ const t = dayOf(r.date||r.install_day).getTime(); if(t && t < mn) mn = t; });
       });
     }catch(e){}
     return isFinite(mn) ? new Date(mn) : new Date(dataMax().getTime() - 365*MS_DAY);
